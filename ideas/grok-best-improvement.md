@@ -208,7 +208,7 @@ HouseSigma's own selling package already includes floor plans and virtual tours 
 
 ## 7. Runner-up: Viewing Relay (61%)
 
-This is the strongest idea for the posting's "operations domain" reading. After a renter taps Schedule Viewing, a receipt shows:
+This would be the pick if the challenge were limited to operations, as the job posting's wording suggests. The candidate confirmed on 18 December 2026 that the brief allows any part of the website or app, so it stays the runner-up. After a renter taps Schedule Viewing, a receipt shows:
 - whether the request is with the HouseSigma desk or a HouseSigma agent;
 - that it went to HouseSigma, not the listing agent.
 
@@ -316,7 +316,7 @@ All are corrected in the files.
     - immersion schools show 0/10;
     - the mortgage calculator silently starts from the estimate.
 11. **Portals that only browse are dying.** RBC's Houseful and Wahi shut their consumer sites in November 2026 ([REM](https://realestatemagazine.ca/two-major-canadian-real-estate-search-portals-wind-down/)).
-12. **The posting reads the challenge as operations.** It calls the Builder Challenge "a real problem from HouseSigma's operations domain", lists a problem ticket as a deliverable, and puts Operations and Engineering management on the panel ([posting](https://team.housesigma.com/job_posting/ai-builder-operations/)).
+12. **The posting reads the challenge as operations.** It calls the Builder Challenge "a real problem from HouseSigma's operations domain", lists a problem ticket as a deliverable, and puts Operations and Engineering management on the panel ([posting](https://team.housesigma.com/job_posting/ai-builder-operations/)). The brief itself allows any part of the website or app (confirmed by the candidate on 18 Dec 2026). That is why Room Truth leads, and why it still has an operations side: the agent's check and the pre-publish check.
 
 **Side findings worth mentioning to the panel as attention to detail** (not part of the idea):
 - On a sold listing, the AI summary was readable while the original description was masked.
@@ -327,7 +327,8 @@ Source: [housesigma-teardown](../research/round1/housesigma-teardown.md).
 
 ## 13. What I need from you
 
-1. **Check the challenge brief you received against the posting.** Your summary says "any part of the website or app"; the posting says "a real problem from HouseSigma's operations domain" and lists a problem ticket. If your brief says operations, Viewing Relay moves up. If it says website or app, Room Truth stands.
-2. **Ten more Listing History comparisons in a different area**, while you're signed in. Pick relisted condos with a sale or lease before 2022 and note any matched room that differs by more than 10 cm. My 20 cover six parts of the GTA but only 10 buildings, and found through search, not at random.
-3. **The app's Redesign Visualizer on one listing photo:** a screenshot of what it shows, to confirm it never shows dimensions.
-4. **What you see after a real viewing request**, if you've ever sent one (don't send one just to test). This decides how much of Viewing Relay already exists.
+**Answered on 18 Dec 2026:** the challenge brief allows any part of the website or app, not only operations, so Room Truth stands. Still open:
+
+1. **Ten more Listing History comparisons in a different area**, while you're signed in. Pick relisted condos with a sale or lease before 2022 and note any matched room that differs by more than 10 cm. My 20 cover six parts of the GTA but only 10 buildings, and found through search, not at random.
+2. **The app's Redesign Visualizer on one listing photo:** a screenshot of what it shows, to confirm it never shows dimensions.
+3. **What you see after a real viewing request**, if you've ever sent one (don't send one just to test). This decides how much of Viewing Relay already exists.
