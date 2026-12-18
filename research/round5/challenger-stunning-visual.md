@@ -18,6 +18,8 @@ Conventions: **Inference** marks inferences. Quotes are under 15 words. Every fi
 
 **Update after judge-verdict-2 (§7):** the round-6 winner is now Room Truth + Pre-Publish Beat at 70% (49/55, gained on C4). The Light Table gains on C5, so the two stack: **50/55, ranked 71–73%** if the judge's rank keeps tracking the sheet, or **70% (no gain)** if its 10-point withhold below the cap is fixed. Verdict-2 explicitly reopens C5 for a spatial object that isn't furniture-on-plans; this is a stack of the unit's own records.
 
+**Judge verdict-3** (`research/round3/judge-verdict-3.md`, landed after my first push) scored the Light Table on that shape at **73%** (50/55), with flat offset sheets by default and the 3D fan optional. §8 aligns the final script with it.
+
 Every listing HouseSigma holds for a unit becomes a dated sheet of tracing paper. On the first click, the Rooms table lifts into to-scale tiles, the sheets fan out so you can see through the stack, then settle flat. Walls print solid where the unit's own records agree, and soft where they don't. Your bed and desk decide whether a soft wall matters. When it does, the agent gets that one wall, and their measurement pulls it into focus.
 
 **What it cuts to make room:** Room Truth's separate slider control (the soft wall itself becomes the scrub), bed rotation and the King preset (your own bed is a custom item). If the clock runs short: two fixtures, the ops pins, and finally the 3D fan itself, which falls back to flat offset sheets.
@@ -477,3 +479,28 @@ Verdict-2 asks for Marksbury and the rail check by 0:18, before any furniture.
 | 0:52–1:02 | **1908** (or 906): a blank current sheet, with past sheets showing through, labelled past. "We show 2013 as 2013, and ask." |
 | 1:02–1:14 | Yorkshire: same-size laundry, withheld as "could be true". Alma: "check, not an error". 370 Cox: four sheets straight through. "It doesn't accuse, and when the records agree, it says so." |
 | 1:14–1:30 | Close on the same check in three projections. Primary metric: share of viewing requests on listings with a Rooms table that arrive with a specific check. Guardrails: submission rate and time to first reply. Listing-side metric: Featured drafts with an unresolved identical-row or disagreement flag (verdict-2 §4). |
+
+---
+
+## 8. Alignment with judge-verdict-3 (the governing shape)
+
+[Verdict-3](../round3/judge-verdict-3.md) scored this file as an upgrade on the 70% shape: **73%** (50/55, C5 = 5 because the stack encodes facts; O4 stays 5 only because the fan is optional). Where it differs from §7, verdict-3 wins:
+
+- **Flat offset sheets by default.** The 3D fan is an optional 30 minutes, built only after everything else works. If the last hour is contested, cut the fan and keep Marksbury. This reverses my §3.17 default, where the fan was part of the first click with a flat fallback.
+- **Keep the scrub.** The soft wall stays the scrub; §7.4's cut of it is withdrawn. Ops pins stay cut: Pre-Publish is the third lens.
+- **Built fixtures:** 806, 532, 1908 and 745 Marksbury. Yorkshire is a withhold chip, not a fixture; Alma and Rouncey are said, not built. 123, 905 and the 806 near-square case live in copy; 409 becomes one chip on 532's name change.
+- **Timing:** the "records, not a plan" line by 0:08; the rail check by about 0:20; Marksbury at about 1:00.
+
+**Final 90-second script on verdict-3's shape**
+
+| Time | Click | On screen | Say |
+| --- | --- | --- | --- |
+| 0:00–0:08 | **To scale** on 806 *(first click: an unknown)* | Rows lift into tiles on the top sheet; living and kitchen become one doubled tile; the 2020 lease sheet sits offset beneath; the living wall prints soft (32 cm) | "This unit's own records, stacked. Solid where they agree, soft where they don't." |
+| 0:08–0:14 | None | Hero caption: furnished photo, the other 43 photos show the unit empty, both living sizes. Pill: ceiling height not in any record | "The first frame is this unit's records, not a floor plan. The bed is the probe, not the product." |
+| 0:14–0:20 | Click the soft wall, then **Attach** | Rail: "Checks (optional): 1" | "The agent gets a wall, not a blank form." |
+| 0:20–0:34 | **532**: drag Queen, then Desk | Primary soft from 3.17 to 3.80 m; hairline at 3.32 m; chair ring red on 2026's sheet, green on 2018's; one chip, "Master → Primary: names changed" | "On 2018's numbers I can pull out my chair. On 2026's, I can't." |
+| 0:34–0:40 | Press and hold the soft wall; drag; release | The wall glides, the ring turns green at 3.32 m, then the wall goes soft again | "I can't pick the truth." |
+| 0:40–0:50 | Agent types 3.78, Enter | Focus pull: a solid wall at 3.78 m and a "Measured · 19 Dec (mock) · private to you" sheet; "desk needs 3.32 m on these numbers · doors unchecked" | "Thirty seconds with a laser measure, and the wall comes into focus." |
+| 0:50–1:00 | Switcher: **1908** | A blank 2026 sheet; the 2013 sheet shows through, labelled past; **Ask for current room sizes** | "We show 2013 as 2013, and ask." |
+| 1:00–1:14 | **Listing team** lens: **745 Marksbury** | The draft lands as the top sheet; kitchen and dining as one doubled tile with both rows visible; Merge or Confirm. Chip for Yorkshire-style cases: "could be a copy, could be true" | "Same engine, on HouseSigma's own Featured listing this morning. Privately, before publishing." |
+| 1:14–1:30 | None | The same check in three projections; the metrics | "Success is the share of viewing requests that arrive with a specific check, without fewer requests or slower first replies. A unit with one record just gets plain tiles, and says so." |
