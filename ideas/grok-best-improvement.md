@@ -1,6 +1,6 @@
 # The best improvement area: Room Truth
 
-Coordinator: the Grok Build cloud agent from step 1, running Claude Opus 5.5 (step 1 wrongly gave the model as Grok 4.7). Researched and judged from about 10:55 PM on 17 December to about 12:55 AM on 18 December 2026, Toronto time (about two hours), with 16 AI agents across six rounds. Every claim links to a source in `research/`; inferences are labelled.
+Coordinator: the Grok Build cloud agent from step 1, running Claude Opus 5.5 (step 1 wrongly gave the model as Grok 4.7). Researched and judged from about 10:55 PM on 17 December to about 12:50 AM on 18 December 2026, Toronto time (about two hours), with 16 AI agents across six rounds. Every claim links to a source in `research/`; inferences are labelled.
 
 **Answer.** Turn the listing page's Rooms tab, today a text table of dimensions, into **Room Truth**:
 - **To scale, on the unit's own records.** The rooms are drawn to scale on a stack of that unit's dated HouseSigma listings. Walls are solid where the records agree and soft where they don't.
@@ -123,7 +123,7 @@ The soft wall is also the control: drag it between the two recorded values and y
 
 The 532 numbers: a queen is 152 cm wide, the walkway 60 cm, the desk 50 cm deep, and the chair needs 70 cm. That gives 0.60 + 1.52 + 0.50 + 0.70 = **3.32 m**. On 2026's 3.17 m the chair gets 55 cm; on 2018's 3.80 m it gets 118 cm. The den, the "+1", has no walls on record and leaves 30 cm at the foot of a queen.
 
-532 actually has four listings, rechecked at about 12:45 AM on 18 Dec: two identical 2015 listings (primary 3.70 m), 2018 (3.80 m) and 2026 (3.17 m). With the 2015 copy counted once, the stack shows three sheets, and two of three put the wall past 3.32 m. That's still "depends": the verdict reports the split, not a majority vote. Every demo fixture (806, 532, 1908, 745 Marksbury) was rechecked on the live site that night and matched.
+532 actually has four listings, rechecked at about 12:45 AM on 18 Dec: two identical 2015 listings (primary 3.70 m), 2018 (3.80 m) and 2026 (3.17 m). With the 2015 copy counted once, the stack shows three sheets, and two of three put the wall past 3.32 m. That's still "depends": the verdict reports the split, not a majority vote. Every demo fixture (806, 532, 1908, 745 Marksbury) and the 123 example were rechecked on the live site that night and matched.
 
 **Deliberately not built.**
 - Floor-plan adjacency, doors and windows, 3D boxes.
