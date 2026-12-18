@@ -1,6 +1,6 @@
 # Challenger: Light Table — Room Truth, drawn as its own records (round 5)
 
-Slug: `challenger-stunning-visual`. Written 18 December 2026, about 12:00–12:45 AM (America/Toronto), from `research/05-challenger-brief.md`. Pulled `cursor/grok-top-3-ideas-bd92` before reading (up to date at `db14a4d`) and again before writing, when `challenger-blind-spots.md` and `challenger-ops-first.md` landed. I skimmed both so this file doesn't repeat them (§5).
+Slug: `challenger-stunning-visual`. Written 18 December 2026, about 12:00–12:45 AM (America/Toronto), from `research/05-challenger-brief.md`. Pulled `cursor/grok-top-3-ideas-bd92` before reading (up to date at `db14a4d`) and again before writing, when `challenger-blind-spots.md` and `challenger-ops-first.md` landed. I skimmed both so this file doesn't repeat them (§5). `research/round3/judge-verdict-2.md` and the coordinator's expanded room-table audit landed on my rebase, after this file was written; §7 restates the score against the new winner.
 
 Read, in the brief's order: `00-brief.md`; `round3/judge-calibration.md`; `round3/judge-verdict-1.md`; `round4/finalist-room-truth.md` in full; `round4/finalist-viewing-handoff.md` (problem ticket and risks; the rest through the verdict's §6); `01-dossier.md`; `round1/coordinator-signed-in-findings.md` (including the mini-audit) and `round1/housesigma-teardown.md` in full; `round1/english-user-voice.md` Pain 2 and Seed 2; Lab C concept 1 and Lab A concepts 1 and 10 by search; `02-concept-lab-brief.md` for the template. `ideas/grok-best-improvement.md` is not in the repo. `ideas/grok-top-3.md` is; I used the judge's §3.2 reading of it.
 
@@ -15,6 +15,8 @@ Conventions: **Inference** marks inferences. Quotes are under 15 words. Every fi
 ## 0. Answer first
 
 **Best challenger: Light Table, type (B), an upgrade of Room Truth. Win probability by the judge's method: 69%** (49/55; mean 4.45 → 68.6), against Room Truth's 66%. Honest range 66–74% (§3.12).
+
+**Update after judge-verdict-2 (§7):** the round-6 winner is now Room Truth + Pre-Publish Beat at 70% (49/55, gained on C4). The Light Table gains on C5, so the two stack: **50/55, ranked 71–73%** if the judge's rank keeps tracking the sheet, or **70% (no gain)** if its 10-point withhold below the cap is fixed. Verdict-2 explicitly reopens C5 for a spatial object that isn't furniture-on-plans; this is a stack of the unit's own records.
 
 Every listing HouseSigma holds for a unit becomes a dated sheet of tracing paper. On the first click, the Rooms table lifts into to-scale tiles, the sheets fan out so you can see through the stack, then settle flat. Walls print solid where the unit's own records agree, and soft where they don't. Your bed and desk decide whether a soft wall matters. When it does, the agent gets that one wall, and their measurement pulls it into focus.
 
@@ -391,11 +393,87 @@ If asked: 409 is one click away (three sheets straight through, only the names c
 
 ## 5. Relation to the other round-5 challengers
 
-- **`challenger-ops-first` (Room Truth, Measure Once; 69% by its own arithmetic):** it shrinks Room Truth towards reusing an approved measurement and cuts the furniture tray and slider. On wow, that's the opposite trade to mine. On the record, the two are compatible: an approved measurement is one more sheet, "answer available, not sent", waiting under the stack. If the coordinator merges them, keep the fan and the focus pull, and let the reuse decide whether the agent has to travel.
-- **`challenger-blind-spots`:** its Concept 2 (pre-construction plans) is the strongest honest home for furniture on a real plan, so I didn't re-propose it. Its Concept 3 (pre-publish check) would render naturally on this stack for HouseSigma's listing team (v2 item 2 above).
+- **`challenger-ops-first` (Room Truth, Measure Once; 69% by its own arithmetic, 52% by verdict-2, not adopted):** it shrinks Room Truth towards reusing an approved measurement and cuts the furniture tray and slider. On wow, that's the opposite trade to mine. On the record, the two are compatible: an approved measurement would be one more sheet, "answer available, not sent", waiting under the stack (v2).
+- **`challenger-blind-spots`:** its Concept 2 (pre-construction plans) is the strongest honest home for furniture on a real plan, so I didn't re-propose it (verdict-2: 32%). Its Concept 3 (Pre-Publish Beat) was adopted by verdict-2, and it renders naturally on this stack: the listing team's draft is simply the top sheet (§7).
 
 ---
 
 ## 6. Bottom line
 
-From the visual lens, nothing outside Room Truth's area beats it honestly. The lens's best contribution is to draw Room Truth as what it already is underneath: a stack of HouseSigma's own records. That lifts C5 for a reason the judge wrote down and moves the ranked win probability from **66% to 69%** (honest range 66–74%). It costs the slider, rotation and a few fixtures, not a second afternoon. The one thing it must never become is a prettier amber band: every pixel has to be a fact the record can defend.
+From the visual lens, nothing outside Room Truth's area beats it honestly. The lens's best contribution is to draw Room Truth as what it already is underneath: a stack of HouseSigma's own records. That lifts C5 for a reason the judge wrote down and moves the ranked win probability from **66% to 69%** (honest range 66–74%). On top of verdict-2's winner it makes **50/55, ranked 71–73%, or 70% if the judge's withhold is fixed** (§7). It costs the slider, rotation and a few fixtures, not a second afternoon. The one thing it must never become is a prettier amber band: every pixel has to be a fact the record can defend.
+
+---
+
+## 7. Addendum: after judge-verdict-2 and the expanded audit
+
+Both landed on my rebase, about 12:30 AM Toronto on 18 Dec 2026, after the sections above were written. Verdict-2 says this file was not in its ruling.
+
+### 7.1 What changed
+
+- **New winner:** Room Truth + Pre-Publish Beat, 49/55, ranked **70%** ([verdict-2 §1.5 and §5](../round3/judge-verdict-2.md)). The gain is on C4 (4 → 5). C5 stays at 4: verdict-2 says C5 "still belongs to Room Truth's sliding wall", and offers to reopen it if this file produces a spatial object that is not furniture-on-plans, not a sun cone and not a 3D nuisance radar. A stack of the unit's own records is none of those.
+- **Expanded audit** ([coordinator findings](../round1/coordinator-signed-in-findings.md), 18 Dec 2026; 14 listings in 8 buildings; small and non-random, not rates): 8 listings had room tables from different years, and 4 of those disagreed by more than 10 cm (25–99 cm). 10 of 14 listed one open space as two or three identical rooms. 3 of 14 current listings had no rows, and 2 of those had rows in an older listing. On HouseSigma's own Featured listings: [745 Marksbury Rd](https://housesigma.com/on/pickering-real-estate/745-marksbury-road/home/BGMnKYq9VbjYw1Qr/?id_listing=nbq6y12mMkB7o9DA) lists kitchen and dining both at 7.09 × 5.29 m; [80 Yorkshire St N](https://housesigma.com/on/guelph-real-estate/80-yorkshire-st-n/home/amgL7A41xomyZ1MW/?id_listing=JKdOYrBOKPoY54lW) lists a basement laundry at exactly the kitchen's 5.1 × 3.5 m (copy or true); [94 Alma St](https://housesigma.com/on/port-colborne-real-estate/94-alma-street/home/N0A9X3jzaLL3vgxV/?id_listing=K8OgYBzRNqwYJmG2) lists a 3.9 × 3.4 m bathroom (worth a check, not an error); [726 Rouncey Rd](https://housesigma.com/on/kanata-real-estate/726-rouncey-road/home/DO1w3Wq1Apwy8Jg0/?id_listing=nbq6y12mxZE7o9DA) looks clean.
+
+### 7.2 Light Table on the new winner: sheet and arithmetic
+
+| | O1 | O2 | O3 | O4 | O5 | C1 | C2 | C3 | C4 | C5 | C6 | /55 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Room Truth + Pre-Publish (verdict-2) | 4 | 5 | 4 | 5 | 5 | 3 | 4 | 5 | 5 | 4 | 5 | 49 |
+| + Light Table (mine) | 4 | 5 | 4 | 5 | 5 | 3 | 4 | 5 | 5 | **5** | 5 | **50** |
+
+- Mean 50 / 11 = 4.545 → 55 + 0.545 × 30 = **71.4** start. No penalties. +10, +5, +5 → capped at 80.
+- Verdict-2 ranked its 49/55 winner at 70: 1.5 points above the mean-mapped 68.5, described as shrinking the cap withhold to 70.
+- **If the rank keeps tracking the sheet** (verdict-1 ranked at the mean-mapped number, which gives 71; verdict-2's extra 1.5 gives 73): **71–73%**.
+- **If the 10-point withhold below the cap is fixed:** **70%**, no gain, unless the record-first opening shrinks the "homework" part of that withhold (the argument in §3.14).
+- In the room I would claim 71%, not 73%.
+
+### 7.3 Pre-Publish on the same stack, with no new view
+
+The listing team's draft is simply the top sheet, stamped "Draft · not published", laid over the unit's past sheets.
+
+- **745 Marksbury:** kitchen and dining land in one slot as a doubled tile. Both rows stay visible, with **Merge** or **Confirm** and no one-click dismiss (verdict-2's rule).
+- **80 Yorkshire:** laundry and kitchen stay two tiles, with "Same size as the kitchen: could be a copy, could be true." No flag (verdict-2: withhold).
+- **94 Alma:** the bathroom tile reads "Unusually large: check, not an error."
+- **726 Rouncey:** "No flags."
+- **A 532-style draft** whose primary bedroom disagrees with the unit's 2018 sheet prints soft: "Measure before publishing."
+
+Client, agent and listing team then look at one object, which keeps the three-lens claim honest.
+
+### 7.4 What gets cut so both fit one afternoon
+
+Verdict-2 already cut the ops strip, the BC and signed-out fixtures, and the tray to queen, desk and custom. On top of that, cut:
+
+- my ops pins (the listing-team lens replaces them);
+- the scrub (verdict-2's spec has no slider; the fan and the focus pull carry C5);
+- the 123 and 905 fixtures (one click away only if time allows; 409 stays, as verdict-2 asks);
+- rotation and feet labels.
+
+That frees roughly 35 minutes (scrub 20, ops pins about 10, fixtures about 5), which pays for the Pre-Publish lens: four fixtures and the review list on the top sheet. **Never cut:** 806's first frame, 532's "Depends" with its threshold, the agent measurement with the focus pull, the 1908 show-through, and Marksbury's doubled tile with Merge or Confirm.
+
+### 7.5 Queen, not king
+
+Verdict-2 asks for a queen and a desk in 532's primary bedroom and says not to open with a king. With a queen (152 cm wide), the threshold is 0.60 + 1.52 + 0.70 + 0.50 = **3.32 m**. The chair zone is 55 cm on 2026's 3.17 m (guide 70 cm) and 118 cm on 2018's 3.80 m, so the verdict is still "Depends". A measured 3.78 m reads "desk needs 3.32 m on these numbers". In §3.9 and §4, replace "Our bed (custom king)" with Queen, and 3.73 m with 3.32 m.
+
+### 7.6 Real fixtures the expanded audit adds
+
+- **370 - 23 Cox Blvd:** four records (2017, 2019, 2022, 2026) agree, and living and dining are identical in every one. Four sheets line up straight through with the doubled tile on each: the strongest picture of agreement, and a sign that a duplicate row can be a habit rather than a one-off error.
+- **906 - 33 Cox Blvd:** no rows in 2026; the 2006 and 2010 sheets show through.
+- **902 - 3883 Quartz Rd:** no rows in the 2026 sale or the 2025 and 2024 leases. This is the real "no room sizes in any record" case, and it's a rental history, so it replaces my mock lease.
+- **3502 - 117 McMahon Dr:** living, dining and kitchen are all 6.71 × 4.22 m in both 2020 and 2026: "Identical in both records. Still drawn once."
+- **580 - 23 Cox Blvd:** living 6.00 vs 6.25 m (25 cm); the 2018 record lists living and dining as identical.
+
+This also eases §3.13's second risk: 8 of the 14 sampled listings had tables from more than one year. That's not a rate, but multi-sheet stacks are not rare in this sample.
+
+### 7.7 Revised 90-second script on the stacked shape
+
+Verdict-2 asks for Marksbury and the rail check by 0:18, before any furniture.
+
+| Time | Beat |
+| --- | --- |
+| 0:00–0:12 | **806, To scale** *(first click: an unknown)*. Lift-off; living and kitchen become one doubled tile; the 2020 lease sheet fans under; the living edge steps 32 cm; the stack settles with that wall soft. "Solid where this unit's records agree, soft where they don't. Ten of fourteen listings in the audit listed one space twice. Not a rate." |
+| 0:12–0:18 | Click the soft living wall, then **Attach**. The rail shows "Checks (optional): 1". "The agent gets a wall, not a blank form." |
+| 0:18–0:28 | **Listing team** lens: the 745 Marksbury draft lands as the top sheet; kitchen and dining as one doubled tile; Merge or Confirm. "Same engine, on HouseSigma's own Featured listing this morning. Privately, before publishing." |
+| 0:28–0:42 | **532**: drag Queen, then Desk. The primary is soft from 3.17 to 3.80 m, with a hairline at 3.32 m; the chair ring is red on 2026's sheet, green on 2018's. "On 2018's numbers I can pull out my chair. On 2026's, I can't." |
+| 0:42–0:52 | The agent types 3.78: focus pull and a "Measured" sheet. A second check, "Couldn't measure: furniture in the way", stays soft. |
+| 0:52–1:02 | **1908** (or 906): a blank current sheet, with past sheets showing through, labelled past. "We show 2013 as 2013, and ask." |
+| 1:02–1:14 | Yorkshire: same-size laundry, withheld as "could be true". Alma: "check, not an error". 370 Cox: four sheets straight through. "It doesn't accuse, and when the records agree, it says so." |
+| 1:14–1:30 | Close on the same check in three projections. Primary metric: share of viewing requests on listings with a Rooms table that arrive with a specific check. Guardrails: submission rate and time to first reply. Listing-side metric: Featured drafts with an unresolved identical-row or disagreement flag (verdict-2 §4). |
