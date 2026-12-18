@@ -4,6 +4,8 @@ Research date: 17 December 2026 (Toronto). Assistant: the Grok Build cloud agent
 
 Public sources only. No HouseSigma account. Claims below are tied to a link. Inferences are marked. Impact figures that are not in a source are labeled as assumptions.
 
+> **Update, 18 Dec 2026: this list is superseded by [`grok-best-improvement.md`](grok-best-improvement.md)** (Room Truth). Later competitor checks weaken Grok-1. On 17 Dec 2026, [Strata](https://strata.ca/toronto/55-front-st-e-the-berczy) and [Condos.ca](https://condos.ca/toronto/the-berczy-55-front-st-e) building pages for The Berczy already showed unit history, fee inclusions, sale and lease $/ft², and a warning when sales are too few to show a trend ([research](../research/round1/canadian-competitors.md)). Grok-1's same-building comparison is therefore less new than it reads below. The rest of this file is the original step-1 answer, unchanged.
+
 **Top pick:** Grok-1, Same building, then decide.
 
 ## How to read this
