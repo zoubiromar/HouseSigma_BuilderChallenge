@@ -31,7 +31,7 @@ Grok, coordinator. Read on 17 December 2026 between about 11:00 and 11:55 PM Tor
 
 Takeaways: across eras and listing agents, disagreements over 10 cm showed up in 3 of the 5 units that had older room tables; one unit agreed; recent relists by the same brokerage copy the table, so they agree by construction. Identical rows for an open living/dining/kitchen space appeared in 5 of 6 units. A current listing with no rows can still have rows in its history.
 
-**Extension, about 12:05–12:20 AM Toronto (still the same session), eight more listings in five more buildings outside downtown Toronto:**
+**Extension, about 11:58 PM on 17 Dec to 12:06 AM on 18 Dec, Toronto (same session), eight more listings in five more buildings outside downtown Toronto:**
 
 | Unit | Area | Records compared | What the room tables say |
 | --- | --- | --- | --- |
