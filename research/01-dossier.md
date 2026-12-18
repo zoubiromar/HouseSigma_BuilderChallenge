@@ -24,6 +24,15 @@ Compiled by the coordinator on 17–18 December 2026 (Toronto) from the round-1 
 | 8 | **Sold history disappears without explanation.** | Buyers | Strong (Reddit Mar and Aug 2026; YorkBBS Dec 2026) | step-1 research; asia report |
 | 9 | **Price filter / featured listings outside filters.** | Searchers | Medium (Play Apr 2026) | step-1 research |
 
+### Update after the English user-voice report (`research/round1/english-user-voice.md`)
+
+- **Silent viewing requests are the top HouseSigma-specific pain of 2025–26:** 9 complaints (App Store 2, Play 3, Reddit 3, Trustpilot 1), mostly renters; a couple lost at least four homes (App Store, 15 Apr 2026); an in-app agent-switch request sat for a week (26 Oct 2026). Users often don't realise the button reaches a HouseSigma agent, not the listing agent.
+- **AI-altered and staged photos are the fastest-growing complaint of 2026:** six Reddit threads (374 points, 140 comments), three on HouseSigma listings; a 157-point thread asks for a way to see "the real home"; a commenter found units 10–20% smaller in person. HouseSigma holds earlier listing photos of the same rooms and the Rooms table, which most portals don't use.
+- **The mood on AI:** users criticise AI that embellishes (AI summaries that miss a co-op or seniors community; staging). AI that shows what is true or unknown fits better.
+- **Workarounds:** a 198-listing spreadsheet sold for $6; Google Doc per address; weighted couple spreadsheets; voice memos; a self-built touring app.
+- **Discoverability:** users ask for features HouseSigma already has (Watch Property, shareable watchlists).
+- **Delights unchanged:** sold prices and full history give confidence and independence from agents.
+
 ## 3. What competitors already do (so we don't reinvent it)
 
 - **Fit and floor plans:** Domain (AI room hotspots on floor plans), Idealista (Fotoplano, 3D dollhouse + ruler), IKEA Kreativ (true-scale furniture, spacing rulers), Homes.com (voice inside Matterport: "will my king bed fit?", Feb 2026), LIFULL (2D plan → 3D, patented), Rightmove (room-by-room renovation cost from floor plans, Nov 2025), Plintus.ai (plan → 3D with length-source badges). **None works from a plain MLS room table for every listing, and none tells you when the source can't answer.**
