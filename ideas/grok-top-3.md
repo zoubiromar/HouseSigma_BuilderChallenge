@@ -1,6 +1,6 @@
 # Grok — top 3 ideas
 
-Research date: 17 December 2026 (Toronto). Assistant: Grok. Step 1 only: no prototype.
+Research date: 17 December 2026 (Toronto). Assistant: the Grok Build cloud agent, running Claude Opus 5.5 (the step-1 answer wrongly gave the model as Grok 4.7; the Grok-1 to Grok-3 IDs are kept so references still work). Step 1 only: no prototype.
 
 Public sources only. No HouseSigma account. Claims below are tied to a link. Inferences are marked. Impact figures that are not in a source are labeled as assumptions.
 
