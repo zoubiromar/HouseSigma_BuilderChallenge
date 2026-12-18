@@ -51,6 +51,29 @@ Takeaways: across eras and listing agents, disagreements over 10 cm showed up in
 - **10 of 14** listed one open living/dining(/kitchen) space as two or three identical rooms in at least one record.
 - **3 of 14 current listings had no room rows**; for 2 of those, an older listing of the same unit had them.
 
+**Second extension, about 12:37–12:45 AM on 18 Dec, Toronto (same session, read only), six more listings in two buildings in areas the first sample missed (Etobicoke, Scarborough).** Found through the site's own search box; each unit's past listings opened from Listing History.
+
+| Unit | Area | Records compared | What the room tables say |
+| --- | --- | --- | --- |
+| [1604 - 2230 Lake Shore Blvd W](https://housesigma.com/on/etobicoke-real-estate/1604-2230-lake-shore-blvd-w/home/obqB176WLBK3ZajD/?id_listing=9w8o3mjj8AkYGKjm) | Etobicoke (Mimico) | 2026 vs 2021 vs 2016 sales | Disagree. Primary bedroom 3.35 × 4.81 m (2026) vs 3.35 × 3.53 m (2021): 1.28 m apart on one side. Bedroom 2 4.02 × 3.52 m vs 3.35 × 3.05 m. The 2016 "Master" (3.51 × 3.38 m) has exactly the size 2021 gives the kitchen. 2016 lists living and dining identical (6.4 × 4.8 m). |
+| [1807 - 2230 Lake Shore Blvd W](https://housesigma.com/on/etobicoke-real-estate/1807-2230-lake-shore-blvd-w/home/dXawjy4ObpWYrR18/?id_listing=GMnKYqxq6G53w1Qr) | Etobicoke | 2026 vs two 2013 listings | Agree exactly: the 2026 table repeats 2013's numbers room for room, only "Master" and "2nd Br" renamed. Living and dining identical (5.82 × 3.14 m) in all three. |
+| [407 - 2230 Lake Shore Blvd W](https://housesigma.com/on/etobicoke-real-estate/407-2230-lake-shore-blvd-w/home/damgL7Akb92YZ1MW/?id_listing=XeEn7XKnXEDyrPo8) | Etobicoke | 2026 sale, 2021 sale, 2020 lease | Agree exactly (copied). The 2020 lease has no dining row; 2021 and 2026 add one identical to the living room (6.61 × 3.02 m). |
+| [1504 - 50 Town Centre Ct](https://housesigma.com/on/scarborough-real-estate/1504-50-town-centre-crt/home/weQp5yOwAwgyd0ZE/?id_listing=aD6p7802vnz7wRQr) | Scarborough (Bendale) | 2026 sale vs 2025 lease and 2025 sale | Disagree, all within the 2025 mandatory-dimensions era. 2025: one living/dining/kitchen space 7.64 × 3.36 m (three identical rows), bedroom 3.36 × 3.36 m, no den. 2026: living/dining/kitchen 4.33 × 4.12 m (three identical rows), den 3.24 × 2.08 m, bedroom 3.12 × 2.91 m. Inference: 4.33 + 3.24 ≈ 7.6 m, so the 2026 den may be part of the space 2025 listed as living. |
+| [3904 - 50 Town Centre Ct](https://housesigma.com/on/scarborough-real-estate/3904-50-town-centre-crt/home/knbq6y1K1ND3o9DA/?id_listing=B5bO3x8K2Q63kWVP) | Scarborough | 2026 lease, 2026 lease, 2024 lease | Agree exactly (copied); living, dining and kitchen all 4.42 × 4.11 m in every record. |
+| [709 - 50 Town Centre Ct](https://housesigma.com/on/scarborough-real-estate/709-50-town-centre-crt/home/VgAaOyLmnZK7GxMb/?id_listing=0A9X3j64oLE3vgxV) | Scarborough | 2026 lease vs 2022 lease | Rooms listed by name, level and tags ("Combined w/Dining", "Large Closet") but **no dimensions** in either record. |
+
+Also rechecked [1908 - 90 Stadium Rd](https://housesigma.com/on/toronto-real-estate/1908-90-stadium-rd/home/02Zpj39DNeV7DrK8/?id_listing=eQp5yOwEXDVyd0ZE) at about 12:44 AM: the "Room details" header is followed directly by "Home Value", so no rows at all. "No room rows" above came from a parser that only reads rows with dimensions. 709 shows a second form: rooms listed without sizes. "No room sizes" covers both.
+
+Two patterns the second batch adds:
+- **Agreement can be a copy.** In 1807, 407 and 3904 the newest table repeats an older one number for number, once across 13 years (1807: 2013 to 2026). Agreeing records are not always independent measurements.
+- **A "+1" den can appear or vanish between listings** (1504). This is the same one-space-vs-two-rooms pattern as 123 - 637 Lake Shore Blvd W.
+
+**Combined sample, updated: 20 listings, 10 buildings (downtown Toronto, North York, Etobicoke, Scarborough, Markham, Mississauga).** Small and non-random; counts are not rates.
+- Of the **13 units with room tables from different years, 6 disagreed by more than 10 cm** somewhere (25 cm to 1.28 m). The other 7 agreed within 6 cm, and in at least 3 of those the newest table was a number-for-number copy of an older one.
+- **15 of 20** listed one open living/dining(/kitchen) space as two or three identical rooms in at least one record.
+- **4 of 20 current listings showed no room sizes**; for 2 of those, an older listing of the same unit had them.
+- PropTx made room dimensions mandatory from 1 March 2025, yet 4 current listings show no sizes on HouseSigma, and 1504's two post-rule records disagree. Inference: the rule doesn't cover every listing, or not every value reaches the page, and it doesn't make the numbers consistent.
+
 **Room Visualizer = "Redesign Visualizer" (app only).** iOS 7.37.0, 28 May 2026: tap "Redesign" on a listing photo to preview different flooring, wall finishes and styling. It is an aesthetic restyle of a photo, not a to-scale tool. Not present on the web listing page. ([App Store version history](https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256))
 
 **Staged photo with no label.** On 806 - 90 Stadium, the hero photo shows a furnished room; the other 43 photos show the same unit empty. No "virtually staged" text appears anywhere on the HouseSigma page or in image alt text (inference that it is staged; checked 17 Dec 2026).
