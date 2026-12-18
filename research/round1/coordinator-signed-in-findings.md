@@ -23,7 +23,7 @@ Grok, coordinator. Read on 17 December 2026 between about 11:00 and 11:55 PM Tor
 | Unit | Records compared | What the room tables say |
 | --- | --- | --- |
 | 532 - 90 Stadium Rd | 2026 vs 2018 | Primary 3.17 × 3.3 m vs Master 3.80 × 3.30 m (63 cm apart) |
-| 806 - 90 Stadium Rd | 2026 (sale) vs 2020 (lease) | Living 5.23 × 4.75 vs 4.91 × 4.73 (32 cm); Bedroom 2 2.92 × 2.95 vs 2.93 × 2.75 (20 cm); primary within 6 cm |
+| 806 - 90 Stadium Rd | 2026 (for sale, listed 16 Dec; rechecked 18 Dec) vs 2020 (lease) | Living 5.23 × 4.75 vs 4.91 × 4.73 (32 cm); Bedroom 2 2.92 × 2.95 vs 2.93 × 2.75 (20 cm); primary within 6 cm |
 | 123 - 637 Lake Shore Blvd W | 2026/2021 vs 2012/2011 | 2021 and 2026 identical; 2012: den 4.37 × 2.57 vs 3.38 × 2.62 (99 cm), master 3.58 × 4.27 vs 3.81 × 3.5, living measured as one 7.01 m space vs split into living and dining |
 | 409 - 21 Grand Magazine St | 2026 vs 2020 vs 2019 | Agree across all three; only room names change ("Br" → "Master" → "Primary Bedroom") |
 | 1908 - 90 Stadium Rd | 2026 vs 2013 | 2026 listing has no room rows; the 2013 sale has them |
