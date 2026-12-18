@@ -18,6 +18,19 @@ Grok, coordinator. Read on 17 December 2026 between about 11:10 PM and 12:20 AM 
 - **Past listings keep their room tables, and they can disagree.** Opening the 2018 sale of the same unit 532 - 90 Stadium (listed $739,000, sold $725,000; reached by clicking the listing ID in Listing History) shows a full room table. It lists "Master 3.80 × 3.30 m" with an ensuite; the 2026 listing lists "Primary Bedroom 3.17 × 3.3 m" (3.17 is exactly Bedroom 2's width, so likely a data-entry copy). Living room 5.80 × 3.69 m (2018) vs 5.8 × 3.6 m (2026). Implications (inference): HouseSigma's history can **cross-check room sizes across listings of the same unit** (agreement = confidence, disagreement = "measure this at the showing"), and a homeowner who claims their home could **import their own rooms from its past listing** to compare any listing against the space they live in now.
 - BC (Victoria) listings carry room rows but hide them until the viewer accepts that board's agreement.
 
+**Mini-audit: do a unit's own listings agree on room sizes?** Read-only, signed in, about 1:00–1:15 AM Toronto on 18 Dec 2026 (late on the 17th by the session). Six condo units in three buildings in Toronto's "Niagara" community, opening each past listing from Listing History. Small, non-random sample; counts are not rates.
+
+| Unit | Records compared | What the room tables say |
+| --- | --- | --- |
+| 532 - 90 Stadium Rd | 2026 vs 2018 | Primary 3.17 × 3.3 m vs Master 3.80 × 3.30 m (63 cm apart) |
+| 806 - 90 Stadium Rd | 2026 (sale) vs 2020 (lease) | Living 5.23 × 4.75 vs 4.91 × 4.73 (32 cm); Bedroom 2 2.92 × 2.95 vs 2.93 × 2.75 (20 cm); primary within 6 cm |
+| 123 - 637 Lake Shore Blvd W | 2026/2021 vs 2012/2011 | 2021 and 2026 identical; 2012: den 4.37 × 2.57 vs 3.38 × 2.62 (99 cm), master 3.58 × 4.27 vs 3.81 × 3.5, living measured as one 7.01 m space vs split into living and dining |
+| 409 - 21 Grand Magazine St | 2026 vs 2020 vs 2019 | Agree across all three; only room names change ("Br" → "Master" → "Primary Bedroom") |
+| 1908 - 90 Stadium Rd | 2026 vs 2013 | 2026 listing has no room rows; the 2013 sale has them |
+| 905 - 90 Stadium Rd | 2026 relists | Same table each time; living, dining and kitchen all about 6.57 × 4.92 m (one open space listed three times) |
+
+Takeaways: across eras and listing agents, disagreements over 10 cm showed up in 3 of the 5 units that had older room tables; one unit agreed; recent relists by the same brokerage copy the table, so they agree by construction. Identical rows for an open living/dining/kitchen space appeared in 5 of 6 units. A current listing with no rows can still have rows in its history.
+
 **Room Visualizer = "Redesign Visualizer" (app only).** iOS 7.37.0, 28 May 2026: tap "Redesign" on a listing photo to preview different flooring, wall finishes and styling. It is an aesthetic restyle of a photo, not a to-scale tool. Not present on the web listing page. ([App Store version history](https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256))
 
 **Staged photo with no label.** On 806 - 90 Stadium, the hero photo shows a furnished room; the other 43 photos show the same unit empty. No "virtually staged" text appears anywhere on the HouseSigma page or in image alt text (inference that it is staged; checked 17 Dec 2026).
