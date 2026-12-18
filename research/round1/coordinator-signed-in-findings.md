@@ -31,6 +31,24 @@ Grok, coordinator. Read on 17 December 2026 between about 11:00 and 11:55 PM Tor
 
 Takeaways: across eras and listing agents, disagreements over 10 cm showed up in 3 of the 5 units that had older room tables; one unit agreed; recent relists by the same brokerage copy the table, so they agree by construction. Identical rows for an open living/dining/kitchen space appeared in 5 of 6 units. A current listing with no rows can still have rows in its history.
 
+**Extension, about 12:05–12:20 AM Toronto (still the same session), eight more listings in five more buildings outside downtown Toronto:**
+
+| Unit | Area | Records compared | What the room tables say |
+| --- | --- | --- | --- |
+| 580 - 23 Cox Blvd | Markham (Unionville) | 2026 vs 2018 | Living 6.00 × 3.21 m vs 6.25 × 3.21 m (25 cm); 2018 lists living and dining identical |
+| 370 - 23 Cox Blvd | Markham | 2026, 2022, 2019, 2017 | Agree; living and dining identical (6 × 4.1 m) in every record |
+| 1607 - 33 Cox Blvd | Markham | 2026, 2025, 2021 | Agree within 6 cm; living and dining identical |
+| 1117 - 33 Cox Blvd | Markham | 2026 relists only | Same table (no older record to compare) |
+| 906 - 33 Cox Blvd | Markham | 2026 vs 2010 vs 2006 | 2026 listing has no room rows; 2006 and 2010 sales have them (living and dining identical) |
+| 706 - 662 Sheppard Ave E | North York | current only | No older record with rooms |
+| 3502 - 117 McMahon Dr | North York | 2026 vs 2020 | Agree within 5 cm; living, dining and kitchen all 6.71 × 4.22 m in both |
+| 902 - 3883 Quartz Rd | Mississauga | 2026 sale, 2025 and 2024 leases | No room rows in any of the three listings |
+
+**Combined sample: 14 listings, 8 buildings (downtown Toronto, North York, Markham, Mississauga).** Small and non-random; counts are not rates.
+- Of the 8 units with room tables from different years, **4 disagreed by more than 10 cm** somewhere (25 cm to 99 cm) and 4 agreed within 6 cm.
+- **10 of 14** listed one open living/dining(/kitchen) space as two or three identical rooms in at least one record.
+- **3 of 14 current listings had no room rows**; for 2 of those, an older listing of the same unit had them.
+
 **Room Visualizer = "Redesign Visualizer" (app only).** iOS 7.37.0, 28 May 2026: tap "Redesign" on a listing photo to preview different flooring, wall finishes and styling. It is an aesthetic restyle of a photo, not a to-scale tool. Not present on the web listing page. ([App Store version history](https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256))
 
 **Staged photo with no label.** On 806 - 90 Stadium, the hero photo shows a furnished room; the other 43 photos show the same unit empty. No "virtually staged" text appears anywhere on the HouseSigma page or in image alt text (inference that it is staged; checked 17 Dec 2026).
