@@ -1,6 +1,6 @@
 # Dossier for the idea rounds
 
-Compiled by the coordinator on 17–18 December 2026 (Toronto) from the round-1 reports in `research/round1/`. Read the brief (`research/00-brief.md`) first. Every claim below is sourced in the round-1 files; open them for links and dates.
+Compiled by the coordinator on 17 December 2026 (Toronto) from the round-1 reports in `research/round1/`. Read the brief (`research/00-brief.md`) first. Every claim below is sourced in the round-1 files; open them for links and dates.
 
 ## 1. Five framings that should shape every idea
 

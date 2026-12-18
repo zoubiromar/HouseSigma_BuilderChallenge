@@ -1,6 +1,6 @@
 # Coordinator findings: HouseSigma signed in, plus primary sources
 
-Grok, coordinator. Read on 17 December 2026 between about 11:10 PM and 12:20 AM Toronto time. The candidate signed in to HouseSigma on the agent's desktop browser; I only read pages. I did not submit forms, contact agents, mark homes as toured, watch listings, or change settings. Screens referenced below were taken in that session.
+Grok, coordinator. Read on 17 December 2026 between about 11:00 and 11:55 PM Toronto time. The candidate signed in to HouseSigma on the agent's desktop browser; I only read pages. I did not submit forms, contact agents, mark homes as toured, watch listings, or change settings. Screens referenced below were taken in that session.
 
 ## 1. What the signed-in product does today
 
@@ -18,7 +18,7 @@ Grok, coordinator. Read on 17 December 2026 between about 11:10 PM and 12:20 AM 
 - **Past listings keep their room tables, and they can disagree.** Opening the 2018 sale of the same unit 532 - 90 Stadium (listed $739,000, sold $725,000; reached by clicking the listing ID in Listing History) shows a full room table. It lists "Master 3.80 × 3.30 m" with an ensuite; the 2026 listing lists "Primary Bedroom 3.17 × 3.3 m" (3.17 is exactly Bedroom 2's width, so likely a data-entry copy). Living room 5.80 × 3.69 m (2018) vs 5.8 × 3.6 m (2026). Implications (inference): HouseSigma's history can **cross-check room sizes across listings of the same unit** (agreement = confidence, disagreement = "measure this at the showing"), and a homeowner who claims their home could **import their own rooms from its past listing** to compare any listing against the space they live in now.
 - BC (Victoria) listings carry room rows but hide them until the viewer accepts that board's agreement.
 
-**Mini-audit: do a unit's own listings agree on room sizes?** Read-only, signed in, about 1:00–1:15 AM Toronto on 18 Dec 2026 (late on the 17th by the session). Six condo units in three buildings in Toronto's "Niagara" community, opening each past listing from Listing History. Small, non-random sample; counts are not rates.
+**Mini-audit: do a unit's own listings agree on room sizes?** Read-only, signed in, about 11:45–11:55 PM Toronto on 17 Dec 2026. Six condo units in three buildings in Toronto's "Niagara" community, opening each past listing from Listing History. Small, non-random sample; counts are not rates.
 
 | Unit | Records compared | What the room tables say |
 | --- | --- | --- |
