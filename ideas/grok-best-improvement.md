@@ -103,7 +103,7 @@ The soft wall is also the control: drag it between the two recorded values and y
    - records disagreeing.
 
    A same-size laundry and kitchen shows "could be a copy, could be true". An unusually large bathroom shows "check, not error". The choice is merge or confirm, never a one-click dismiss.
-5. **When the current listing has no rows,** the last recorded sheet shows through, labelled as past, with "Ask for current room sizes".
+5. **When the current listing has no room sizes** (no rows at all, as on 1908, or rooms named without dimensions, as on 709 - 50 Town Centre Ct), the last recorded sheet shows through, labelled as past, with "Ask for current room sizes".
 
 **First click: an unknown.** Mock 806 - 90 Stadium Rd → **To scale**. Living and kitchen collapse into one open tile, and the 2020 lease sheet sits under the 2026 sale with the living wall soft (32 cm apart). Beside the hero photo, as plain text (proposed copy, not a quote): "Furnished photo · the listing's other 43 photos show the unit empty · living listed 5.23 × 4.75 m (2026) · 4.91 × 4.73 m (2020 lease)." A pill says ceiling height isn't in any record: PropTx height is an optional field that HouseSigma doesn't show.
 
