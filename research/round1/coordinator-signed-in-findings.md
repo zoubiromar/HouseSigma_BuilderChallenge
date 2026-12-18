@@ -64,6 +64,12 @@ Takeaways: across eras and listing agents, disagreements over 10 cm showed up in
 
 Also rechecked [1908 - 90 Stadium Rd](https://housesigma.com/on/toronto-real-estate/1908-90-stadium-rd/home/02Zpj39DNeV7DrK8/?id_listing=eQp5yOwEXDVyd0ZE) at about 12:44 AM: the "Room details" header is followed directly by "Home Value", so no rows at all. "No room rows" above came from a parser that only reads rows with dimensions. 709 shows a second form: rooms listed without sizes. "No room sizes" covers both.
 
+**Demo fixtures rechecked, about 12:43–12:45 AM on 18 Dec, Toronto:**
+- **806:** living room and kitchen are still both 5.23 × 4.75 m; current listing for sale since 16 Dec 2026.
+- **[532](https://housesigma.com/on/toronto-real-estate/532-90-stadium-rd/home/ZNkKJ3JepVN7d4V6/?id_listing=nbq6y12m0qj7o9DA):** primary 3.17 × 3.3 m (2026) vs Master 3.8 × 3.3 m (2018 sale). It also has two identical 2015 listings, terminated June and August, with Master 3.7 × 3.22 m, den 2.46 × 2.18 m and kitchen 3.09 × 2.74 m. That makes three independent records once the copy counts once.
+- **1908:** no rows in 2026; the 2013 sale lists living and dining identical (5.19 × 4.51 m) and Master 3.35 × 2.7 m.
+- **745 Marksbury:** kitchen and dining still both 7.09 × 5.29 m ("Combined w/Living"; "Open Concept, Combined w/Kitchen"), listed 7 Dec 2026.
+
 Two patterns the second batch adds:
 - **Agreement can be a copy.** In 1807, 407 and 3904 the newest table repeats an older one number for number, once across 13 years (1807: 2013 to 2026). Agreeing records are not always independent measurements.
 - **A "+1" den can appear or vanish between listings** (1504). This is the same one-space-vs-two-rooms pattern as 123 - 637 Lake Shore Blvd W.
