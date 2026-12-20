@@ -17,7 +17,7 @@ async function copyLink(){
  try{await navigator.clipboard.writeText(el.value);$('#copyStatus').textContent='Link copied.'}catch{$('#copyStatus').textContent='Link selected. Use ⌘C or Ctrl+C.'}
 }
 function readView(){
- if(location.hash==='#family'){
+ if(location.hash==='#family'||new URLSearchParams(location.search).get('demo')==='family'){
   prefs=newPrefs();prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
   s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:['reach','places','dev','flood']};
   picks=[0,3];clearText();history.replaceState(null,'',location.pathname);return;

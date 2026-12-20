@@ -66,7 +66,7 @@ function devRecords(records){
 let release=null;
 async function loadRelease(){
  try{
-  const data=await fetchData('./applications.json');
+  const data=await fetchData('./applications.json'+releaseTag);
   if(!Array.isArray(data.records)||!/^20\d\d-\d\d-\d\d$/.test(data.date)||data.date<sliceDate)return;
   const {items}=devRecords(data.records);if(!items.length)return;
   release={items,date:data.date,detail:items.length+' local files · Dated City extract'};

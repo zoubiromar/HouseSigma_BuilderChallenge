@@ -4,7 +4,7 @@
 
 Independent Midtown Toronto prototype. Listings, photos, prices, school examples, bus stops and simulated reach are illustrative. No MLS connection, user account, agent notification or paid provider request is required.
 
-[Open a family comparison](https://zoubiromar.github.io/HouseSigma_BuilderChallenge/#family) with two sample homes in the simulated 20-minute overlap. Choose Compare homes.
+[Open a family comparison](https://zoubiromar.github.io/HouseSigma_BuilderChallenge/?demo=family) with two sample homes in the simulated 20-minute overlap. Choose Compare homes.
 
 ## Try it
 

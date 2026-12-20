@@ -1,5 +1,6 @@
 'use strict';
 let geo;
+const releaseTag=new URL(document.currentScript.src).search;
 (async()=>{
  const loading=document.querySelector('#startup');
  try {
@@ -8,7 +9,7 @@ let geo;
   geo=await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).json();
   for(const name of ['sample','main','ui','cityapi','layers','data','notes','geo','feeds','shops','nearby','share','outbound']){
    await new Promise((resolve,reject)=>{
-    const script=document.createElement('script');script.src='./'+name+'.js';
+    const script=document.createElement('script');script.src='./'+name+'.js'+releaseTag;
     script.onload=resolve;script.onerror=reject;document.body.append(script);
    });
   }
