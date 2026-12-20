@@ -22,7 +22,7 @@ function initializeLayers(){
  layersData.flood={status:'Off',shapes:[],lines:[],detail:'TRCA polygons and line annotations'};
  setSimulation();
  if(active('flood'))requestLayer('flood');
- if(active('places')&&wantsShops())getShops()
+ if(active('places')&&wantsShops()&&shopData.status!=='Live')getShops()
 }
 function setSimulation(){
  generation.reach++;reachCache.clear();
@@ -54,7 +54,7 @@ async function requestLayer(t){
 }
 const stateText=t=>{
  const d=layersData[t];
- if(t==='places'&&wantsShops()&&(!wantsCity()||shopData.status!=='Live'))return (wantsCity()?'City '+d.status+' / ':'')+'OSM '+shopData.status;
+ if(t==='places'&&wantsShops()&&(!wantsCity()||shopData.status!==d.status))return (wantsCity()?'City '+d.status+' / ':'')+'OSM '+shopData.status;
  return d.status==='Unavailable'&&d.items?.length?'Snapshot · Live unavailable':d.status
 };
 const sourceLine=(t,provider)=>stateText(t)+' · '+provider+(layersData[t].date?' · '+layersData[t].date:'');
@@ -80,9 +80,13 @@ function featureMeasure(h,t){
  }
  if(t==='places'&&wantsShops()&&!wantsCity()&&!shopBounds(h))return unknown('Out of coverage','Central Midtown shops only');
  const near=nearbyPoints(h,t);
- if(!near.length)return unknown(data.status==='Checking'?'Checking…':'None mapped within '+radiusLabel(),stateText(t)+' · Partial coverage');
+ if(!near.length){
+  if(t==='places'&&wantsShops()&&!shopBounds(h))return unknown('Shops out of coverage','No selected City points nearby');
+  if(t==='places'&&wantsShops()&&['Unavailable','Checking'].includes(shopData.status))return unknown('Shops · '+shopData.status,'Partial coverage');
+  return unknown(data.status==='Checking'?'Checking…':'None mapped within '+radiusLabel(),stateText(t)+' · Partial coverage')
+ }
  const {p,d}=near[0];
- return {p,name:p.name,value:d<25?'<25 m':Math.round(d/10)*10+' m',note:escapeHTML((Object.hasOwn(retail,p.category)?'OSM · '+shopData.status:stateText(t))+' · '+(t==='dev'?p.status+' · Proposal only':placeTypes[p.category])+' · '+near.length+' in range')}
+ return {p,name:p.name,value:d<25?'<25 m':Math.round(d/10)*10+' m',note:escapeHTML((Object.hasOwn(retail,p.category)?'OSM · '+shopData.status:t==='places'&&wantsShops()&&!shopBounds(h)?'City only · Shops out of coverage':stateText(t))+' · '+(t==='dev'?p.status+' · Proposal only':placeTypes[p.category])+' · '+near.length+' in range')}
 }
 function nearbyPoints(h,t){return config[t].items.filter(p=>!Object.hasOwn(retail,p.category)||shopBounds(h)).map(p=>({p,d:len(h,p)*units})).filter(o=>o.d<=s.radius).sort((a,b)=>a.d-b.d)}
 function featureInfo(t,p,h){
@@ -103,7 +107,7 @@ function featureInfo(t,p,h){
   html+='<p>'+ref(license,cityNotice)+'</p>';
   if(t==='places'&&wantsShops())html+='<p>'+shopSummary()+'. Six OpenFreeMap tiles. Some names, locations and categories may be missing or outdated. '+ref(osmLink,'© OpenStreetMap contributors · ODbL 1.0')+'</p>'+(shopData.items.length?btn('shopFile','Save adapted place data','link'):'');
   if(t==='places')html+='<p>'+ref(families,'EarlyON locations')+' · '+ref('https://developers.google.com/maps/documentation/places/web-service/policies','Google display rules')+'. Google results are kept off this map.</p>';
-  else html+='<p>City files include open and closed applications. Refresh checks the latest 500 address records in three wards. The local snapshot is a smaller selection. MTM zone 10 coordinates are approximate.</p>';
+  else html+='<p>City files include open and closed applications. Refresh checks the latest 500 address records in three wards. The dated sample is a selection. Zoom in or open the directory to see files hidden by other markers. MTM zone 10 coordinates are approximate.</p>';
  }
  if(t==='reach')html+=`<p>Blue A and purple B show individual areas. Dark violet marks overlap. The optional filter requires every active destination. A close miss is within 250 m of one boundary, with no other failure.</p><p>Simulation uses walking at 4.8, cycling at 14, transit at 18 or driving at 25 km/h, reduced by a variable distance factor. It ignores roads, schedules, barriers and traffic. Live requests target the next Monday–Friday at ${prefs.arrival}:00 Toronto time. Holidays can affect service.</p><p>${gateway?'Live routing requires a configured service.':'TravelTime unavailable on this host. No private key is stored in this page.'} Mapbox outbound contours require a Mapbox map.</p>`;
  if(t==='flood')html+=`<p>Blue shading shows generalized river polygons. Solid lines are engineered and dashed lines estimated. Amber marks other annotations, including unmapped spills. Study dates vary. A dataset edit does not date a particular study. Boundaries are simplified and clipped.</p><p>${ref(trcaService,'Polygon API')} · ${ref(trcaLines,'Line API')} · ${ref(trcaNotes,'Publisher limitations')}</p><small>${ref(trcaLicense,trcaCredit)}</small>`;
@@ -181,11 +185,15 @@ function featurePins(put){
   const p=project(...d.point);
   put('info:reach',letters[i],letters[i]+' · '+d.name+' · '+modes[d.mode]+' '+d.minutes+' min',cx(p.x),cy(p.y),'poi toPin c'+i,20,18,true)
  });
- for(const t of ['dev','places']){
+ for(const t of ['places','dev']){
   if(!active(t))continue;
-  config[t].items.forEach((p,i)=>{
+  const nearest=home()?measure(home(),t).p:null;
+  const items=config[t].items;
+  const indices=items.map((_,i)=>i).sort((a,b)=>Number(items[b]===nearest)-Number(items[a]===nearest));
+  indices.forEach(i=>{
+   const p=items[i];
    const icon=t==='dev'?'build':Object.hasOwn(retail,p.category)?'pin':p.category==='library'?'book':'family';
-   put('point:'+t+':'+i,ic(icon,17),p.name+' · '+(p.status||placeTypes[p.category]),cx(p.x),cy(p.y),'poi symbol '+icon+' '+(p.category||''),15,15,icon!=='pin'||home()&&measure(home(),t).p===p)
+   put('point:'+t+':'+i,ic(icon,17),p.name+' · '+(p.status||placeTypes[p.category]),cx(p.x),cy(p.y),'poi symbol '+icon+' '+(p.category||''),16,16,false)
   })
  }
 }
@@ -197,7 +205,7 @@ function mapKey(){
   if(layersData.reach.shapes?.length===2)pieces.push('<span><i class="swatch overlap"></i>Both</span>');
   pieces.push('<strong>'+stateText('reach')+(reachOn()?' · Filter on':'')+'</strong>');
  }
- if(active('flood'))pieces.push('<span><i class="swatch river"></i>TRCA · '+stateText('flood')+' · River only</span>');
+ if(active('flood'))pieces.push('<span><i class="swatch river"></i>TRCA · '+stateText('flood')+' · No safety inference</span>');
  return pieces.length?btn('editLayers',pieces.join(''),'mapKey','Edit active layers'):''
 }
 function updateCredit(){
@@ -248,7 +256,7 @@ function featureAction(a,b){
  if(a==='share'){shareView();return true}
  if(a==='copyLink'){copyLink();return true}
  if(a==='shopFile'){saveShopData();return true}
- if(a==='reset'){shopVersion++;shopData={status:'Off',items:[]};prefs=newPrefs();endPicking();s.layers=[];initializeLayers();return false}
+ if(a==='reset'){if(location.hash)history.replaceState(null,'',location.pathname);shopVersion++;shopData={status:'Off',items:[]};prefs=newPrefs();endPicking();s.layers=[];initializeLayers();return false}
  if(a==='misses'){s.left='misses';s.focus=null;render();return true}
  if(a==='second'){if(prefs.dests.length>1)prefs.dests.pop();else prefs.dests.push({...presets[1],mode:'walking',minutes:20});setSimulation();render();return true}
  if(a==='pin'){s.layerPanel=false;pickPoint=+b;map.classList.add('picking');render();return true}

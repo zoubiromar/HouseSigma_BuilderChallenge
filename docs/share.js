@@ -17,7 +17,12 @@ async function copyLink(){
  try{await navigator.clipboard.writeText(el.value);$('#copyStatus').textContent='Link copied.'}catch{$('#copyStatus').textContent='Link selected. Use ⌘C or Ctrl+C.'}
 }
 function readView(){
- if(!location.hash.startsWith('#view='))return;
+ if(location.hash==='#family'){
+  prefs=newPrefs();prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
+  s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:['reach','places','dev','flood']};
+  picks=[0,3];clearText();history.replaceState(null,'',location.pathname);return;
+ }
+ if(!location.hash.startsWith('#view=')&&location.hash!=='#family')return;
  try{
   if(location.hash.length>3000)throw Error();
   const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
@@ -32,7 +37,7 @@ function readView(){
  }catch{toast('This link could not be restored.')}
 }
 window.addEventListener('hashchange',()=>{
- if(!location.hash.startsWith('#view='))return;
+ if(!location.hash.startsWith('#view=')&&location.hash!=='#family')return;
  if(modal.open)modal.close();
  dismiss();endPicking();readView();initializeLayers();render(true)
 });

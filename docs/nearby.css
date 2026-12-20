@@ -24,3 +24,10 @@
 
 #shareLink{display:block;width:100%;padding:10px;border:1px solid #cad8da;border-radius:6px;margin-top:5px}.supermarket{--color:#1a6a43}.pharmacy{--color:#a12166}.cafe{--color:#6c4e36}
 @media(max-width:610px){#nav [data-act=share]{font-size:12px;padding:3px}#nav #watch{font-size:0;gap:0}#nav #watch i{display:none}}
+
+#map{isolation:isolate}
+#pins .price.selected{z-index:5}
+#legend .mapKey{box-shadow:0 2px 8px #17363e30}
+#pins .symbol{width:26px;height:26px;border-width:1.5px}
+#pins .symbol svg{width:15px;height:15px}
+@media(max-width:760px){.comparebar{max-width:100%;overflow:auto}#legend .legendbar{padding:3px 4px}.legendbar button{padding:3px 5px;font-size:11px}}

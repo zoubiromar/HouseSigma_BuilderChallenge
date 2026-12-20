@@ -4,6 +4,8 @@
 
 Independent Midtown Toronto prototype. Listings, photos, prices, school examples, bus stops and simulated reach are illustrative. No MLS connection, user account, agent notification or paid provider request is required.
 
+[Open a family comparison](https://zoubiromar.github.io/HouseSigma_BuilderChallenge/#family) with two sample homes in the simulated 20-minute overlap. Choose Compare homes.
+
 ## Try it
 
 1. Open **Map layers**. Enable Travel time. Pick a neighbourhood or use the pin button, then add destination B. Mode and minutes are independent. Dark violet is the intersection. Use **Fit areas** if needed. The optional checkbox limits matches to every selected area.
@@ -14,7 +16,7 @@ Independent Midtown Toronto prototype. Listings, photos, prices, school examples
 
 ## Deploy and run
 
-The site is entirely inside `docs/`. The root entry redirects for branch deployments. In [Pages settings](https://github.com/zoubiromar/HouseSigma_BuilderChallenge/settings/pages) choose **Deploy from a branch → main → /docs → Save** if branch publishing is needed. The root README and ideas remain untouched. A current browser with DecompressionStream support and HTTP(S) is required.
+The site is entirely inside `docs/`. The included GitHub Actions workflow tests the build and refreshes the dated development excerpt when possible before publishing. Trigger it with Actions → Publish Nearby to GitHub Pages → Run workflow on main to refresh without editing files. The root entry redirects for branch deployments. In [Pages settings](https://github.com/zoubiromar/HouseSigma_BuilderChallenge/settings/pages) choose **Deploy from a branch → main → /docs → Save** if branch publishing is needed. The root README and ideas remain untouched. A current browser with DecompressionStream support and HTTP(S) is required.
 
 ```sh
 python3 -m http.server 8130 --bind 127.0.0.1 --directory docs

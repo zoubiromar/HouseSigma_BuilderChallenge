@@ -39,13 +39,13 @@ function nearPanel(h){
 }
 function controls(){
  const r=$('#right'),l=$('#legend');main.classList.toggle('detailOpen',!!s.left);main.classList.toggle('layersOpen',s.layerPanel);
- if(baseline){r.innerHTML=btn('baseline','Show improvement','floating');l.innerHTML='';return}
+ if(baseline){$('#extendedCredit').innerHTML='';r.innerHTML=btn('baseline','Show improvement','floating');l.innerHTML='';return}
  let scroll=r.querySelector('.scroll')?.scrollTop||0;
  r.innerHTML=s.layerPanel?layerPanel():btn('layers',ic('layers',19)+'Map layers'+(ordered().length?' <span class="badge">'+ordered().length+'</span>':''),'floating opener','Map layers and nearby settings');
  if(r.querySelector('.scroll'))r.querySelector('.scroll').scrollTop=scroll;
- let chips=ordered().sort((a,b)=>(b==="flood")-(a==="flood")).map(t=>btn('info:'+t,keyIcon(t,14)+config[t].short,'',config[t].label+' details')).join('');
+ let chips=ordered().filter(t=>!['reach','flood'].includes(t)).map(t=>btn('info:'+t,keyIcon(t,14)+config[t].short,'',config[t].label+' details')).join('');
  let strip=picks.length?`<div class="comparebar">${ic('compare',17)}<b>${picks.length}/2</b> ${picks.length===1?escapeHTML(homes[picks[0]].addr)+' · Pick another home':btn('compare','Compare homes','primary')}${btn('empty',ic('close',16),'','Clear comparison')}</div>`:'';
- l.innerHTML=strip+mapKey()+((ordered().length>1||active('flood')||(!active('school')&&ordered().length))&&!s.layerPanel?`<div class="legendbar">${chips}${active('flood')?'<span class="waterNote">River only</span>':''}</div>`:'');
+ l.innerHTML=strip+mapKey()+(chips&&(ordered().length>1||!active('school'))&&!s.layerPanel?`<div class="legendbar">${chips}</div>`:'');
  updateCredit();
  if(s.layerPanel&&W<=899)$('#left').style.display='none';else $('#left').style.display='';
 }

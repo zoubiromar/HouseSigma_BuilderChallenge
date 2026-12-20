@@ -55,7 +55,7 @@ function coreMarkers(){
  groups.forEach(({x,y,items},j)=>{
  let h=items[0],multi=items.length>1,w=multi?16:29,cl=multi?'cluster':'price'+(s.watch.includes(h.id)?' watchedPin':'');
  let tryPin=(a,b)=>put(multi?'cluster:'+j:'home:'+h.id,multi?items.length:price(h),multi?items.length+' listings · zoom in':h.addr+' · '+money(h.price),a,b,cl,w,multi?16:13);
- if(!tryPin(x,y)&&!tryPin(x,y-24)&&!tryPin(x,y+24)&&!tryPin(x+32,y)&&!tryPin(x-32,y))put(multi?'cluster:'+j:'home:'+h.id,multi?items.length:price(h),multi?items.length+' listings · zoom in':h.addr+' · '+money(h.price),clamp(x,18,W-18),clamp(y,14,H-14),cl,w,14,true)
+ if(!tryPin(x,y)&&!tryPin(x,y-24)&&!tryPin(x,y+24)&&!tryPin(x+32,y)&&!tryPin(x-32,y)&&!tryPin(x+30,y-30)&&!tryPin(x-30,y+30))put(multi?'cluster:'+j:'home:'+h.id,multi?items.length:price(h),multi?items.length+' listings · zoom in':h.addr+' · '+money(h.price),clamp(x,18,W-18),clamp(y,14,H-14),cl,w,14,true)
  });
  missPins(put,keep);
  pins.innerHTML=markers.join('')
