@@ -1,0 +1,49 @@
+name: Publish Nearby to GitHub Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - 'backend/server.mjs'
+      - '.github/workflows/nearby-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nearby-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - run: node --test tests/*.mjs
+      - name: Refresh the City excerpt when accessible
+        run: node backend/server.mjs --snapshot || echo "::warning::Using the dated Midtown sample"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: docs
+  publish:
+    if: github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the static site
+        id: deployment
+        uses: actions/deploy-pages@v4

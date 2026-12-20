@@ -31,3 +31,8 @@ function readView(){
   history.replaceState(null,'',location.pathname);
  }catch{toast('This link could not be restored.')}
 }
+window.addEventListener('hashchange',()=>{
+ if(!location.hash.startsWith('#view='))return;
+ if(modal.open)modal.close();
+ dismiss();endPicking();readView();initializeLayers();render(true)
+});
