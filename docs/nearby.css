@@ -1,0 +1,26 @@
+#startup{position:fixed;inset:45% auto auto 50%;transform:translateX(-50%);border-radius:10px;background:white;color:#096b77;font-weight:600;padding:16px;box-shadow:var(--shadow)}
+.pic0{background-image:url('./home0.jpg')}.pic1{background-image:url('./home1.jpg')}.pic2{background-image:url('./home2.jpg')}.pic3{background-image:url('./home3.jpg')}
+.layersPanel{width:min(348px,calc(100vw - 20px))}.layersPanel .scroll{scrollbar-width:thin}.layersPanel .layerRow{padding:6px 13px}
+.layerBody{background:#f4f8f9;border-bottom:1px solid #dae4e6;padding:6px 14px 9px;font-size:13px}.layerBody small{margin:4px 0;line-height:1.4;color:#41545b}
+.layerBody .link,.layerBody small button{font-size:12px;padding:3px 1px;min-height:0;gap:3px}
+.target:not(:first-child){border-top:1px solid #d9e2e4;padding-top:7px;margin-top:7px}
+.target .row,.options{display:flex;gap:6px;align-items:center;margin:4px 0}.options{flex-wrap:wrap}.options button{font-size:13px;padding:6px 10px}
+.target button{padding:5px 7px}.layerBody select{border:1px solid #cbd9db;color:#263f49;background:white;padding:5px 6px;font:inherit;border-radius:5px;height:31px;min-width:0}.target select{flex:1;width:0}.target .modes{padding-left:33px}
+.letter,#pins .toPin{display:grid;place-items:center;color:white;font-weight:700;width:27px;height:27px;font-size:14px;border-radius:50%;background:var(--color)}
+.filterLine{display:flex;gap:6px;align-items:center;font-weight:600;margin:6px 0;cursor:pointer}.filterLine input{accent-color:#087d89;width:16px;height:16px;margin:0}
+.mapKey{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 12px;background:#fff;box-shadow:var(--shadow);font-size:12px;max-width:100%;padding:8px 12px;white-space:normal;border-radius:7px;line-height:1.3}
+.mapKey span{display:flex;align-items:center;gap:5px;white-space:nowrap}.mapKey strong{color:#344757}.mapKey .swatch{display:inline-block;background:var(--color);border:none;height:11px;width:11px;border-radius:2px;transform:none}
+.c0{--color:#166abe}.c1{--color:#8c39aa}.overlap{--color:#39229c}.river{--color:#009fe8}.book{--color:#09796c}.family{--color:#36712f}.build{--color:#a65015}
+#pins .toPin{z-index:3;width:32px;height:32px;border:2px solid white}#pins .symbol{z-index:2}
+#map.picking{cursor:crosshair}#map.picking #pins button{pointer-events:none}
+.missTag{display:inline-block;padding:3px 6px;background:#f9edda;color:#81500b;font-weight:600;font-size:12px;line-height:1.25;border-radius:4px;white-space:normal}.reason{display:block;width:fit-content;margin:4px 0}
+#pins .missPin,#pins .missPin.selected{background:#fff9ee;color:#79490e;border:1.5px dashed #a7650e;z-index:2}
+#pins .missPin:after{border-top-color:#9f681e}.resultsTabs{margin:0}.resultsTabs+small{margin-top:7px}
+.otherPoint{display:flex;width:100%;text-align:left;justify-content:space-between;color:var(--deep);border-bottom:1px solid #dee5e7;border-radius:0;white-space:normal;padding:10px 0;gap:6px}.otherPoint small{color:#51656a}
+#modal.mapFree{width:100vw;max-width:none;max-height:none;height:100dvh;border:0;border-radius:0;padding:0 max(12px,calc((100% - 620px)/2))}.mapFree::backdrop{background:white}
+#googleResults article{padding:12px 0;border-bottom:1px solid #d8e1e4}.gmark{color:#1f1f1f;background:white;font:500 16px/1.4 Arial,sans-serif;padding:16px 0 10px}
+@media(min-width:900px){main.layersOpen:not(.detailOpen) #legend{left:calc(50% - 164px);max-width:calc(100% - 420px)}main.detailOpen:not(.layersOpen) #legend{left:calc(50% + 147px);max-width:calc(100% - 460px)}main.detailOpen.layersOpen #legend{max-width:calc(100% - 734px)}}
+@media(max-width:899px){.layersOpen #legend,.detailOpen #legend{display:none}#legend{max-width:calc(100% - 84px);bottom:34px;left:45%}.mapKey{padding:6px;gap:4px 8px;font-size:11px}#credits{font-size:9px;max-width:100%;text-align:right}.legendbar{max-width:100%}.legendbar button{font-size:12px}.layerBody select{font-size:14px}}
+
+#shareLink{display:block;width:100%;padding:10px;border:1px solid #cad8da;border-radius:6px;margin-top:5px}.supermarket{--color:#1a6a43}.pharmacy{--color:#a12166}.cafe{--color:#6c4e36}
+@media(max-width:610px){#nav [data-act=share]{font-size:12px;padding:3px}#nav #watch{font-size:0;gap:0}#nav #watch i{display:none}}
