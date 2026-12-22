@@ -209,8 +209,7 @@ test('School fields require agreement, unique identities and a documented TDSB p
 });
 test('Secondary feed failure leaves system filters usable without inferring grades',async()=>{
  const {run}=application();
- run(`const today=()=> '2026-12-19';
- queryCity=async url=>{
+ run(`queryCity=async url=>{
   if(url.endsWith('/18'))throw Error('missing');
   return [{geometry:{type:'Point',coordinates:[-79.39,43.71]},properties:{NAME:'Example Secondary',SCHOOL_TYPE:'EP',SCHOOL_TYPE_DESC:'English Public',BOARD_NAME:'Toronto District School Board'}}]
  };`);
