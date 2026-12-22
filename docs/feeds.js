@@ -6,7 +6,7 @@ const ttCredit='https://docs.traveltime.com/api/overview/introduction';
 const trcaCredit='Contains information made available under the Toronto and Region Conservation Authority (TRCA)’s Open Data Licence v 1.0';
 const trcaLines=trcaService.replace('Polygon/FeatureServer/1','Line/FeatureServer/0');
 const trcaNotes='https://www.arcgis.com/home/item.html?id=50ee80b4a2dc4d3ebfb71a2fc33d597a';
-const devLink='https://open.toronto.ca/dataset/development-applications/',aic='https://www.toronto.ca/aic/';
+const devLink='https://open.toronto.ca/dataset/development-applications/',aic='https://www.toronto.ca/city-government/planning-development/application-information-centre/';
 const libs=arcBase+'cot_geospatial28/MapServer/28',families=arcBase+'cot_geospatial22/MapServer/4';
 const sliceDate='2026-12-19';
 const cityPlaces=[
@@ -50,6 +50,15 @@ const devQuery=id=>cityRoot+'datastore_search?resource_id='+id+'&fields='+encode
 function safeLink(raw,host){
  try{const u=new URL(raw);if(u.hostname===host&&!u.username&&!u.password&&!u.port&&/^https?:$/.test(u.protocol)){u.protocol='https:';return u.href}}catch{}return ''
 }
+// Older GIS links point to the app.toronto.ca viewer. Carry only its
+// opaque file identifier to the current Toronto AIC viewer, never another URL.
+function cityFileLink(raw){
+ const old=safeLink(raw,'app.toronto.ca')||safeLink(raw,'www.toronto.ca');
+ if(!old)return '';
+ const url=new URL(old),id=url.searchParams.get('folderRsn');
+ if(!id||!/^[A-Za-z0-9+/=_-]{1,180}$/.test(id)||!/^\/(AIC\/index\.do|city-government\/planning-development\/application-information-centre\/?)$/i.test(url.pathname))return '';
+ return aic+'?'+new URLSearchParams({action:'init',folderRsn:id})
+}
 function devRecords(records){
  const seen=new Map();let rejected=0;
  for(const r of records){
@@ -59,19 +68,26 @@ function devRecords(records){
   const p=project(...coords);if(!inWindow(p))continue;
   const name=[r.STREET_NUM,r.STREET_NAME,r.STREET_TYPE,r.STREET_DIRECTION].map(i=>String(i||'').trim()).filter(Boolean).join(' ');
   if(!name)continue;
-  seen.set(id,{...p,id,name,submitted:String(r.DATE_SUBMITTED||'Unknown').slice(0,10),description:String(r.DESCRIPTION||'Details unavailable').slice(0,750),status:String(r.STATUS||'Status unknown').trim(),url:safeLink(r.APPLICATION_URL,'app.toronto.ca')});
+  seen.set(id,{...p,id,name,submitted:String(r.DATE_SUBMITTED||'Unknown').slice(0,10),description:String(r.DESCRIPTION||'Details unavailable').slice(0,750),status:String(r.STATUS||'Status unknown').trim(),url:cityFileLink(r.APPLICATION_URL)});
  }
  return {items:[...seen.values()],rejected}
 }
 let release=null;
 async function loadRelease(){
  try{
-  const data=await fetchData('./applications.json'+releaseTag);
-  if(!Array.isArray(data.records)||!/^20\d\d-\d\d-\d\d$/.test(data.date)||data.date<sliceDate)return;
-  const {items}=devRecords(data.records);if(!items.length)return;
-  release={items,date:data.date,detail:items.length+' local files · Dated City extract'};
-  if(layersData.dev.status==='Snapshot'){layersData.dev={status:'Snapshot',...release};render()}
- }catch{}
+  const archive=validateArchive(await fetchData('./applications.json'+releaseTag));
+  if(archive.day<sliceDate||release?.fetchedAt>=archive.capturedAt)return;
+  const data=cleanAIC(archive.features);
+  data.rejected+=archive.omitted;
+  for(const file of data.items)file.description='Description omitted from this snapshot. Check the City file.';
+  release={...data,status:'Snapshot',date:torontoDate(archive.capturedAt),fetchedAt:archive.capturedAt,
+   detail:'Saved City GIS excerpt · '+planningBatchDetail(data,archive.since)+' · Open the City file for the description.'};
+  const prior=layersData.dev;
+  if(prior.status==='Snapshot'){
+   layersData.dev={...release,...(prior.failed?{failed:true,detail:'Refresh unavailable · '+release.detail}:{})};
+   syncResult('dev')
+  }
+ }catch{/* Keep the dated emergency sample. Never replace a successful query. */}
 }
 async function readApplications(){
  let result;
@@ -94,13 +110,15 @@ async function featuresAt(url,fields,offset=''){
  if(data.type!=='FeatureCollection'||!data.features?.length||data.exceededTransferLimit||data.properties?.exceededTransferLimit||data.error)throw Error('Incomplete data');
  return data.features
 }
-async function readPlaces(){
- const sets=await Promise.all([featuresAt(libs,'LIBRARY_NAME,ADDRESS_FULL,LIBRARY_WEBSITE'),featuresAt(families,'PROGRAM_NAME,ADDRESS,LANGUAGES')]);
- const items=sets.flatMap((features,i)=>features.map(({geometry:g,properties:r})=>{
-  if(g.type!=='Point'||!inToronto(g.coordinates)||!(i?r.PROGRAM_NAME:r.LIBRARY_NAME))throw Error('No location');
-  return {...project(...g.coordinates),category:i?'family':'library',name:i?r.PROGRAM_NAME:r.LIBRARY_NAME+' Library',address:i?r.ADDRESS:r.ADDRESS_FULL,languages:r.LANGUAGES,url:safeLink(r.LIBRARY_WEBSITE,'www.tpl.ca')}
- }));
- return {items,date:today(),detail:items.length+' locations retrieved · Publication dates unknown'}
+async function readPlaces(category){
+ const family=category==='family';
+ const features=await (family?featuresAt(families,'PROGRAM_NAME,ADDRESS,LANGUAGES'):featuresAt(libs,'LIBRARY_NAME,ADDRESS_FULL,LIBRARY_WEBSITE'));
+ const items=features.map(({geometry:g,properties:r})=>{
+  const name=trimField(family?r?.PROGRAM_NAME:r?.LIBRARY_NAME);
+  if(g?.type!=='Point'||!pointInBox(g.coordinates)||!name)throw Error('No location');
+  return {...project(...g.coordinates),category,name:family?name:name+' Library',address:family?r.ADDRESS:r.ADDRESS_FULL,languages:r.LANGUAGES,url:safeLink(r.LIBRARY_WEBSITE,'www.tpl.ca')}
+ });
+ return {items,detail:items.length+' City locations · Publication date unknown'}
 }
 async function readFlood(){
  const offset='&maxAllowableOffset=0.00003';
@@ -112,7 +130,7 @@ async function readFlood(){
   return list.map(line=>({type:r.Layer,line:linePoints(line)}))
  });
  const date=meta?.editingInfo?.dataLastEditDate;
- return {shapes,lines,date:date?new Date(date).toISOString().slice(0,10):'edit unknown',detail:shapes.length+' polygons · '+rawLines.length+' line records · Checked '+today()}
+ return {shapes,lines,date:date?new Date(date).toISOString().slice(0,10):'',detail:shapes.length+' polygons · '+rawLines.length+' line records · Study dates vary'}
 }
 function today(){return new Date().toLocaleDateString('en-CA',{timeZone:'America/Toronto'})}
 async function viaGateway(path,body){
@@ -122,8 +140,9 @@ async function viaGateway(path,body){
  return response.json()
 }
 async function readTravel(){
- const response=await viaGateway('reach',{dests:prefs.dests,arrival:prefs.arrival});
+ const response=await viaGateway('reach',{dests:prefs.dests.map(({point,mode,minutes})=>({point,mode,minutes})),direction:prefs.direction,date:prefs.date,time:prefs.time});
+ if(response.direction!==prefs.direction||response.arrival!==prefs.date+' '+prefs.time)throw Error('Time mismatch');
  if(response.uncovered)return {status:'Out of coverage',shapes:[],detail:'Provider has no coverage here.'};
  if(response.shapes?.length!==prefs.dests.length)throw Error('Incomplete search');
- return {shapes:response.shapes.map(polygons),date:today(),detail:'Arrive '+response.arrival+' Toronto time · Modelled routes'}
+ return {shapes:response.shapes.map(polygons),date:today(),detail:(prefs.direction==='arrival'?'Arrive ':'Depart ')+response.arrival+' Toronto time · Modelled routes'}
 }

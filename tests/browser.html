@@ -1,0 +1,1528 @@
+<!doctype html><meta charset="utf-8"><title>Midtown local acceptance</title>
+<style>body{font:14px/1.35 system-ui}iframe{float:left;margin-right:20px;border:1px solid #aaa}pre{white-space:pre-wrap;overflow-wrap:anywhere}.ok{color:#086}.bad{color:#a30}</style>
+<iframe width="582" height="780" title="Local Midtown acceptance view"></iframe>
+<button id="go">Run acceptance</button> <button id="panning">Check panning offline</button> <button id="feeds">Check public data</button><pre></pre>
+<script>
+const frame=document.querySelector('iframe'),log=document.querySelector('pre');
+let n=0;
+const add=(msg,good=true)=>{const row=document.createElement('div');row.textContent=msg;row.className=good?'ok':'bad';log.append(row)};
+const d=()=>frame.contentDocument,$=s=>d()?.querySelector(s),act=(a,parent='')=>$(parent+' [data-act="'+a+'"]');
+const click=(a,parent='')=>{const el=act(a,parent);if(!el||el.disabled)throw Error('Missing '+a);el.focus();el.click()};
+const tick=(ms=40)=>new Promise(r=>setTimeout(r,ms));
+async function wait(fn,label,ms=18000){const start=Date.now();while(!fn()){await tick(100);if(Date.now()-start>ms)throw Error('Timeout '+label+' '+($('#startup')?.textContent||''))}}
+function check(ok,label){if(!ok)throw Error(label);add(++n+' PASS '+label)}
+const view=()=>JSON.parse(decodeURIComponent(new URL($('#shareLink').value).hash.slice(6)));
+function select(css,value){
+ const el=$(css);el.value=value;el.dispatchEvent(new Event('change',{bubbles:true}))
+}
+async function load(url){
+ const done=new Promise((r,fail)=>{const timer=setTimeout(()=>fail(Error('Frame navigation')),14000);frame.onload=()=>{clearTimeout(timer);r()}});frame.src=url;await done;
+ frame.contentWindow.addEventListener('error',e=>add('Script error '+e.message+' '+e.filename+':'+e.lineno,false));
+ await wait(()=>$('#pins button')&&!$('#startup'),'startup')
+}
+function painted(){
+ const canvas=$('#street'),ctx=canvas.getContext('2d');
+ const x=Math.floor(canvas.width/2),y=Math.floor(canvas.height/2);
+ const pixels=ctx.getImageData(x-40,y-40,80,80).data;
+ return pixels[3]===255&&new Set(pixels).size>8
+}
+function dismiss(){click('closeDialog','#modal')}
+const mockMode=()=>d().documentElement.dataset.localDrive==='mock';
+const mockTiming=()=>mockMode()||d().body.dataset.routePreview==='mock';
+function mockWalkReadout(container){
+ const field=container?.querySelector('.routeValues > div:nth-child(2)');
+ return field?.querySelector('.mockWalk')?.textContent==='Mock'&&
+  /≈ \d+ min · [\d.]+ k?m/.test(field.textContent)&&!container.querySelector('.walkPreview')
+}
+function driveReadout(container){
+ const field=container.querySelector('.routeValues > div:last-child');
+ return !!field&&!field.querySelector('form,button')&&(mockTiming()?
+  field.querySelector('.mockDrive')?.textContent==='Mock'&&/≈ \d+ min · [\d.]+ k?m/.test(field.textContent):
+  field.querySelector('b')?.textContent==='Unavailable')
+}
+async function run(feeds){
+ log.innerHTML='';n=0;
+ if(feeds)return publicChecks();
+ frame.width=582;
+ await load('../docs/?demo=overlap');
+ await wait(()=>!$('.mapKey')?.innerText.includes('Loading')&&$('.mapKey')?.innerText.includes('Both'),'overlap');
+ check($('.mapKey').innerText.includes('Street')&&$('.mapKey').innerText.includes('Filter on'),'Both street areas and overlap filter');
+ click('layers','#right');
+ check(painted(),'Base streets drawn after first grid layout and async refresh');
+ check($('#filters').scrollWidth<=$('#filters').clientWidth&&act('areas','#filters').getBoundingClientRect().right<=582,'582px controls visible');
+ function contrast(el){
+  const style=item=>d().defaultView.getComputedStyle(item);
+  let back=el;
+  while(back&&style(back).backgroundColor==='rgba(0, 0, 0, 0)')back=back.parentElement;
+  if(!back||!el.getClientRects().length)return 0;
+  function luminance(rgb){return rgb.match(/[0-9]+/g).slice(0,3).reduce((sum,n,i)=>{
+   const v=n/255;return sum+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+  },0)}
+  const a=luminance(style(el).color),b=luminance(style(back).backgroundColor);
+  return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)
+ }
+ const contrasts=[...['.brand','[data-act=share]','#filters .active'].map(selector=>contrast($(selector)))];
+ check(contrasts.every(r=>r>=4.5),'Brand / Share / Active computed contrast '+contrasts.map(v=>v.toFixed(2)).join(' / '));
+
+ const key=(el,k)=>el.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,cancelable:true}));
+ const escape=()=>key(d().activeElement,'Escape');
+ const panel=()=>{if(!act('centreReach','#right'))click('layers','#right');if($('#options-reach').hidden)click('expand:reach','#right')};
+ for(const name of ['flood','dev','places'])click('toggle:'+name,'#right');
+ const choices=()=>[...d().querySelectorAll('#right [data-choice]')].map(x=>x.type==='checkbox'?x.checked:x.value).join('|');
+ function traceFits(){
+  const canvas=$('#overlay'),{width:w,height:h}=canvas;
+  const data=canvas.getContext('2d').getImageData(0,0,w,h).data;
+  let count=0;
+  for(let p=0;p<w*h;p++)if(data[p*4+3]>16){
+   if(p%w<3||p%w>=w-3||p<w*3||p>=w*(h-3))return false;
+   count++
+  }
+  return count>200
+ }
+ for(const [width,height] of [[582,780],[375,667],[1280,780]]){
+  frame.width=width;frame.height=height;await tick(170);
+  for(const stops of [2,1]){
+   panel();
+   if(!!$('[aria-label="Mode B"]')!==(stops===2))click(stops===2?'second':'removeDest:1','#right');
+   await wait(()=>!$('[data-choice=limit]').disabled,'complete street areas');
+   for(const filter of [true,false]){
+    if($('[data-choice=limit]').checked!==filter)$('[data-choice=limit]').click();
+    const values=choices();click('centreReach','#right');await tick(60);
+    const fitted=traceFits()&&d().querySelectorAll('#pins .toPin').length===stops&&$('#scale').innerText!=='50 m';
+    panel();check(fitted&&values===choices()&&$('[data-choice=limit]').checked===filter,'Visible contour, unchanged settings · '+width+'px · '+stops+' stop(s) · filter '+filter);
+   }
+  }
+ }
+ frame.width=582;frame.height=780;await tick(140);
+ click('centreReach','#right');
+ click('share');const fitLink=$('#shareLink').value,fitState=view();dismiss();await tick(50);
+ const sameFrame=a=>['x','y','z','picks','prefs'].every(k=>JSON.stringify(a[k])===JSON.stringify(fitState[k]));
+ check(Number.isSafeInteger(fitState.x)&&Number.isSafeInteger(fitState.y)&&fitState.picks.join(',')==='0,4','Finite fitted share with comparison intact');
+ await load('../docs/?reloadFit=1');await wait(()=>$('.mapKey')?.textContent.includes('Street'),'fitted reload');
+ click('share');check(sameFrame(view()),'Fitted view and options restored on reload');dismiss();await tick(50);
+ await load(fitLink.replace('/docs/#','/docs/?fit=1#'));await wait(()=>$('.mapKey')?.textContent.includes('Street'),'fitted link');
+ click('share');check(sameFrame(view()),'Shared fitted view and options restored');dismiss();await tick(50);panel();
+ select('[aria-label="Mode A"]','public_transport');select('[aria-label="Mode A"]','walking');
+ check($('.modeHint')?.textContent.includes('Simulation')&&act('network'),'Simulation remains labelled on switching back to Walk');
+ click('network');await wait(()=>!$('[data-choice=limit]').disabled,'street estimate after simulation');
+
+ click('off');click('toggle:places','#right');
+ await wait(()=>act('directory:places','#right')&&!act('directory:places','#right').disabled&&!$('#right').innerText.includes('Loading'),'place list');
+ click('directory:places','#right');
+ const row=d().querySelectorAll('.otherPoint')[1],rowName=row.innerText;
+ row.focus();row.click();escape();await tick(90);
+ check($('#modal').open&&d().activeElement.innerText===rowName,'Escape from place returns to same Browse row');
+ escape();await tick(100);
+ check(!$('#modal').open&&d().activeElement===act('directory:places','#right'),'Second Escape returns to Browse trigger');
+ click('off');click('toggle:school','#right');click('layers','#right');
+ await wait(()=>!$('.overview').innerText.includes('Loading'),'school source settled before copy',32000);
+ function schoolCredit(summary){
+  return summary.includes('school-locations-all-types/')&&summary.includes('tdsb.on.ca/Find-your/School/By-Address')&&!summary.includes('licensed-child-care-centres')
+ }
+ click('compare','#legend');click('facts2');await checkCopy('Schools-only comparison copy credits',schoolCredit);dismiss();await tick(75);
+ click('empty','#legend');
+ const query=$('#q');query.focus();query.value='Aster';query.dispatchEvent(new Event('input',{bubbles:true}));
+ const activeOption=()=>d().getElementById(query.getAttribute('aria-activedescendant'));
+ key(query,'ArrowDown');const first=activeOption();key(query,'ArrowDown');const second=activeOption();
+ check(d().activeElement===query&&first&&second&&first!==second&&second.getAttribute('aria-selected')==='true','Repeated Down advances the current result');
+ key(query,'ArrowUp');check(activeOption()===first,'Up returns to previous result');
+ escape();check($('#dropdown').hidden&&!activeOption()&&d().activeElement===query,'Escape keeps query focus');
+ key(query,'ArrowDown');key(query,'ArrowDown');key(query,'Enter');
+ check(query.value&&second.textContent.includes(query.value)&&!!$('#left .detail')&&$('#left').contains(d().activeElement),'Enter opens highlighted home with focus');
+ const markers=[...d().querySelectorAll('#pins .price')];
+ check(markers.some(el=>el.classList.contains('selected'))&&markers.some(el=>!el.classList.contains('selected'))&&markers.every(el=>contrast(el)>=4.5),'Normal and selected price marker computed contrast');
+ click('facts','#left');await checkCopy('Schools-only single-home copy credits',schoolCredit);dismiss();await tick(80);
+ await load('../docs/?demo=overlap');
+ await wait(()=>$('.mapKey')?.innerText.includes('Filter on'),'restored family');click('layers','#right');
+ click('layers','#right');click('list','#left');click('misses','#left');
+ check($('#left .home .reason')?.textContent.includes('Outside '),'Explained street close misses separate from matches');
+ click('hide','#left');click('layers','#right');click('off');check(!$('#right [aria-checked=true]'),'Turn off every layer');
+ for(const t of ['school','care','rail','bus','reach','dev','places','flood']){
+  if(t==="rail")click("expand:transit","#right");click('toggle:'+t,'#right');
+  check(d().querySelectorAll('#right [data-act^="toggle:"][aria-checked=true]').length===1&&act('toggle:'+t,'#right').getAttribute('aria-checked')==='true','Independent '+t);
+  click('toggle:'+t,'#right')
+ }
+ click('toggle:reach','#right');await wait(()=>$('.mapKey')?.textContent.includes('Both'),'street');
+ click('simulate');check($('.mapKey').textContent.includes('Simulated'),'Explicit simulation');
+ click('removeDest:1');check(!$('[aria-label="Mode B"]')&&!$('[data-choice=direction],[data-choice=time],[data-choice=date]')&&act('second'),'One destination and no date, clock or direction inputs');
+ click('second');select('[aria-label="Mode B"]','cycling');
+ click('second');click('second');
+ check(d().querySelectorAll('[data-choice=dest]').length===4&&!act('second')&&$('.mapKey').innerText.includes('All'),'Up to four destinations with all-location overlap');
+ click('removeDest:3');click('removeDest:2');
+ check($('[aria-label="Mode B"]').value==='cycling'&&$('[aria-label="Mode A"]').value==='walking','Removing extra locations keeps the original pair');
+ $('[data-choice=limit]').click();
+ click('pin:0');$('#map').dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
+ check($('[data-choice=dest]')?.value==='pin','Keyboard placement of private pin');
+ click('layers','#right');
+ click('travelPoint:0','#pins');click('lockPoint','#modal');dismiss();await tick(75);
+ check(JSON.stringify(frame.contentWindow.selectionRefs())==='[{"private":true}]','A private lock stores just an omission flag, with no coordinates or name');
+ click('compare','#legend');click('facts2','#modal');
+ check($('.facts').textContent.includes('Private destination withheld')&&!$('.facts').textContent.match(/43\.7\d{3}, -79\./),'Private travel pin locks omit coordinates and their distances from recaps');
+ dismiss();await tick(75);
+ click('more');click('moreSet:beds:3');click('moreSet:yard:1');click('done');
+ click('mode');click('setMode:sale');click('budget');select('#max','1000000');click('applyBudget');
+ click('mode');click('setMode:lease');click('share');
+ const hidden=view();check(!$('#pinConsent').checked&&hidden.omitted&&!hidden.layers.includes('reach')&&!hidden.prefs.dests.length&&!('watch' in hidden),'Default link withholds pins, travel and watched list');
+ check(hidden.beds===3&&hidden.yard&&hidden.max===0&&hidden.budgets.sale[1]===1000000,'Lease preserves more filters and separates prices');
+ $('#pinConsent').click();const shared=view();const url=$('#shareLink').value;
+ check(shared.prefs.dests[0][0]===-1&&shared.prefs.dests[0][3].length===2&&shared.dates.reach,'Opt-in pin with reference date');
+ dismiss();await tick();click('share');check(!$('#pinConsent').checked,'Consent reset on reopening');dismiss();await tick();
+ await load(url.replace('/docs/#','/docs/?restore=1#'));
+ click('share');$('#pinConsent').click();const restored=view();
+ check(restored.yard&&restored.beds===3&&restored.prefs.dests.length===2&&restored.prefs.dests[1][1]==='cycling'&&restored.prefs.limit&&restored.picks.join(',')==='0,4','Restored travel, filters and comparison');
+ dismiss();await tick();click('compare','#legend');
+ check($('#modal').innerText.includes('Shared reference')&&$('#modal').innerText.includes('Simulated'),'Comparison shows shared dates and quality');
+ click('facts2');check($('.facts').textContent.includes('Custom coordinates withheld')&&!$('.facts').textContent.includes(shared.prefs.dests[0][3][0].toFixed(4)),'Summary withholds private coordinates');dismiss();await tick();
+ click('clear','#filters');click('share');check(!view().yard&&!view().beds&&!view().prefs.limit,'Clear filters');dismiss();await tick();
+ click('list','#left');const watch=$('#left .heart:not(.saved)');if(!watch)throw Error('No unwatched home');const id=watch.dataset.act;
+ watch.click();await load('../docs/?reload=1');click('watch');check(act(id,'#left')?.classList.contains('saved'),'Watched fictional home after reload');click(id,'#left');click('hide','#left');
+ click('layers','#right');click('toggle:school','#right');click('schoolExpand','#right');click('info:school','#right');
+ const tab=shift=>d().activeElement.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,cancelable:true,key:'Tab',shiftKey:shift}));
+ const close=act('closeDialog','#modal');close.focus();tab(true);
+ check(d().activeElement!==close&&$('#modal').contains(d().activeElement),'Reverse Tab wraps');tab(false);check(d().activeElement===close,'Tab wraps forward');
+ close.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Escape'}));await tick(120);
+ check(!$('#modal').open&&d().activeElement===act('info:school','#right'),'Escape returns focus');
+ for(const width of [390,320,760,1060,1180]){
+  frame.width=width;await tick(240);check(painted(),'Street repaint at '+width+'px');check($('#filters').clientWidth>0&&$('#filters').scrollWidth<=$('#filters').clientWidth&&$('header').scrollWidth<=$('header').clientWidth,width+'px no horizontal clipping')
+ }
+ frame.width=582;click('layers','#right');click('reset','#fnav');await tick(100);
+ check(!$('.comparebar')&&!act('more').innerText.includes('•'),'Reset demo');
+ if(mockMode()){await returnChecks(key);await spotChecks(key)}
+ await pairChecks(key);
+ await firstGlanceChecks(key);
+ await queuedChecks(key);
+ await schoolChecks();
+ await drawerChecks();
+ await radiusChecks(key);
+ if(mockMode()){await sourceChecks();await drawerPositionChecks(key);await transitChecks();await panChecks()}
+ add('COMPLETE '+n+' checks')
+}
+
+async function returnChecks(key){
+ frame.width=1240;frame.height=760;
+ await load('../docs/?demo=layers');click('reset','#fnav');
+ const app=()=>frame.contentWindow,all=q=>[...d().querySelectorAll(q)];
+ const cam=()=>{const {x,y,z}=app().viewData();return [x,y,z].join()};
+ const layer=a=>click(a,'#right'),back=()=>click('returnMap','#left');
+ const modal=()=>$('#modal'),close=async()=>{dismiss();await tick(60)};
+ await wait(()=>$('#pins .cluster'),'groups');
+ const initial=cam();
+ $('#pins .cluster').click();
+ check(cam()!==initial&&act('returnMap','#left').innerText.includes('Back to group'),'Opening a numbered group gives a way back');
+ back();check(cam()===initial,'Back to group restores map centre and zoom');
+ click('list','#left');
+ const scroll=$('#left .scroll'),entry=all('#left .entry')[6];
+ entry.focus();scroll.scrollTop+=entry.getBoundingClientRect().top-scroll.getBoundingClientRect().top-35;
+ const saved=scroll.scrollTop,selected=entry.dataset.act;
+ entry.click();click('zoom:1','#tools');
+ check(saved>0&&cam()!==initial&&act('returnMap','#left').innerText.includes('Back to results'),'A scrolled result opens with its own return control');
+ back();
+ check(cam()===initial&&$('#left .scroll').scrollTop===saved&&d().activeElement.dataset.act===selected,'Back to results restores the viewport, row offset and focus');
+ click('hide','#left');
+ const input=$('#q'),query=text=>{input.focus();input.value=text;input.dispatchEvent(new Event('input',{bubbles:true}))};
+ query('Yonge');click('go:1','#dropdown');const searched=cam();
+ query('zzmissing');
+ check($('#dropdown').innerText.includes('not applied'),'An unmatched search is marked as not applied');
+ key(input,'Tab');$('#map').focus();
+ check(input.value==='Yonge–Eglinton'&&cam()===searched,'Blur restores the applied area and preserves its viewport');
+ click('list','#left');click('more','#filters');click('moreSet:beds:3');click('moreSet:yard:1');click('done');
+ const price=n=>{click('budget','#filters');select('#max',n);click('applyBudget')};
+ price('6000');price('2000');
+ check(['3+ beds','Private yard','Max $2,000'].every(v=>$('#refinements').innerText.includes(v))&&$('.emptyMatches .undoFilter')?.innerText.includes('$2,000'),'Empty results name the applied filters and offer a targeted undo');
+ click('hide','#left');frame.width=375;frame.height=667;await tick(120);
+ const undoButton=$('.undoFilter'),box=undoButton.getBoundingClientRect();
+ check(undoButton.contains(d().elementFromPoint(box.left+box.width/2,box.top+box.height/2)),'Empty-map Undo stays visible and clickable at 375px');
+ frame.width=1240;frame.height=760;await tick(150);click('list','#left');
+ $('.emptyMatches .undoFilter').click();
+ const recovered=app().viewData();
+ check(recovered.max===6000&&recovered.beds===3&&recovered.yard&&$('#left .entry'),'Undo restores the previous price and keeps bedrooms and yard');
+ click('unfilter:yard','#refinements');
+ check(!app().viewData().yard&&app().viewData().beds===3&&app().viewData().max===6000,'Removing one chip preserves the other restrictions');
+ price('2000');await load('../docs/?returnCheck=empty');
+ check($('.emptyMatches .undoFilter')?.innerText.includes('Max $2,000'),'Empty results after reload identify a filter whose removal restores matches');
+ $('.emptyMatches .undoFilter').click();
+ check($('#left .entry')&&app().viewData().beds===3,'Single-filter recovery retains the remaining requirements');
+ click('reset','#fnav');layer('layers');layer('expand:reach');
+ select('[data-choice=mode]','public_transport');
+ const limit=$('[data-choice=limit]');
+ check(limit.getAttribute('aria-describedby')==='transitAssumption'&&$('#transitAssumption').innerText.includes('illustrative speed model')&&$('#transitAssumption').innerText.includes('No route or timetable'),'Transit limitation appears immediately beside the filter with an accessible description');
+ limit.click();
+ check(app().viewData().prefs.limit&&act('unfilter:limit')?.innerText.includes('simulated'),'Active travel restriction identifies simulation');
+ click('unfilter:limit');
+ check(!app().viewData().prefs.limit&&app().viewData().layers.includes('reach')&&$('#transitAssumption'),'Removing the restriction keeps travel settings and disclosure');
+ select('[data-choice=mode]','walking');
+ check(!$('#transitAssumption'),'Transit-specific warning clears when switching modes');
+ await load('../docs/?demo=compare');
+ layer('layers');layer('expand:transit');layer('toggle:bus');layer('layers');
+ await wait(()=>app().currentLayer('bus')?.items.length&&app().currentLayer('dev')?.fetchedAt,'stop data and planning archive');
+ const pairView=cam();
+ click('compare','#legend');
+ const schoolDetails=()=>$('#modal .versus[data-layer=school] details');
+ schoolDetails().open=true;
+ const top=modal().scrollTop=115;
+ act('view:4','#modal').click();await tick(60);
+ check(act('returnMap','#left').innerText.includes('Back to comparison')&&$('.pairTab[aria-pressed=true]').innerText.includes('Harper'),'Map link opens Home 2 with comparison return');
+ click('zoom:1','#tools');back();
+ check(modal().dataset.view==='compare'&&modal().open&&cam()===pairView&&modal().scrollTop===top&&schoolDetails().open,'Return restores comparison camera, scroll and expanded layer');
+ const ttc=h=>act('chooseStop:'+h,'#modal');
+ ttc(4).focus();const stopTop=modal().scrollTop;ttc(4).click();
+ const pickers=()=>all('#modal .stopOption [data-act^="pickStop:"]');
+ const distance=button=>button.closest('.stopOption').querySelector('.stopDistance').textContent.replace('≈ ','');
+ const first=pickers()[0],firstMetres=distance(first);
+ check(stopTop>0&&modal().querySelector('h2').innerText.includes('30 Harper Gate')&&modal().innerText.includes('Approximate straight-line distances')&&firstMetres.endsWith(' m'),'Picker uses the clicked column and lists approximate distances');
+ first.click();
+ check(modal().scrollTop===stopTop&&ttc(0).innerText.includes('Choose')&&ttc(4).innerText.includes('Change')&&ttc(4).parentElement.innerText.includes(firstMetres)&&d().activeElement===ttc(4),'TTC selection changes only Home 2 and restores comparison scroll and focus');
+ ttc(4).click();const replacement=pickers().find(b=>distance(b)!==firstMetres),changed=distance(replacement);replacement.click();
+ check(ttc(4).parentElement.innerText.includes(changed)&&ttc(0).innerText.includes('Choose'),'A replacement affects only the selected column');
+ ttc(0).click();const option=pickers()[0];option.closest('.stopOption').querySelector('.otherPoint').click();
+ check(!!act('useStop','#modal')&&!act('measureFrom:4','#modal'),'Stop details retain the picker origin');
+ click('useStop','#modal');
+ check(ttc(0).innerText.includes('Change')&&ttc(4).parentElement.innerText.includes(changed),'Details selection returns to the ordered pair');
+ ttc(4).click();key(d().activeElement,'Escape');
+ check(ttc(4).parentElement.innerText.includes(changed)&&modal().open,'Escape from the picker retains both choices');
+ const summaryButton=act('facts2','#modal');summaryButton.focus({preventScroll:true});
+ const summaryTop=modal().scrollTop;
+ summaryButton.click();click('compare','#modal');
+ check(summaryTop>0&&modal().scrollTop===summaryTop&&schoolDetails().open,'Back from summary restores comparison position and disclosures ('+summaryTop+' → '+modal().scrollTop+')');
+ const editButton=act('editLayers','#modal');editButton.focus({preventScroll:true});
+ const editTop=modal().scrollTop;editButton.click();await tick(65);
+ layer('toggle:care');layer('layers');
+ check(modal().scrollTop===editTop&&schoolDetails().open&&$('#modal .versus[data-layer=care]')&&cam()===pairView,'Layer edits return to the same comparison without reframing the map');
+ await close();click('result:school','#left');click('lockPoint','#modal');await close();
+ const library=app().placeData('library').items.find(p=>p.category==='library');
+ app().showInfo('places',library);click('lockPoint','#modal');await close();
+ const refs=()=>app().selectionRefs();
+ check(refs().length===4&&refs().filter(v=>v.homeId!==undefined).length===2,'Two locks and two home-specific TTC choices are saved locally');
+ const expected=refs().map(o=>o.key).sort().join('|');
+ click('share');const link=$('#shareLink').value;
+ check(!view().selections&&!JSON.stringify(view()).includes(library.name)&&!JSON.stringify(view()).includes('Example bus stop'),'Public-place locks and stop choices are absent from the share link');
+ await close();await load('../docs/?returnCheck=reload');
+ await wait(()=>!$('.restoreNote')?.innerText.includes('Checking'),'selection checks');
+ check(refs().map(o=>o.key).sort().join('|')===expected&&all('.homeLocks .lockDistance').length===2&&!$('.restoreNote'),'Reload matches both stops and locks to current source items');
+ click('compare','#legend');
+ check(ttc(4).parentElement.innerText.includes(changed)&&ttc(0).innerText.includes('Change')&&$('#modal .lockCompare').innerText.includes(library.name)&&!$('#modal .live'),'Rebuilt comparison retains distances without upgrading fixture provenance');
+ frame.width=375;frame.height=667;await tick(160);
+ ttc(4).click();check(modal().scrollWidth<=modal().clientWidth+1&&pickers().length>0,'375px picker has reachable controls without horizontal overflow');
+ click('forgetStop','#modal');
+ check(ttc(4).innerText.includes('Choose')&&ttc(0).innerText.includes('Change'),'Clearing the second stop leaves the first intact');
+ await close();frame.width=1240;frame.height=760;await tick(150);
+ const stored=JSON.parse(app().sessionStorage.getItem('hs-nearby-2'));
+ stored.selections.find(r=>r.homeId===0).key='moved stop';
+ stored.selections.push({private:true});
+ app().sessionStorage.setItem('hs-nearby-2',JSON.stringify(stored));
+ await load('../docs/?returnCheck=changed');
+ await wait(()=>$('.restoreNote')?.innerText.includes('no exact match'),'omission warning');
+ check($('.restoreNote').innerText.includes('Private pin lock omitted')&&refs().length===2&&act('result:bus','#left').innerText.includes('Choose stop'),'Unmatched stop and private lock are flagged without assigning a substitute');
+ const oldStop=stored.selections.find(r=>r.homeId===0);
+ const bus=app().currentLayer('bus'),point=bus.items[0];
+ oldStop.key=app().stopKey(point);
+ for(const [status,failed,reason] of [['Checking',false,'Checking'],['Snapshot',false,'stale source'],['Simulated',true,'refresh failed']]){
+  Object.assign(bus,{status,failed,date:'2020-01-01'});
+  if(status!=='Snapshot')app().queueSelections([oldStop]);
+  app().render();
+  check($('.restoreNote').textContent.includes(reason)&&!act('result:bus','#left').innerText.includes('Chosen stop'),'Pending, expired or failed sources cannot restore a stop as current · '+reason)
+ }
+ await load(link);
+ check(!$('.lockDock')&&!$('.restoreNote')&&!refs().length&&app().viewData().picks.join()==='0,4','Opening a shared comparison never imports the receiving tab’s locked places or stops');
+ click('reset','#fnav')
+}
+
+async function spotChecks(key){
+ frame.width=1280;frame.height=820;
+ await load('../docs/?demo=compare');
+ const app=frame.contentWindow,all=q=>[...d().querySelectorAll(q)],layer=a=>click(a,'#right');
+ const close=async()=>{dismiss();await tick(75)};
+ const query=v=>{const el=$('#q');el.focus();el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));return el};
+ const q=query('Yonge-Eglinton');
+ click('go:1','#dropdown');q.focus();q.click();
+ check(q.value==='Yonge–Eglinton'&&act('go:1','#dropdown')&&!$('#dropdown').hidden&&!/No .*matches/.test($('#dropdown').innerText),'Reopening the selected Yonge–Eglinton result recognizes the display dash');
+ query('outside-the-demo');check(/Midtown/.test(q.placeholder)&&/No Midtown matches/.test($('#dropdown').innerText)&&/filters/.test($('#dropdown').innerText),'Search states demo scope and offers recovery');
+ key(q,'Escape');
+ check($('#pins .cluster svg')&&/\d+/.test($('#pins .cluster').textContent)&&$('.listTab').innerText.includes('Results'),'House count clusters and visible results control');
+ layer('layers');layer('expand:places');
+ const shapes=all('.serviceTypes .typeChip').map(el=>el.querySelector('svg path')?.getAttribute('d'));
+ check(!act('toggle:park','#right')&&shapes.length===7&&shapes.every(Boolean)&&new Set(shapes).size===7,'Seven unique service icons, no separate park overlay');
+ layer('category:supermarket');layer('layers');await tick(80);
+ const fixture={name:'Fixture Grocery',x:2440,y:565,category:'supermarket'};
+ Object.assign(app.placeData('supermarket'),{status:'Simulated',items:[fixture],failed:false,date:'2026-12-21'});
+ app.render();
+ const gotoHome=id=>key(query('#'+id),'Enter');
+ const zoom=()=>app.viewData().z;
+ const startZoom=zoom();gotoHome(0);await tick(265);
+ check(zoom()===startZoom&&$('#left .pairTab[aria-pressed=true]')?.innerText.includes('Aster')&&$('#pins .pairPin.reading'),'Search opens a home without changing zoom');
+ await wait(()=>$('#pins .school')&&!$('.overview').innerText.includes('Loading'),'school lock');
+ const school=$('#pins .school');school.click();
+ const schoolName=$('#modalTitle').textContent;
+ check($('#schoolZone polygon')?.points.length>=6&&$('.zoneNote').textContent.includes('Mock')&&$('#pins .mockStamp')?.textContent.includes('Mock')&&$('.zoneHelp a')?.href.includes('tdsb.on.ca/Find-your/School/By-Address')&&$('.zoneHelp').innerText.includes('assignment'),'School opens an explicitly mock outline and official address lookup');
+ click('lockPoint','#modal');check(act('lockPoint','#modal').getAttribute('aria-pressed')==='true','Place lock state is announced in the popup');
+ click('showZone','#modal');await tick(280);
+ check(!$('#modal').open&&$('.zoneNote').innerText.includes(schoolName)&&$('#pins .miniLock'),'Mock area and lock stay visible after closing details');
+ layer('clearZone');check(!$('#schoolZone polygon')&&$('.lockDock'),'Dismissing a mock area preserves the lock');
+ click('centre','#tools');gotoHome(0);await tick(280);
+ const grocery=$('#pins .supermarket');
+ check(!!grocery,'A named grocery fixture has a distinct map pin');grocery.click();
+ check($('#modalTitle').innerText===fixture.name&&$('#pointTrip'),'Specific grocery detail includes the chosen home');
+ click('lockPoint','#modal');await close();
+ const locks=()=>all('#linksMap .lockedLine');
+ const unobstructed=()=>{
+  const rects=all('#pins button').map(e=>e.getBoundingClientRect());
+  return all('.lockLineLabel').every(el=>{
+   const a=el.getBoundingClientRect();
+   return !rects.some(b=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top)
+  })
+ };
+ const amounts=()=>all('#left .lockDistance strong.here').map(e=>e.textContent).join('|');
+ const first=amounts();
+ check(locks().length===4&&!$('.radiusFill')&&$('.homeLocks').innerText.includes('Outside radius')&&$('.homeLocks').innerText.includes(fixture.name),'Two locks reach both homes outside the radius with Closest places off');
+ const style=l=>app.getComputedStyle(l.querySelector('.distanceLine'));
+ check(locks().every(l=>style(l).strokeDasharray==='none'&&/Home [12].*straight line/.test(l.getAttribute('aria-label')))&&new Set(locks().map(l=>style(l).stroke)).size===2,'Solid lock lines have two home colours and explicit origins');
+ click('switchHome:4','#left');
+ check(amounts()!==first&&all('.homeLocks .lockDistance').length===2&&$('.homeLocks').innerText.includes(schoolName),'Switching homes updates the same two locked distances');
+ layer('closest');
+ const ordinary=all('.connection:not(.lockedLine)');
+ check(ordinary.length>=2&&ordinary.every(l=>style(l).strokeDasharray!=='none'&&style(l).stroke===style(locks().find(o=>o.dataset.line.split('-')[0]===l.dataset.line.split('-')[0])).stroke),'Dashed nearby lines match each origin and coexist with solid locks');
+ check(unobstructed()&&all('.lockPair .homeNumber').length===4,'Locked distance badges avoid icons and the card lists both origins');
+ key(locks()[0],'Enter');check(!$('#lineTip').hidden&&$('#tipStats').innerText.includes('Not a route')&&!$('#modal').open,'Locked connector opens only straight-line highlights');
+ $('#lineTip .tipPlace').click();
+ check(act('measureFrom:0','#modal')?.getAttribute('aria-pressed')==='true'&&act('switchHome:4','#left').getAttribute('aria-pressed')==='true','Locked line details use the originating home while keeping the other card open');
+ await close();
+ frame.width=375;frame.height=667;await tick(200);
+ check(all('.lockPair').length===2&&$('.homeLocks').scrollWidth<=$('.homeLocks').clientWidth+1&&$('.overview').scrollWidth<=$('.overview').clientWidth+1,'Phone layout keeps both locked distances without horizontal overflow');
+ frame.width=1280;frame.height=820;await tick(200);
+ click('budget','#filters');select('#max','2000');click('applyBudget');
+ check(all('#left .pairTab').every(el=>el.innerText.includes('Outside price filter'))&&locks().length===4,'Retained pair is flagged outside price filter without dropping locks');
+ click('compare','#legend');
+ check(all('.lockCompare .duo').length===2&&$('#modal').innerText.includes('Outside price filter'),'Comparison includes both locked places and price exclusions');
+ click('facts2','#modal');
+ check($('.sourceDetails')&&!$('.sourceDetails').open&&all('.recapHome').length===2&&$('.recapGrid').innerText.includes(fixture.name)&&$('.recapCautions').innerText.includes('assignment'),'Summary highlights precede expandable source notes');
+ $('.sourceDetails summary').click();
+ check($('.sourceDetails').open&&$('.facts a[href*="tdsb.on.ca"]')&&all('.recapHome').every((home,i)=>[...home.querySelectorAll('.recapItem strong')].every(el=>$('.facts').textContent.split('\n\nHOME ')[i+1].split('\n\nSOURCES AND LIMITS')[0].includes(el.textContent))),'Expanded recap contains each highlighted distance and the board link');
+ $('.sourceDetails summary').click();
+ await checkCopy('Copy retains locked distances and source limitations',txt=>txt.split(fixture.name).length>=3&&txt.includes('not travel routes')&&txt.includes('SOURCES AND LIMITS')&&txt.includes('tdsb.on.ca'));
+ await close();click('share');
+ check(!JSON.stringify(view()).includes(fixture.name)&&!JSON.stringify(view()).includes(schoolName)&&view().picks.join()==='0,4','Private place locks are absent from shared view state');
+ await close();layer('layers');layer('off');layer('layers');
+ check(locks().length===4&&!$('#schoolZone polygon')&&$('.homeLocks').innerText.includes('Layer or type off'),'Saved coordinates survive disabled layers with provenance');
+ layer('manageLocks');check(all('.savedSpot').length===2&&all('.savedSpot p').length===4,'Lock manager provides every origin and distance');
+ $('.savedSpot [data-act^="unlock:"]').click();check(all('.savedSpot').length===1&&locks().length===2,'Unlock removes only that spot for both homes');
+ await close();await load('../docs/?demo=compare');
+ check(!$('.lockDock')&&!$('.lockedLine'),'A new demo starts without prior private selections');
+ frame.height=720;await tick(110);layer('closest');
+ await wait(()=>$('#pins .school.destinationIcon'),'near school lock');
+ $('#pins .school.destinationIcon').click();click('lockPoint','#modal');await close();
+ check($('#pins .school.lockedPin .miniLock')&&unobstructed(),'A school close to a compared price retains a clickable lock and clear distance badges');
+ const badge=$('.lockLineLabel');
+ check(badge,'A clear segment carries a locked distance badge');
+ badge.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+ check(!$('#lineTip').hidden&&$('#tipStats').textContent.includes('straight line'),'Distance badge opens the same straight-line highlights as the line');
+ key(d().activeElement,'Escape');await tick(60);
+ frame.width=375;frame.height=667;await tick(160);
+ const box=q=>$(q).getBoundingClientRect();
+ check(box('.overview').bottom<=box('#tools').top&&box('.overview').bottom+85<=box('.detail').top,'Phone keeps the mock notice, lock manager and shortcuts separated');
+ frame.width=1280;frame.height=720;await tick(160);
+ $('#pins .school.lockedPin').click();click('lockPoint','#modal');await close();
+ check(!$('.lockDistance')&&$('#pins .school.destinationIcon'),'Unlocking the nearest school restores its normal nearby icon');
+ layer('closest');frame.height=820;await tick(150);
+ click('empty','#legend');gotoHome(0);await tick(280);
+ $('#pins .school').click();click('lockPoint','#modal');await close();
+ const firstSolo=$('.lockDistance')?.textContent;
+ gotoHome(4);
+ check(all('.lockedLine').length===1&&$('.lockDistance')?.textContent!==firstSolo&&$('.lockedLine').getAttribute('aria-label').includes('30 Harper Gate'),'Single-home switching remeasures a lock from the new address');
+ click('toggle:school','#tools');
+ check(!$('#schoolZone polygon')&&!$('.zoneNote')&&$('.lockDistance'),'Disabling schools clears the mock polygon independently of locks');
+ click('reset','#fnav');
+ const camera=()=>app.viewData();
+ const group=$('#pins .cluster'),z=camera().z;
+ group.click();await tick(275);
+ check(camera().z===z+1&&!$('.homeLocks'),'Cluster moves a single zoom step and reset clears locks');
+ for(let i=0;i<3;i++)click('zoom:1','#tools');
+ const before=camera();
+ const distant=all('#pins .price').find(e=>e.offsetLeft<320&&e.offsetTop>40&&e.offsetTop<590);
+ check(distant,'A visible marker is in the card footprint before opening');
+ {
+  distant.click();await tick(280);
+  const pin=$('#pins .soloPin').getBoundingClientRect(),card=$('#left .detail').getBoundingClientRect();
+  check(camera().z===before.z&&camera().x!==before.x&&pin.left>=card.right,'A card-obscured marker pans to visibility without zooming')
+ }
+
+}
+
+async function pairChecks(key){
+ frame.width=1150;frame.height=760;
+ await load('../docs/?demo=compare');
+ const all=q=>[...d().querySelectorAll(q)];
+ const buttons=()=>all('#left .detail .pairTab');
+ const markers=()=>all('#pins .pairPin');
+ const rings=()=>all('#linksMap .radiusFill');
+ const lines=()=>all('#linksMap .connection');
+ const forHome=id=>all('#linksMap [data-line^="'+id+'-"]');
+ const library=()=>$('#linksMap [data-line="0-library"]');
+ const ready=()=>!$('#left .near')?.textContent.includes('Loading')&&library()&&forHome(4).length;
+ check(!lines().length&&!rings().length&&act('closest','#right').getAttribute('aria-checked')==='false','Default pair has no circles or connectors');
+ click('closest','#right');
+ await wait(ready,'compared home point data',32000);
+ const mapRect=()=>$('#map').getBoundingClientRect();
+ const inside=()=>rings().length===2&&rings().every(circle=>{
+  const b=circle.getBoundingClientRect(),r=mapRect(),card=$('#left .detail')?.getBoundingClientRect();
+  const left=card&&r.width>=900?card.right:r.left;
+  const bottom=card&&r.width<900?card.top:r.bottom;
+  return b.top>=r.top&&b.bottom<=bottom&&b.left>=left&&b.right<=r.right
+ });
+ const pos=()=>rings().map(n=>[n.getAttribute('cx'),n.getAttribute('cy')]).join();
+ const labelled=()=>buttons().map(b=>b.getAttribute('aria-label')).join(' ');
+ check(buttons().length===2&&/Home 1 .*Aster.*solid.*Home 2 .*Harper.*dashed/.test(labelled()),'Both addresses, numbers and line patterns on home switches');
+ check(markers().length===2&&inside()&&forHome(0).length&&forHome(4).length,'Both pins, rings and nearest lines on desktop');
+ const style=e=>frame.contentWindow.getComputedStyle(e);
+ check(style(rings()[0]).stroke!==style(rings()[1]).stroke&&style(rings()[0]).strokeDasharray==='none'&&style(rings()[1]).strokeDasharray!=='none','Different ring colours and patterns');
+ check(lines().every(l=>l.tabIndex===0&&l.querySelector('.lineTouch')&&l.querySelector('.distanceLine')&&l.getAttribute('aria-label').includes('straight line')),'Every visible line has a focus target, hit stroke and driving disclosure');
+ const initial=pos();click('switchHome:4','#left');
+ check(buttons()[1]===d().activeElement&&buttons()[1].getAttribute('aria-pressed')==='true'&&$('#left .detail .padded').innerText.includes('30 Harper Gate')&&pos()===initial&&inside(),'Switch changes the card and keeps an already visible pair in place');
+ key(buttons()[1],'ArrowLeft');
+ check(buttons()[0]===d().activeElement&&buttons()[0].getAttribute('aria-pressed')==='true'&&$('#left .detail .padded').innerText.includes('18 Aster Mews'),'Arrow key switches home and keeps focus');
+ click('share');check(view().picks.join() === '0,4'&&view().radius===800&&view().prefs.closest&&!$('#pinConsent')?.checked,'Switch preserves ordered comparison and default privacy');
+ dismiss();await tick(75);
+ const point=(el,type,device)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:device}));
+ const tap=el=>el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+ const trip=()=>$('#pointTrip');
+ point(library().querySelector('.lineTouch'),'pointerover','mouse');
+ check(!$('#modal').open&&!$('.lineChip')&&$('#lineTip').hidden,'Hover on connector opens nothing and no permanent distance badges');
+ library().focus();check(!$('#modal').open,'Keyboard focus waits for activation');
+ key(library(),'Enter');
+ check(!$('#modal').open&&!$('#lineTip').hidden&&$('#lineTitle').innerText.includes('Library')&&$('#tipStats').innerText.includes('Straight line'),'Enter opens library highlights only');
+ await wait(()=>!$('#tipStats').innerText.includes('Checking'),'highlight walk');
+ check($('#tipStats').innerText.includes('min')&&driveReadout($('#tipStats'))&&$('#tipSource').innerText.includes('Partial coverage'),'Preview shows walking estimate, drive state and coverage');
+ $('#lineTip .tipPlace').click();
+ check($('#lineTip').hidden&&$('#modal').open&&$('#modal h2').innerText.includes('Library')&&trip().innerText.includes('Straight line'),'Link opens full details from highlights');
+ await wait(()=>!trip().innerText.includes('Checking paths'),'walk calculation');
+ check(/≈ \d+ min/.test(trip().innerText)&&trip().innerText.includes('4.8 km/h')&&driveReadout(trip())&&trip().innerText.includes('2026-12-14'),'Graph time, assumptions, snapshot date and correct drive state');
+ const preview=trip().querySelector('canvas');
+ trip().querySelector('summary').click();
+ check(preview.clientWidth>0&&preview.getContext('2d').getImageData(0,0,preview.width,preview.height).data.some((v,i,a)=>i%4===0&&v===0&&a[i+1]===110&&a[i+2]===118),'Graph route painted on the local preview');
+ key(d().activeElement,'Escape');await tick(90);
+ check(!$('#modal').open&&d().activeElement===library()&&!!$('#left .detail'),'Escape returns to the same line');
+ const secondLine=forHome(4)[0];
+ point(secondLine,'pointerover','touch');check(!$('#modal').open,'Touch waits for a tap');
+ tap(secondLine.querySelector('.lineTouch'));
+ check(!$('#modal').open&&$('#lineTip.homeTwo #tipFrom').innerText.includes('Harper')&&buttons()[0].getAttribute('aria-pressed')==='true','Tap previews Home 2 while Home 1 remains selected');
+ key(d().activeElement,'Escape');
+ check($('#lineTip').hidden&&d().activeElement===secondLine&&buttons()[0].getAttribute('aria-pressed')==='true','Escape restores the correct line without closing the home card');await tick(100);
+ click('closest','#right');
+ check(!lines().length&&!rings().length&&!$('.tripLink')&&markers().length===2,'Off hides both rings and lines but preserves the pair');
+ click('closest','#right');
+ click('distances','#left');
+ check(all('.routeList').length===2&&all('.routeRow [data-trip]').length===lines().length&&$('#modal').innerText.includes('Partial coverage'),'Distances list includes both homes, per-category lines and uncertainty');
+ dismiss();await tick(100);
+ click('hide','#left');
+ check(!$('#left .detail')&&markers().length===2&&inside()&&forHome(0).length&&forHome(4).length,'Close card retains both map overlays');
+ click('compare','#legend');click('distances','#modal');click('compare','#modal');
+ check($('#modal').dataset.view==='compare','Distances returns to side-by-side comparison');
+ click('view:4','#modal');await tick(80);
+ check(!$('#modal').open&&buttons()[1].getAttribute('aria-pressed')==='true','View on map opens the corresponding card');
+ frame.width=375;frame.height=667;await tick(220);
+ check(inside()&&buttons().every(b=>b.getBoundingClientRect().width>90)&&markers().length===2,'375 × 667 card leaves both rings and switches visible');
+ click('switchHome:0','#left');check(inside()&&buttons()[0].getAttribute('aria-pressed')==='true','Phone-width home switch preserves pair');
+ click('layers','#right');click('expand:places','#right');click('category:library','#right');click('radius:1500','#right');click('layers','#right');await tick(100);
+ check(!library()&&all('[data-line$="-library"]').length===0&&inside(),'1.5 km on phone and category removed from both homes');
+ click('layers','#right');click('radius:400','#right');click('off','#right');click('layers','#right');
+ check(!lines().length&&!rings().length&&markers().length===2,'Clear all hides circles and keeps both home pins');
+ click('layers','#right');click('closest','#right');click('toggle:places','#right');click('layers','#right');
+ await wait(()=>forHome(0).length,'nearest EarlyON',30000);
+ check(!library()&&lines().every(node=>node.dataset.line.endsWith('-family')),'Re-enabling places respects the selected categories');
+ click('pick:0','#left');
+ check(!buttons().length&&rings().length===1&&markers().length===0&&forHome(4).length===0,'Removing a home restores the single-card map');
+ const lone=lines()[0];lone.focus();key(lone,' ');
+ check(!$('#modal').open&&!$('#lineTip').hidden&&$('#tipStats').innerText.includes('Straight line'),'Single-home line supports Space for highlights');
+ key(d().activeElement,'Escape');await tick(90);click('hide','#left');click('empty','#legend');
+ check(!lines().length&&!rings().length&&!$('.comparebar'),'Clearing comparison and closing cards removes all home overlays');
+ frame.width=1080;frame.height=740;await tick(120);click('reset','#fnav');
+ const find=id=>{
+  const input=$('#q');input.focus();input.value='#'+id;input.dispatchEvent(new Event('input',{bubbles:true}));key(input,'Enter')
+ };
+ find(4);click('closest','#right');click('pick:4','#left');
+ check(!buttons().length&&$('.comparebar')?.innerText.includes('1 of 2'),'Ordinary Compare starts with a single saved pick');
+ find(0);
+ const beforePair=frame.contentWindow.viewData();click('pick:0','#left');
+ check($('#modal').dataset.view==='compare'&&all('.compareHead .pairHead').length===2,'Second ordinary pick opens the two-home comparison');
+ dismiss();await tick(80);
+ check(['x','y','z'].every(k=>frame.contentWindow.viewData()[k]===beforePair[k])&&buttons()[0].textContent.includes('30 Harper Gate')&&buttons()[1].textContent.includes('18 Aster Mews'),'Ordinary pair keeps selection order and camera without automatic fit');
+ click('fitHomes','#legend');
+ check(inside(),'Optional Fit both brings both rings into view');
+ click('switchHome:0','#left');
+ find(2);click('pick:2','#left');
+ check($('#modal').dataset.view==='replace'&&all('.replaceChoice').length===2,'Third selection offers two explicit replacement choices');
+ dismiss();await tick(80);click('share');
+ check(view().picks.join()==='4,0'&&markers().length===2,'Reading or trying to add a third home preserves the compared pair');
+ dismiss();await tick(80);click('compare','#left');click('distances','#modal');
+ check(all('.routeList').length===2&&!$('.tripGrid .homeOther'),'Comparison distances still show only the two picks');
+ dismiss();await tick(80);click('switchHome:4','#left');click('budget');select('#min','6000');click('applyBudget');click('fitHomes','#legend');
+ check(markers().length===2&&$('#left .detail .reason')?.textContent.includes('below min')&&inside(),'A compared close miss keeps its explanation and both home markers');
+ click('switchHome:0','#left');click('share');
+ check(view().min===6000&&view().picks.join()==='4,0','Switching preserves the selected price and both comparison IDs');
+ dismiss();await tick(80);click('reset','#fnav');
+ // Sale and lease sample records can use the exact same fictional map point.
+ find(0);click('closest','#right');click('pick:0','#left');click('mode');click('setMode:sale');
+ const input=$('#q');input.focus();input.value='24 Aster Mews';input.dispatchEvent(new Event('input',{bubbles:true}));key(input,'Enter');
+ const other=$('#left [data-act^="pick:"]');click(other.dataset.act,'#left');dismiss();await tick(100);
+ const sameCentre=['cx','cy'].every(axis=>rings()[0].getAttribute(axis)===rings()[1].getAttribute(axis));
+ check(sameCentre&&style($('.homeTwo .radiusRim')).strokeDasharray!=='none'&&markers().every(m=>m.classList.contains('compact')),'Co-located sale and lease samples keep distinguishable pins and both ring patterns');
+ const [p1,p2]=markers().map(pin=>pin.getBoundingClientRect());
+ check(p1.right<p2.left||p1.bottom<p2.top,'Co-located home targets do not cover each other');
+ click('switchHome:0','#pins');
+ check(buttons()[0].getAttribute('aria-pressed')==='true'&&buttons()[1].textContent.includes('24 Aster Mews'),'Numbered pin switches to the chosen card across search modes');
+ frame.width=582;frame.height=780;await tick(120);click('reset','#fnav')
+}
+
+
+async function firstGlanceChecks(key){
+ frame.width=1280;frame.height=720;
+ await load('../docs/?review=legend');click('reset','#fnav');
+ const list=q=>[...d().querySelectorAll(q)];
+ const visible=el=>{
+  if(!el)return false;
+  const r=el.getBoundingClientRect();
+  return r.width>0&&r.height>0&&r.left>=-1&&r.top>=-1&&r.right<=frame.clientWidth+1&&r.bottom<=frame.clientHeight+1
+ };
+ const title=()=>$('.overview')?.innerText||'';
+ const progress=()=>$('.compareDock .pickProgress')?.innerText;
+ const editor=()=>$('.overview .opener');
+ const content=()=>$('#modal')?.innerText||'';
+ const go=id=>{
+  const q=$('#q');q.focus();q.value='#'+id;q.dispatchEvent(new Event('input',{bubbles:true}));key(q,'Enter')
+ };
+ const back=async()=>{dismiss();await tick(75)};
+ await wait(()=>!title().includes('Loading'),'school status',30000);
+ check(visible(editor())&&title().includes('Schools')&&title().includes('Partial coverage')&&visible($('.activeLayer .state'))&&visible($('.schoolKey')),'Default map pairs the school symbol with its name, state, coverage and editor');
+ check(visible($('.priceExample'))&&visible($('.groupExample'))&&/straight-line distances within 800 m/.test(title()),'Initial listing, cluster and radius instructions');
+ check(visible(act('chooseHomes','#legend'))&&progress()==='0 of 2','Comparison visible before the first pick');
+ click('layers','#right');click('off','#right');click('layers','#right');
+ check(editor().innerText==='Choose a layer'&&visible(editor())&&!$('.activeLayer')&&!$('.sourceKey')&&!$('.distanceLine'),'All layers off clears place data and calls for a layer');
+ click('layers','#right');click('toggle:school','#right');click('layers','#right');
+ go(0);check(!$('.distanceLine,.radiusFill,.radiusGrip')&&visible(act('closest','#right')),'Solo map starts without connectors or circle');click('closest','#right');await wait(()=>$('.distanceLine')&&!title().includes('Loading'),'mapped school line',30000);
+ const specText=parent=>[...parent.querySelectorAll('.specs > span')].map(n=>n.getAttribute('aria-label')).join('|');
+ const specFits=row=>row.clientWidth>0&&row.scrollWidth<=row.clientWidth+1&&row.querySelectorAll('span[role="img"] > svg[aria-hidden="true"]').length===4;
+ const firstSpecs=specText($('#left .detail'));
+ check(firstSpecs==='3 bedrooms|3 bathrooms|1 parking space|1,365 square feet'&&new Set(list('#left .detail .specs path').map(n=>n.getAttribute('d'))).size===4&&specFits($('#left .detail .specs')),'Home shows distinct bedroom, bathroom, parking and floor area icons with full accessible names');
+ check($('.soloPin')?.innerText.includes('18 Aster Mews')&&$('.radiusName')?.textContent==='800 m radius'&&title().includes('Straight line'),'Single-home address and measured map radius are explicit');
+ check(!$('.lineChip')&&visible($('.tripLink'))&&$('.tripLink').innerText.includes('m'),'Desktop distance is in the legend away from the icon');
+ $('.tripLink').click();
+ check($('#modal').open&&(mockTiming()?mockWalkReadout($('#pointTrip')):$('#pointTrip').innerText.includes('Walk route'))&&driveReadout($('#pointTrip')),'Legend distance opens place with route status');
+ key(d().activeElement,'Escape');await tick(75);
+ click('pick:0','#left');
+ check(progress()==='1 of 2'&&$('.compareDock').innerText.includes('18 Aster Mews')&&visible(act('chooseHomes','#legend')),'One-pick name and next action');
+ click('chooseHomes','#legend');
+ check($('#left .listCompareHead').innerText.includes('1 of 2')&&d().activeElement.closest('.listCompare'),'Choose second home focuses a listing action');
+ const rows=list('#left .home .entry .specs');
+ check(rows.length>0&&rows.every(specFits)&&rows.every(r=>[...r.children].every(el=>el.title&&el.title===el.getAttribute('aria-label'))),'Result rows fit all four icons and give full descriptions on hover');
+ const add=$('.listCompare button:not(.removePick)');const other=+add.dataset.act.split(':')[1];
+ add.click();
+ check(list('.compareHead .specs').length===2&&specText($('.compareHead>div'))===firstSpecs&&list('.compareHead .specs').every(specFits),'Both compared homes show their own facts and the first matches its card');
+ check($('#modal').dataset.view==='compare'&&progress()==='2 of 2'&&content().includes('18 Aster Mews'),'List pick opens the current two homes');
+ click('editLayers','#modal');await tick(80);
+ check(!$('#modal').open&&$('#right').contains(d().activeElement)&&$('#right').innerText.includes('Back to comparison'),'Edit from comparison moves focus to layer settings with a clear return');
+ click('toggle:places','#right');click('radius:1500','#right');click('layers','#right');
+ await wait(()=>$('#modal').open&&content().includes('EarlyON')&&!content().includes('Loading'),'edited comparison',30000);
+ check(content().includes('1.5 km')&&content().includes('School locations')&&content().includes('Libraries')&&list('.versus').length===2,'Done returns to comparison with category changes and radius applied');
+ click('facts2','#modal');
+ const facts=$('.facts').textContent;
+ check(specText($('.recapHome'))===firstSpecs&&facts.includes(firstSpecs.split('|').join(' · ')),'Summary shows the same facts and spells out all four in copied text');
+ check(facts.includes('\n\nHOME 1 · 18 Aster Mews')&&facts.includes('\n\nHOME 2 · ')&&facts.includes('\n\nSOURCES AND LIMITS')&&facts.split('• School locations').length===4,'Summary groups each home, each layer and the shared source section');
+ check(facts.includes('  Libraries — ')&&facts.includes('  EarlyON — ')&&facts.includes('1.5 km')&&facts.includes('tdsb.on.ca/')&&!facts.includes('licensed-child-care-centres'),'Category-level summaries retain the current radius and relevant references');
+ // Test the copy action in this iframe without changing the system clipboard.
+ await checkCopy('Copy payload matches the structured preview exactly',v=>v===facts);
+ click('compare','#modal');click('editLayers','#modal');await tick(80);
+ click('off','#right');key(d().activeElement,'Escape');await tick(70);
+ check($('#modal').dataset.view==='compare'&&$('#modal').open&&content().includes('All layers are off')&&act('editLayers','#modal').innerText==='Choose a layer','Escape returns from comparison edits even with zero layers');
+ await back();go(other===2?4:2);const replacement=other===2?4:2;
+ click('pick:'+replacement,'#left');
+ check(visible($('.replaceChoice'))&&list('.replaceChoice').every(el=>el.innerText.includes('Keep')),'Replacement identifies the preserved home before changing anything');
+ click('replace:0:'+replacement,'#modal');
+ check($('#modal').dataset.view==='compare'&&list('.compareHead .pairHead').length===2,'Replacing slot one reopens the updated comparison');
+ await back();click('share');
+ check(view().picks.join()===replacement+','+other&&view().radius===1500&&!view().layers.length,'Only chosen slot changed and edited settings survived');
+ await back();go(0);click('pick:0','#left');click('replace:1:0','#modal');await back();
+ click('switchHome:0','#left');click('share');
+ check(view().picks.join()===replacement+',0','Replacing slot two and switching preserves the new pair order');
+ await back();click('reset','#fnav');
+ for(const width of [320,375,582,1024]){
+  frame.width=width;frame.height=width===320?650:667;await tick(170);
+  check(visible(editor())&&visible($('.compareDock'))&&visible($('.activeLayer'))&&visible($('.priceExample')),'First glance controls fit '+width+'px');
+  click('layers','#right');click('off','#right');click('layers','#right');go(0);
+  check(visible(editor())&&visible($('.soloPin'))&&visible(act('pick:0','#left'))&&editor().innerText==='Choose a layer',width+'px selected home with no layers keeps its pin and next steps');
+  click('reset','#fnav')
+ }
+ frame.width=375;frame.height=667;
+ await load('../docs/?demo=compare');
+ click("closest","#right");await wait(()=>!title().includes('Loading')&&$('.distanceLine'),'paired phone view',30000);
+ const track=$('.activeKeys');
+ check(visible(editor())&&track.clientWidth+1>=track.scrollWidth&&list('.activeLayer').length===3,'Three active layers and editor fit together at 375px');
+ check(visible($('.compareBtns'))&&visible($('.cardCompareProgress'))&&visible($('.pairTab'))&&visible($('.sourceKey')),'Mobile comparison actions, progress, both tabs and coverage');
+ const ring=list('.radiusFill').map(el=>el.getBoundingClientRect()),toolbar=$('.overview').getBoundingClientRect();
+ check(ring.every(r=>r.top>=toolbar.bottom&&r.bottom<=$('.detail').getBoundingClientRect().top),'Phone overlays clear both the legend and the home sheet');
+ check(specFits($('#left .detail .specs')),'Phone listing fits all four property icons');
+ click('compare','#left');
+ check(list('.compareHead .specs').length===2&&list('.compareHead .specs').every(specFits),'Phone comparison keeps all four icons in each home column');
+ click('editLayers','#modal');await tick(90);click('radius:400','#right');click('layers','#right');
+ check($('#modal').open&&content().includes('400 m')&&visible(act('editLayers','#modal')),'Mobile edit and return updates comparison and retains accessible actions');
+ await back();await load('../docs/?demo=family');
+ await wait(()=>!title().includes('Loading')&&$('.activeKeys')&&$('.listTab'),'family map legend',30000);
+ for(const width of [375,582]){
+  frame.width=width;await tick(160);
+  const keys=$('.activeKeys'),tab=$('.listTab').getBoundingClientRect(),legend=$('.overview').getBoundingClientRect();
+  check(list('.activeLayer').length===4&&keys.scrollWidth<=keys.clientWidth+1&&keys.scrollHeight<=keys.clientHeight+1&&visible(editor())&&tab.right<=legend.left,'Family layers, editor and close-miss count fit together at '+width+'px')
+ }
+ frame.height=780;await tick(120);click('reset','#fnav')
+}
+
+
+async function checkCopy(label,correct){
+ const nav=frame.contentWindow.navigator,old=Object.getOwnPropertyDescriptor(nav,'clipboard');let copied='';
+ try{
+  Object.defineProperty(nav,'clipboard',{configurable:true,value:{writeText:async text=>{copied=text}}});
+  const preview=$('.facts').textContent;
+  click('copy','#modal');await tick();
+  check(copied===preview&&correct(copied)&&$('#copyresult').textContent.includes('Copied'),label)
+ }finally{if(old)Object.defineProperty(nav,'clipboard',old);else delete nav.clipboard}
+}
+async function queuedChecks(key){
+ frame.width=1280;frame.height=760;
+ await load('../docs/?demo=compare');
+ const all=q=>[...d().querySelectorAll(q)];
+ const layer=a=>click(a,'#right');
+ const area=$('#modal');
+ const close=async()=>{dismiss();await tick(75)};
+ const point=(el,type)=>el.dispatchEvent(new PointerEvent(type,{bubbles:true,pointerType:'mouse'}));
+ const line=(id,t)=>$('#linksMap [data-line="'+id+'-'+t+'"]');
+ const ready=()=>!$('.overview')?.innerText.includes('Loading');
+ await wait(()=>ready()&&$('#pins .school'),'school data',32000);
+ layer('layers');layer('off');layer('toggle:school');layer('toggle:care');layer('layers');
+ await wait(()=>ready()&&$('#pins .school')&&$('#pins .poi-care'),'school and care icons',32000);
+ const careTool=()=>act('toggle:care','#tools'),schoolTool=()=>act('toggle:school','#tools');
+ const careRect=careTool().getBoundingClientRect(),schoolRect=schoolTool().getBoundingClientRect();
+ check(careRect.width&&careRect.bottom<=schoolRect.top&&Math.abs(careRect.x-schoolRect.x)<2&&careTool().getAttribute('aria-pressed')==='true','Child-care shortcut sits directly above schools and follows the drawer');
+ click('toggle:care','#tools');
+ check(careTool().getAttribute('aria-pressed')==='false'&&!$('#pins .poi-care')&&schoolTool().getAttribute('aria-pressed')==='true','Shortcut removes only child-care icons');
+ layer('layers');
+ check(act('toggle:care','#right').getAttribute('aria-checked')==='false','Drawer reflects the shortcut');
+ layer('toggle:care');layer('layers');
+ await wait(()=>ready()&&$('#pins .poi-care'),'restored care icons',32000);
+ check(careTool().getAttribute('aria-pressed')==='true'&&all('.pairPin').length===2&&!$('.radiusFill'),'Re-enabling care keeps both homes and leaves Closest places off');
+ check(!line(0,'care')&&!line(0,'school')&&!$('.lineChip'),'Schools and care keep icons without distance labels or lines');
+ const icons=all('#pins .school').map(el=>el.dataset.act);
+ let checked=false;
+ for(const action of icons){
+  const icon=act(action,"#pins");if(!icon)continue; // School selection redraws the map.
+  icon.click();
+  checked=!!$('#pointTrip')&&area.innerText.includes('Outside 800 m radius');
+  if(checked)check($('#pointTrip').innerText.includes('Straight line')&&area.innerText.includes('enrolment'),'Outside-radius school click provides distance and caveats with lines off');
+  await close();if(checked)break
+ }
+ check(checked,'Found and measured an outside-radius icon');
+ layer('closest');
+ await wait(()=>ready()&&line(0,'care')&&line(0,'school'),'two family point lines',32000);
+ check(all('.tripLink').length===4&&all('.tripLink').every(btn=>btn.querySelector('.homeNumber')),'Both homes have numbered, off-icon distances');
+ for(const t of ['school','care']){
+  point(line(0,t).querySelector('.lineTouch'),'pointerover');
+  check(!area.open&&$('#lineTip').hidden,t+' connector ignores mouse hover')
+ }
+ const centre=line(0,'care');
+ centre.querySelector('.lineTouch').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+ check(!area.open&&!$('#lineTip').hidden&&$('#tipSource').innerText.includes('Availability unknown'),'Child-care connector opens compact highlights with caveat');
+ $('#lineTip .tipPlace').click();
+ const name=area.querySelector('h2').innerText;
+ check(centre.getAttribute('aria-label').includes(name),'Click uses the exact facility and origin');
+ await wait(()=>$('#pointTrip')&&!$('#pointTrip').innerText.includes('Checking'),'centre route');
+ const readings=()=>all('#pointTrip .routeValues b').map(el=>el.textContent);
+ const first=readings();
+ check(area.querySelector('h2').innerText===name&&first.length===3&&first[0].includes('m')&&driveReadout($('#pointTrip'))&&area.innerText.includes('waitlists')&&area.innerText.includes('2026-12-14'),'Centre retains its own details, caveat, date, distance and drive state');
+ check(/≈ \d+ min|Unavailable/.test(first[1]),'Centre walk uses route result or explicit unavailable');
+ click('measureFrom:4','#modal');
+ await wait(()=>$('#pointTrip')&&!$('#pointTrip').innerText.includes('Checking'),'other home trip');
+ check(area.querySelector('h2').innerText===name&&readings()[0]!==first[0]&&act('measureFrom:4','#modal').getAttribute('aria-pressed')==='true','Same centre can be measured from Home 2 without altering the pair');
+ await close();
+ check(act('switchHome:0','#left').getAttribute('aria-pressed')==='true','Modal origin change leaves compared card intact');
+ click('compare','#left');click('facts2');
+ await checkCopy('Copy includes schools and child care when both enabled',txt=>txt.includes('school-locations-all-types/')&&txt.includes('licensed-child-care-centres/'));
+ await close();
+ layer('layers');layer('toggle:care');layer('layers');click('compare','#left');click('facts2');
+ await checkCopy('Removing child care drops its URL in both-home copy',txt=>txt.includes('school-locations-all-types/')&&txt.includes('tdsb.on.ca/')&&!txt.includes('child-care'));
+ await close();
+ layer('layers');layer('off');layer('closest');layer('expand:transit');layer('toggle:bus');layer('radius:1500');layer('layers');
+ await wait(()=>ready()&&act('result:bus','#left')?.innerText.includes('Choose stop'),'surface stop layer',32000);
+ check(!line(0,'bus')&&!line(4,'bus')&&all('.radiusFill').length===2,'No automatic TTC connector for either home');
+ click('result:bus','#left');
+ const stops=all('.otherPoint');
+ check(stops.length>1&&stops[0].querySelector('.stopDistance')?.textContent.includes('m')&&area.innerText.includes('Approximate straight-line distances'),'TTC chooser shows approximate straight-line distances without automatic map lines');
+ const selected=stops[1].querySelector('b').innerText;
+ stops[1].click();
+ check(area.querySelector('h2').innerText===selected&&area.querySelector('.journeyFrom').innerText.includes('Straight line')&&!!act('useStop','#modal'),'Manually chosen second stop reveals distance before pinning');
+ click('useStop','#modal');await tick(70);
+ check(line(0,'bus')?.getAttribute('aria-label').includes(selected)&&!line(4,'bus'),'Only Home 1 connects to the chosen stop');
+ click('switchHome:4','#left');click('compare','#left');click('facts2');
+ check($('.facts').textContent.includes('Chosen stop')&&$('.facts').textContent.includes('No stop selected')&&$('.facts').textContent.includes('https://open.toronto.ca/dataset/ttc-routes-and-schedules/'),'Comparison summary separates selected and unselected stops with TTC attribution');
+ await close();
+ click('switchHome:0','#left');click('result:bus','#left');click('clearStop','#modal');await tick(70);
+ check(!line(0,'bus')&&!line(4,'bus')&&act('result:bus','#left').innerText.includes('Choose stop'),'Clearing chosen stop leaves no inferred distance');
+ click('reset','#fnav')
+}
+
+
+
+async function schoolChecks(){
+ frame.width=1280;frame.height=770;
+ await load('../docs/?demo=compare');
+ const all=q=>[...d().querySelectorAll(q)];
+ const layer=a=>click(a,'#right');
+ const enabled=t=>act('toggle:'+t,'#right')?.getAttribute('aria-checked')!=='false';
+ const settle=()=>wait(()=>!$('#right').innerText.includes('Loading'),'settled sources',38000);
+ const switchFilter=f=>layer('schoolFilter:'+f);
+ const lines=t=>all('[data-line$="-'+t+'"]');
+ const labels=t=>all('.tripLink[data-act$="-'+t+'"]');
+ await settle();layer('layers');layer('closest');
+ check(all('.drawerRow').map(el=>el.dataset.layer).join()==='school,care,transit,dev,places,flood,reach','Layer order prioritizes families and puts Travel time last');
+ layer('expand:transit');
+ check(all('#options-transit [role=switch]').length===2,'Transit has its own group with two switches');
+ layer('transitAll');check(enabled('rail')&&enabled('bus'),'Transit master selects both');layer('transitAll');
+ check(!enabled('rail')&&!enabled('bus'),'Transit master clears both');
+ layer('toggle:rail');check(enabled('rail')&&!enabled('bus')&&act('transitAll','#right').getAttribute('aria-checked')==='mixed','Subway switches on independently');
+ layer('toggle:bus');layer('toggle:rail');
+ check(!enabled('rail')&&enabled('bus')&&!lines('bus').length,'TTC stays on independently with no automatic lines');
+ layer('toggle:bus');layer('toggle:care');await settle();
+ layer('schoolExpand');
+ check(!$('#options-school').hidden&&all('.schoolOption').length===4&&d().activeElement===act('schoolExpand','#right'),'School filters expand with focus and four named options');
+ switchFilter('Secondary');switchFilter('Public');
+ check(all('.schoolOption[aria-pressed=true]').length===2&&act('schoolFilter:Public','#right')===d().activeElement,'Level and system can be combined without losing focus');
+ check(enabled('care')&&enabled('school')&&lines('care').length===2&&!$('.lineChip')&&$('#pins .poi-care'),'Child-care icons stay visible across school filtering');
+ layer('directory:school');
+ const schoolRows=all('.otherPoint');
+ check(schoolRows.length>0&&schoolRows.every(r=>/Secondary|Level unknown|System unknown/.test(r.innerText))&&schoolRows.every(r=>!/Catholic|Private/.test(r.innerText)),'Filtered school directory contains only eligible or unresolved level and board records');
+ check(!schoolRows.some(r=>r.innerText.includes('Level unknown'))||$('#modal').innerText.includes('? Unknown for selected filters'),'Unresolved schools are explicitly separated');
+ dismiss();await tick(80);layer('schoolExpand');
+ check($('#options-school').hidden&&act('schoolExpand','#right').innerText.includes('Secondary + Public'),'Collapsed header names selected filters');
+ layer('layers');click('compare','#left');click('facts2');
+ await checkCopy('School filters are attached to the two-home recap',text=>text.includes('School filters · Secondary + Public')&&text.includes('school-locations-all-types/'));
+ dismiss();await tick(90);click('share');const shared=$('#shareLink').value;
+ check(view().prefs.closest&&view().prefs.schoolFilters.join()==='Secondary,Public'&&view().picks.join()==='0,4','Shared options retain filters and pair');
+ dismiss();await tick(60);await load(shared.replace('/docs/#','/docs/?filter-test=1#'));
+ await settle();layer('layers');if($('#options-school').hidden)layer('schoolExpand');
+ check(enabled('care')&&enabled('school')&&all('.schoolOption[aria-pressed=true]').map(el=>el.textContent).join()==='Secondary,Public','Shared view restores both school filters and independent layers');
+ switchFilter('Public');switchFilter('Catholic');
+ check(!lines('school').some(l=>l.getAttribute('aria-label').includes('Public'))&&$('#schoolOptions').innerText.includes('unknown'),'Catholic selection keeps unknown-level counts explicit');
+ check(act('toggle:school','#right').getAttribute('aria-checked')==='mixed','School group shows mixed state');layer('toggle:school');check(!all('.schoolOption[aria-pressed=true]').length&&enabled('school')&&enabled('care'),'School reset leaves both layers enabled');
+ layer('expand:places');layer('category:cafe');await settle();
+ layer('layers');click('fitHomes','#legend');await tick(100);
+ check(!lines('cafe').length&&!labels('cafe').length&&labels('school').length===2&&labels('care').length===2,'Café category leaves both school and child-care distances and draws no café distance');
+ click('compare','#legend');click('distances','#modal');
+ const coffee=all('.routeRow').filter(el=>el.innerText.includes('Cafés'));
+ check(coffee.length===2,'Cafés stay in the distance list with their own data status for both homes');
+ add('Café measurements available for '+coffee.filter(el=>el.querySelector('[data-trip]')).length+' homes');
+ dismiss();await tick(60);click('switchHome:0','#left');frame.width=375;frame.height=667;await tick(200);
+ check(labels('care').length===2&&labels('school').length===2,'Both school and child-care distances stay off icons on a crowded phone comparison');
+ layer('layers');if($('#options-school').hidden)layer('schoolExpand');
+ check($('#schoolOptions').clientWidth>0&&$('#schoolOptions').scrollWidth<=$('#schoolOptions').clientWidth+1&&all('.schoolOption').every(el=>el.getBoundingClientRect().width>90),'Narrow school controls fit without horizontal scrolling');
+ layer('layers');frame.width=582;frame.height=780;await tick(160);click('reset','#fnav');
+}
+
+
+
+async function drawerChecks(){
+ frame.width=375;frame.height=667;
+ await load('../docs/?demo=layers');
+ const all=q=>[...d().querySelectorAll(q)];
+ const layer=a=>click(a,'#right');
+ const switches=()=>all('.drawerHeading .drawerCheck');
+ const settled=()=>!$('#right').innerText.includes('Loading');
+ const noOverflow=()=>all('.drawer,.drawer .scroll,.drawerText,.drawerHeading,.stopRow').filter(e=>e.clientWidth).every(e=>e.scrollWidth<=e.clientWidth+1);
+ const stops=()=>all('.travelStop');
+ const addresses=()=>all('.travelStop [data-choice=dest]').map(x=>x.value).join(',');
+ const checkRows=()=>all('.tripLink').map(el=>el.dataset.act.split(':')[1]).sort().join()===all('[data-line]').map(el=>el.dataset.line).sort().join();
+ check(switches().length===7&&all('.drawerBody:not([hidden])').length===0&&act('closest','#right').getAttribute('aria-checked')==='false','Seven compact groups with closest places off initially');
+ layer('toggle:reach');
+ await wait(()=>!$('[data-choice=limit]').disabled,'initial route computation');
+ check(stops().length===1&&!$('.travelStop .letter')&&!$('.removeStop')&&!$('#right [type=date],#right [type=time],#right [data-choice=direction]'),'First travel panel has a single location and no calendar or arrival control');
+ check(noOverflow()&&$('[data-choice=minutes]').value==='20'&&$('[data-choice=mode]').value==='walking','Phone travel fields fit and default to Walk 20');
+ layer('second');layer('second');layer('second');
+ await wait(()=>!$('[data-choice=limit]').disabled,'four walking areas');
+ check(stops().length===4&&new Set(addresses().split(',')).size===4&&noOverflow()&&$('.mapKey').textContent.includes('Street'),'Four street areas with distinct presets and a fitting layout');
+ $('[data-choice=limit]').click();
+ const four=addresses();
+ layer('layers');click('share');
+ check(view().prefs.dests.length===4&&view().prefs.limit,'All four destinations can be shared');
+ const path=$('#shareLink').value;dismiss();await tick(60);
+ await load(path.replace('/docs/#','/docs/?four=1#'));
+ layer('layers');layer('expand:reach');
+ await wait(()=>!$('[data-choice=limit]').disabled,'restored four street areas');
+ check(addresses()===four&&$('[data-choice=limit]').checked&&$('.mapKey').textContent.includes('All'),'Four-area restoration retains the overlap filter');
+ layer('removeDest:1');
+ check(addresses()===four.split(',').filter((_,i)=>i!==1).join(',')&&all('.travelStop .letter').map(e=>e.textContent).join('')==='ABC','Removing a middle location reletters the remaining stops');
+ layer('off');layer('expand:transit');
+ check(!act('transitAll','#right').matches('[aria-checked=true]')&&act('toggle:rail','#right').clientHeight>0&&act('toggle:bus','#right').clientHeight>0,'Expand Transit without opting into a layer');
+ layer('expand:places');layer('category:library');
+ check(all('.typeChip[aria-pressed=true]').length===1&&act('category:library','#right').getAttribute('aria-pressed')==='true','Choosing a service from an inactive group enables only that category');
+ layer('toggle:dev');await wait(settled,'service and proposal statuses',32000);
+ for(const width of [375,320,582]){
+  frame.width=width;await tick(120);
+  check(noOverflow(),'Drawer names, badges and statuses fit at '+width+' px');
+ }
+ frame.width=1280;frame.height=760;await tick(120);
+ await load('../docs/?demo=compare');
+ layer('closest');
+ await wait(()=>settled()&&$('.tripLink'),'comparison data',32000);
+ const controls=$('#tools').getBoundingClientRect(),keyRect=$('.overview').getBoundingClientRect();
+ check(keyRect.bottom<=controls.top,'Desktop distance key clears the map controls');
+ check(checkRows()&&!$('.lineChip')&&all('[data-line]').length>1,'Map lines and numbered distances match after asynchronous checks');
+ layer('layers');layer('expand:places');layer('category:library');layer('layers');
+ check(checkRows()&&!$('[data-line$="-library"]')&&!$('.tripLink[data-act$="-library"]'),'Disabled categories disappear immediately from both views');
+ layer('layers');layer('expand:places');layer('category:library');layer('layers');
+ check(checkRows()&&!!$('.tripLink[data-act$="-library"]'),'Restoring a category redraws its distances on the same render');
+ const marker=$('.destinationIcon');
+ const type=marker.dataset.act.split(':')[1].split('-')[1];
+ marker.click();
+ check($('#modal').open&&!!$('#pointTrip')&&$('#modal').dataset.view===(['family','library'].includes(type)?'places':type),'The nearest facility icon itself remains interactive');
+ dismiss();await tick(75);
+ layer('closest');
+ check(!$('.connection,.tripLink,.radiusFill,.radiusGrip,.radiusHit'),'Switch off clears connectors, rings, handles and legend distances in one frame');
+ click('reset','#fnav')
+}
+
+
+async function radiusChecks(key){
+ frame.width=1280;frame.height=760;
+ await load('../docs/?demo=compare');
+ const hidden=()=>!$('#linksMap *,.tripLink,.destinationIcon')&&$('#radiusReadout').hidden&&$('#lineTip').hidden&&!$('#map').classList.contains('resizing');
+ const locked=()=>[400,800,1500].every(m=>act('radius:'+m,'#right')?.disabled);
+ check(hidden()&&act('closest','#right').getAttribute('aria-checked')==='false','No ring, handles, labels or connectors before opt-in');
+ click('layers','#right');
+ check(locked()&&$('#editRadius0').disabled&&$('#editRadius4').disabled,'Off disables all presets and both exact inputs');
+ click('layers','#right');
+ if(mockMode()){
+  const walkValue=()=>$('#pointTrip .routeValues > div:nth-child(2) b')?.textContent;
+  click('layers','#right');click('schoolExpand','#right');click('directory:school','#right');
+  const summit=[...d().querySelectorAll('#modal .otherPoint')].find(el=>el.textContent.includes('Summit School'));
+  check(!!summit,'Summit School is listed in the local school examples');
+  summit.click();
+  const initialWalk=walkValue();
+  check(mockWalkReadout($('#pointTrip'))&&driveReadout($('#pointTrip'))&&$('#pointTrip').textContent.includes('without a mapped path')&&!$('#pointTrip').textContent.includes('OSM'),'Summit School displays a mock walk with no route preview or graph attribution');
+  click('measureFrom:4','#modal');
+  check(mockWalkReadout($('#pointTrip'))&&walkValue()!==initialWalk&&act('switchHome:0','#left').getAttribute('aria-pressed')==='true','Mock walk follows Measure from without changing the home card');
+  dismiss();await tick(75);click('layers','#right');
+  const worker=frame.contentWindow.Worker;
+  try{
+   frame.contentWindow.Worker=class { constructor(){throw Error('Test worker unavailable')} };
+   $('#pins .library[aria-label*="Northern District"]').click();
+   check(mockWalkReadout($('#pointTrip'))&&$('#pointTrip').textContent.includes('No walking route returned'),'A failed pedestrian worker yields a labelled mock estimate with no path');
+   dismiss();await tick(75)
+  }finally{frame.contentWindow.Worker=worker}
+  await load('../docs/?demo=compare');
+  const library=$('#pins .library[aria-label*="Northern District"]');
+  check(!!library,'Library marker is available with the overlay hidden');
+  library.click();
+  const field=()=>$('#pointTrip .routeValues > div:last-child b')?.textContent;
+  const first=field();
+  check($('#modal').open&&driveReadout($('#pointTrip'))&&$('#pointTrip').textContent.includes('No road or traffic data')&&hidden(),'Direct click shows inline mock drive distance, time and limits without drawing overlays');
+  await wait(()=>$('#pointTrip .walkPreview'),'walk route beside mock estimate');
+  check(first===field()&&walkValue()==='≈ 11 min · 809 m'&&!$('#pointTrip .mockWalk')&&$('#pointTrip').textContent.includes('Walk route'),'Valid library route retains its measured path, walk time and independent mock drive');
+  click('measureFrom:4','#modal');
+  check(driveReadout($('#pointTrip'))&&field()!==first&&act('switchHome:0','#left').getAttribute('aria-pressed')==='true','Changing origin recalculates the mock distance without changing the listing card');
+  dismiss();await tick(80);
+  click('toggle:care','#tools');
+  await wait(()=>$('#pins .poi-care'),'local child-care icons');
+  click('result:care','#left');
+  check(driveReadout($('#pointTrip'))&&$('#modal').textContent.includes('waitlists')&&hidden(),'Child-care details keep their caveats and inline drive field with overlays hidden');
+  dismiss();await tick(75);click('toggle:care','#tools')
+ }
+ click('closest','#right');
+ await wait(()=>$('[data-line="0-library"]')&&$('[data-line^="4-"]')&&!$('#left .near')?.textContent.includes('Loading'),'independent rings',32000);
+ if(mockMode()){
+  key($('[data-line="0-school"]'),'Enter');
+  check(mockWalkReadout($('#tipStats'))&&!$('#modal').open,'School highlights distinguish a mock walk from a routed walk');
+  $('#lineTip .tipClose').click();click('distances','#left');
+  await wait(()=>$('[data-trip="0-library"]')?.textContent.includes('809 m'),'library route in distance list');
+  check(mockWalkReadout($('[data-trip="0-school"]'))&&!$('[data-trip="0-library"] .mockWalk'),'Nearby distances show both simulated and mapped walks correctly');
+  dismiss();await tick(75)
+ }
+ const grip=id=>$('.radiusGrip[data-edge="'+id+'"]'),hit=id=>$('.radiusHit[data-edge="'+id+'"]');
+ const radius=id=>Number(grip(id).getAttribute('aria-valuenow'));
+ const fixed=id=>['cx','cy','r'].map(a=>hit(id).getAttribute(a)).join();
+ function gesture(id,fraction,finish='pointerup',type='mouse'){
+  const edge=hit(id),rect=$('#map').getBoundingClientRect(),x=rect.left+edge.cx.baseVal.value,y=rect.top+edge.cy.baseVal.value,r=edge.r.baseVal.value;
+  const fire=(el,name,u)=>el.dispatchEvent(new PointerEvent(name,{pointerId:61,pointerType:type,clientX:x+u*r,clientY:y,bubbles:true,cancelable:true,isPrimary:true,button:0}));
+  fire(edge,'pointerover',1);
+  check(edge.style.cursor==='ew-resize','Horizontal edge uses a resize cursor');
+  fire(edge,'pointerdown',1);fire($('#map'),'pointermove',fraction);
+  const label=d().querySelectorAll('.radiusGrip').length===1?'Radius':'Home '+(id===0?1:2);
+  check(!$('#radiusReadout').hidden&&$('#radiusReadout').textContent.includes(label),'Drag previews the correct home');
+  if(finish==='escape')key(d().activeElement,'Escape');
+  else if(finish==='hide'){click('closest','#right');fire($('#map'),'pointerup',fraction)}
+  else fire($('#map'),finish,fraction);
+ }
+ click('empty','#legend');click('pick:0','#left');
+ const one=()=>$('.compareDock .pickProgress')?.textContent==='1 of 2'&&d().querySelectorAll('.radiusGrip').length===1;
+ const centre=()=>['cx','cy'].map(a=>hit(0).getAttribute(a)).join();
+ check(one()&&radius(0)===800&&!grip(0).getAttribute('aria-label').includes('Home 0'),'One selected home has an accessible radius handle');
+ const originalCentre=centre();
+ gesture(0,.5);
+ check(one()&&Math.abs(radius(0)-400)<12&&centre()===originalCentre&&!$('[data-line="0-library"]'),'Single drag updates cutoff without moving the map');
+ const single=radius(0);
+ gesture(0,1.6,'escape');
+ check(radius(0)===single&&one(),'Escape restores the single radius');
+ for(const m of [400,1500,800]){
+  click('layers','#right');click('radius:'+m,'#right');click('layers','#right');
+  check(one()&&radius(0)===m,'Single-home preset still works at '+m+' m')
+ }
+ gesture(0,.83,'pointerup','touch');
+ const custom=radius(0);
+ check(one()&&custom>630&&custom<700&&$('[data-line="0-library"]'),'Touch resizing works after a preset');
+ gesture(0,1.6,'hide');
+ check(hidden()&&$('.compareDock .pickProgress').textContent==='1 of 2','Turning off mid-drag cancels editing and removes the single ring');
+ click('layers','#right');
+ check(locked()&&!$('#right [data-home-radius]'),'Single-home presets are inactive while hidden');
+ click('closest','#right');click('layers','#right');
+ check(one()&&radius(0)===custom&&$('[data-line="0-library"]'),'Reactivating in the drawer restores the committed single radius and lines');
+ const search=$('#q');search.focus();search.value='#4';search.dispatchEvent(new Event('input',{bubbles:true}));key(search,'Enter');
+ click('pick:4','#left');dismiss();await tick(80);
+ check(radius(0)===custom&&radius(4)===800,'Adding the second home keeps the first radius and starts the second at the preset');
+ await load('../docs/?demo=compare');click('closest','#right');
+ await wait(()=>$('[data-line="0-library"]')&&$('[data-line^="4-"]')&&!$('#left .near')?.textContent.includes('Loading'),'restored comparison data',32000);
+ check(radius(0)===800&&radius(4)===800,'Two labelled sliders, each initially 800 m');
+ const home2=fixed(4);
+ const library=$('[data-line="0-library"]'),icon=$('.destinationIcon');
+ library.querySelector('.lineTouch').dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));
+ check(!$('#modal').open&&driveReadout($('#tipStats')),'Connector highlights use the same drive field without opening full details');
+ $('#lineTip .tipClose').click();
+ check($('#lineTip').hidden&&d().activeElement===library,'Close highlights returns focus to the original connector');
+ key(library,'Enter');icon.click();
+ check($('#lineTip').hidden&&$('#modal').open&&$('#pointTrip'),'Clicking a marker while highlights are open goes directly to full details');
+ dismiss();await tick(85);
+ gesture(0,.5);
+ check(Math.abs(radius(0)-400)<12&&home2===fixed(4)&&!$('[data-line="0-library"]')&&$('[data-line^="4-"]'),'Home 1 radius changes cut-off without moving the map or Home 2');
+ const a=radius(0),home1=fixed(0);
+ gesture(4,1.23,'pointerup','touch');
+ const b=radius(4);
+ check(b>940&&b<1010&&home1===fixed(0)&&act('switchHome:0','#left').getAttribute('aria-pressed')==='true','Synthetic touch resizes Home 2 without switching the card');
+ gesture(0,1.3,'escape');gesture(4,.66,'pointercancel');
+ check(radius(0)===a&&radius(4)===b&&$('#radiusReadout').hidden&&!$('#map').classList.contains('resizing'),'Escape and pointer cancellation restore both radii');
+ grip(4).focus();key(grip(4),'ArrowLeft');
+ check(radius(4)===b-10&&radius(0)===a&&d().activeElement===grip(4),'Arrow resizing is scoped and preserves focus');
+ key(grip(4),'Home');key(grip(4),'ArrowLeft');
+ check(radius(4)===100&&radius(0)===a,'Keyboard minimum clamps at 100 m');
+ click('layers','#right');
+ select('#editRadius0','573');select('#editRadius4','1098');select('#editRadius4','3001');
+ check($('#editRadius0').value==='573'&&$('#editRadius4').value==='1098','Exact metres are independent and invalid values are rejected');
+ click('layers','#right');click('switchHome:4','#left');
+ check(radius(0)===573&&radius(4)===1098&&$('[data-line="0-library"]'),'Switching homes keeps each radius and restores eligible lines');
+ key($('[data-line="0-library"]'),'Enter');click('closest','#right');
+ check(hidden()&&d().querySelectorAll('.pairPin').length===2,'Off dismisses highlights and keeps the two home markers');
+ click('distances','#left');
+ check(d().querySelectorAll('.routeList').length===2&&driveReadout($('[data-trip="0-library"]')),'Distances and saved limits remain available with map overlays off');
+ dismiss();await tick(80);
+ click('share');
+ const hiddenLink=$('#shareLink').value;
+ check(!view().prefs.closest&&view().radii[0]===573&&view().radii[4]===1098,'Sharing with overlays off retains both saved sizes');
+ dismiss();await tick(80);
+ await load(hiddenLink.replace('/docs/#','/docs/?hidden-test=1#'));
+ check(hidden()&&act('closest','#right').getAttribute('aria-checked')==='false','Reloading the hidden share does not reveal any rings');
+ click('layers','#right');
+ check(locked()&&$('#editRadius0').disabled&&$('#editRadius0').value==='573'&&$('#editRadius4').value==='1098','Disabled controls retain the original radii');
+ click('closest','#right');click('layers','#right');click('switchHome:4','#left');
+ check(radius(0)===573&&radius(4)===1098&&$('[data-line="0-library"]'),'Re-enabling restores both independently sized circles and eligible lines');
+ click('compare','#left');
+ check($('#modal').innerText.includes('573 m')&&$('#modal').innerText.includes('1098 m'),'Comparison displays both radii');
+ click('facts2');
+ check($('.facts').textContent.includes('573 m')&&$('.facts').textContent.includes('1098 m'),'Home-by-home summary displays both radii');
+ dismiss();await tick(80);click('share');
+ const shared=$('#shareLink').value;
+ check(view().radii[0]===573&&view().radii[4]===1098&&view().picks.join()==='0,4'&&!$('#pinConsent')?.checked,'Shared radii are keyed by listing and private settings stay off');
+ dismiss();await tick(80);click('reset','#fnav');
+ await load(shared.replace('/docs/#','/docs/?radius-test=1#'));
+ check(radius(0)===573&&radius(4)===1098,'Share link restores different radii');
+ frame.width=375;frame.height=667;await tick(280);
+ if(mockMode()){
+  key($('[data-line="0-library"]'),'Enter');
+  const fits=el=>el.clientWidth&&el.scrollWidth<=el.clientWidth+1;
+  check(driveReadout($('#tipStats'))&&fits($('#lineTip'))&&fits($('#tipStats .routeValues')),'Phone-width highlights fit the mock field');
+  $('#lineTip .tipPlace').click();
+  check(driveReadout($('#pointTrip'))&&fits($('#pointTrip .routeValues')),'Phone-width full details retain the mock estimate');
+  dismiss();await tick(75);
+  click('layers','#right');click('closest','#right');
+  check(hidden()&&locked()&&fits($('.radiusBox'))&&fits($('.nearestToggle')),'Phone-width toggle hides both circles and locks the presets');
+  click('closest','#right');click('layers','#right');
+  check(radius(0)===573&&radius(4)===1098,'Phone-width toggle restores both sizes')
+ }
+ const before=radius(4);
+ gesture(0,1.45,'pointerup','touch');
+ check(radius(0)>710&&before===radius(4),'Phone-width pointer sequence edits only one home');
+ click('layers','#right');click('radius:800','#right');click('layers','#right');
+ check(radius(0)===800&&radius(4)===800,'Explicit shared preset still resizes both rings');
+ frame.width=1180;frame.height=760;await tick(200);
+ click('compare','#legend');click('editLayers','#modal');await tick(80);
+ select('#editRadius0','585');select('#editRadius4','976');click('layers','#right');await tick(80);
+ check($('#modal').open&&$('#modal').innerText.includes('585 m')&&$('#modal').innerText.includes('976 m'),'Editing exact radii returns to comparison with both values');
+ dismiss();await tick(70);
+ const query=$('#q');query.focus();query.value='#2';query.dispatchEvent(new Event('input',{bubbles:true}));key(query,'Enter');
+ click('pick:2','#left');click('replace:0:2','#modal');dismiss();await tick(70);
+ check(radius(2)===800&&radius(4)===976&&!grip(0),'Replacement gets the default radius and the retained home keeps its custom radius');
+ click('reset','#fnav')
+}
+
+// Run only on the isolated loopback fixture server. Exercise the actual
+// pointer handlers, including intermediate frames and the final release.
+async function panChecks(){
+ frame.width=1280;frame.height=720;
+ await load('../docs/?demo=layers');
+ if(!mockMode())throw Error('Pan checks require the isolated preview');
+ const app=frame.contentWindow,map=$('#map'),all=q=>[...d().querySelectorAll(q)];
+ const next=()=>new Promise(resolve=>app.requestAnimationFrame(resolve));
+ const layer=a=>click(a,'#right');
+ const group=app.homeGroups;
+ let inventory,clusters,layouts=0;
+ app.homeGroups=(rows,keep)=>{layouts++;inventory=rows;return clusters=group(rows,keep)};
+ layer('off');layer('transitAll');layer('toggle:dev');layer('layers');
+ click('kind','#filters');click('type:4');click('more','#filters');click('moreSet:beds:2');click('done');
+ await wait(()=>$('#pins .poi-rail')&&$('#pins .poi-bus')&&$('#pins .build'),'pan sources');
+ await next();
+ const camera=()=>app.viewData(),start=camera();
+ const width=map.clientWidth,height=map.clientHeight;
+ const matches=h=>h.mode==='lease'&&h.kind===3&&h.beds>=2&&h.status===0;
+ check(start.beds===2&&start.kind===3&&start.mode==='lease'&&inventory.every(matches)&&
+  start.layers.slice().sort().join()==='bus,dev,rail','Midtown pan uses lease condos with 2+ beds, subway, TTC stops and proposals');
+ const bottom=all('#pins button').sort((a,b)=>b.offsetTop-a.offsetTop)[0];
+ bottom.focus();bottom.scrollIntoView({block:'center',inline:'center'});await next();
+ const frameAligned=()=>{
+  const rect=map.getBoundingClientRect();
+  return !map.scrollLeft&&!map.scrollTop&&['#street','#overlay','#pins'].every(q=>{
+   const b=$(q).getBoundingClientRect();
+   return b.left===rect.left&&b.top===rect.top&&b.bottom===rect.bottom
+  })
+ };
+ check(frameAligned(),'Focusing and scrolling an edge pin cannot shift the canvases inside the viewport');
+ map.focus({preventScroll:true});
+ const capture=()=>all('#pins button').map(el=>({el,x:parseFloat(el.style.left),y:parseFloat(el.style.top),title:el.title,key:el.dataset.act}));
+ const inside=(x,y)=>x>2&&x<width-2&&y>2&&y<height-2;
+ const assert=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const checkFrame=(before,dx,dy)=>{
+  assert(frameAligned(),'Street canvas and map viewport separated');
+  for(const {el,x,y,key,title} of before){
+   if(!inside(x+dx,y+dy))continue;
+   assert(el.isConnected&&el.title===title&&el.dataset.act===key&&
+    Math.abs(parseFloat(el.style.left)-x-dx)<.02&&Math.abs(parseFloat(el.style.top)-y-dy)<.02,
+    'Marker lost identity or slipped '+key+' '+title+' at '+dx+','+dy)
+  }
+  for(const el of all('#pins .cluster')){
+   const bucket=clusters[+el.dataset.act.split(':')[1]].items;
+   assert(+el.textContent===bucket.length&&bucket.every(matches),'Group count or members changed')
+  }
+ };
+ // Synthetic pointer events have no native capture. All moves are sent
+ // directly to the map, including coalesced moves before the next frame.
+ map.setPointerCapture=()=>{};
+ const send=(type,x=0,y=0)=>map.dispatchEvent(new app.PointerEvent('pointer'+type,
+  {pointerId:27,clientX:640+x,clientY:350+y,button:0,bubbles:true}));
+ const timings=[];
+ const sweep=async(z,path)=>{
+  const scale=app.scaleAt(width,height,z);
+  const expected=(dx,dy)=>inventory.filter(h=>{
+   const x=(h.x-start.x)*scale+width/2+dx,y=(h.y-start.y)*scale+height/2+dy;
+   return x>=0&&y>=0&&x<=width&&y<=height
+  });
+  const badge=()=>Number($('.listTab span').textContent),initial=capture(),count=layouts;
+  let prev=initial,lastX=0,lastY=0,crossed=0;
+  send('down');
+  for(const [x,y] of path){
+   send('move',(x+lastX)/2,(y+lastY)/2);send('move',x,y);
+   const t=performance.now();await next();timings.push(performance.now()-t);
+   checkFrame(prev,x-lastX,y-lastY);
+   assert(layouts===count,'Pan unexpectedly reclustered');
+   assert(badge()===expected(x,y).length,'In-drag viewport count mismatch '+z+' '+x+','+y);
+   const after=capture();crossed+=prev.filter(p=>!p.el.isConnected).length;
+   for(const p of after)if(!prev.some(q=>q.el===p.el))assert(!inside(p.x-x+lastX,p.y-y+lastY),'New marker popped up inside: '+p.title);
+   prev=after;lastX=x;lastY=y
+  }
+  send('up',lastX,lastY);await next();checkFrame(prev,0,0);
+  assert(layouts===count,'Unchanged scene reclustered on release');
+  const view=camera();
+  check(crossed>0&&badge()===expected(0,0).length&&view.x===start.x&&view.y===start.y&&view.z===z&&capture().length===initial.length,
+   'Continuous markers, exact counts, stable release and return at zoom '+z+' · '+crossed+' edge exits')
+ };
+ const path=[[6,0],[12,0],[6,0],[0,0],[303,24],[-290,-73],[80,181],[0,0]];
+ await sweep(0,path);
+ // At broad zoom the local street tiles end less than 290 px east.
+ click('zoom:-1','#tools');await sweep(-1,path.map(([x,y])=>[Math.max(-160,x),y]));
+ // At the physical limit, only the part of the drag inside the tile
+ // coverage can move. Reversing must move immediately, without a snap.
+ const scale=app.scaleAt(width,height,-1);
+ const limit=app.mapCentre(width,height,scale,start.x+400/scale,start.y);
+ const original=capture();
+ send('down');send('move',-400);await next();
+ checkFrame(original,(start.x-limit.x)*scale,0);
+ const edge=capture();
+ send('move',-390);await next();checkFrame(edge,10,0);send('up',-390);
+ check(camera().x===Math.round(limit.x-10/scale),'At the tile limit markers clamp with streets and reverse immediately');
+ app.moveView(start.x,start.y,-1);await tick(265);
+ // One controlled 204 -> 224 example. Compute membership from fixture
+ // coordinates, independently of the displayed clusters and badge.
+ frame.width=1208;frame.height=700;await tick(135);
+ const box=map.getBoundingClientRect(),factor=app.scaleAt(box.width,box.height,-1);
+ const inBox=(x,y)=>inventory.filter(h=>Math.abs((h.x-start.x)*factor+x)<=box.width/2&&Math.abs((h.y-start.y)*factor+y)<=box.height/2);
+ const a=inBox(0,0),b=inBox(75,-25),before=Number($('.listTab span').textContent);
+ const exits=a.filter(h=>!b.includes(h)).length,entries=b.filter(h=>!a.includes(h)).length;
+ send('down');send('move',75,-25);await next();send('up',75,-25);
+ const after=Number($('.listTab span').textContent);
+ check(before===a.length&&after===b.length&&after===before-exits+entries&&entries>exits,
+  'Viewport '+box.width+' × '+box.height+' · '+before+' → '+after+' with '+exits+' exits and '+entries+' entries');
+ send('down');send('move',-75,25);await next();send('up',-75,25);
+ check(Number($('.listTab span').textContent)===before,'Reverse pan restores original total');
+ frame.width=1280;frame.height=720;await tick(135);
+ for(let z=0;z<=5;z++){
+  click('zoom:1','#tools');
+  if([1,3,5].includes(z))await sweep(z,path)
+ }
+ for(let i=0;i<5;i++)click('zoom:-1','#tools');
+ check(camera().z===0&&$('#pins .price')&&$('#pins .cluster')&&$('#pins .poi-rail')&&$('#pins .poi-bus')&&$('#pins .build'),
+  'Zoom round trip retains individual and grouped prices and all three public layers');
+ add('Pan timing · '+timings.length+' synthetic intervals, median '+Math.round(timings.sort((a,b)=>a-b)[timings.length/2])+' ms, max '+Math.round(timings.at(-1))+' ms');
+ // Two real address rows in a synthetic file on opposite sides of the centre.
+ const west={x:start.x-80,y:start.y,name:'110 Fixture Ave'},east={x:start.x+80,y:start.y,name:'120 Fixture Ave'};
+ const data=app.currentLayer('dev'),saved={...data};
+ Object.assign(data,{status:'Stale',items:[{...east,addresses:[east,west],id:'fixture',status:'Under review',description:'Fixture'}]});
+ app.syncResult('dev');
+ const file=$('#pins .build');
+ assert(file?.title.startsWith(west.name),'Missing stable fixture application');
+ send('down');send('move',-36);await next();send('up',-36);
+ check(file.isConnected&&file.title.startsWith(west.name)&&app.planningPoints(east)[0].name===east.name,
+  'File does not switch sides on pan, home distances still choose the nearest mapped address');
+ file.click();
+ check($('#modalTitle').textContent===west.name&&$('#modal').innerText.includes('representative address')&&$('#modal').innerText.includes('Stale'),
+  'Stable representative proposal opens the matching address with its source caveats');
+ dismiss();await tick(70);Object.assign(data,saved);app.syncResult('dev');
+ // Resolve an older response after a newer failure. No provider request
+ // leaves this frame and no fixture is shown as a live success.
+ const read=app.readFamily,pending=[];
+ try{
+  app.readFamily=()=>new Promise((ok,fail)=>pending.push({ok,fail}));
+  delete d().documentElement.dataset.localDrive;
+  const old=app.requestLayer('bus');
+  check(!$('#pins .poi-bus')&&app.stateText('bus').includes('Loading'),'No obsolete stop during pending check');
+  send('down');send('move',26,-18);await next();
+  const latest=app.requestLayer('bus');
+  const rail=$('#pins .poi-rail'),x=parseFloat(rail.style.left);
+  send('move',42,-18);
+  pending[1].fail(new TypeError('Offline fixture'));await latest;await next();
+  const fallback=$('#pins .poi-bus');
+  check(rail.isConnected&&Math.abs(parseFloat(rail.style.left)-x-16)<.02&&fallback?.title.includes('Simulated')&&app.currentLayer('bus').failed,
+   'Failure during drag keeps rail aligned and restores only the disclosed fallback');
+  pending[0].ok({status:'Out of coverage',items:[]});await old;
+  send('up',42,-18);
+  check(fallback.isConnected&&app.currentLayer('bus').failed&&!$('.live')&&camera().x===Math.round(start.x-6/app.scaleAt(width,height,0)),
+   'Late older response cannot overwrite the fallback, reset the camera or claim Live')
+ }finally{d().documentElement.dataset.localDrive='mock';app.readFamily=read}
+ const ids=inventory.filter(h=>Math.abs(h.x-start.x)<800&&Math.abs(h.y-start.y)<600).slice(0,2).map(h=>h.id);
+ click('list','#left');
+ check(all('#left .entry').length===Number(act('list','#left').textContent.match(/\d+/)?.[0]),'Results rows agree with the map matches tab after reversals');
+ for(const id of ids)click('pick:'+id,'#left');
+ await wait(()=>$('#modal').open,'pan comparison');
+ dismiss();await tick(80);
+ const pair=capture().filter(p=>p.el.matches('.pairPin')),from=camera();
+ send('down');send('move',-68,15);await next();send('up',-68,15);checkFrame(pair,-68,15);
+ check(pair.length===2&&camera().picks.join()===ids.join()&&camera().layers.join()===start.layers.join()&&camera().beds===2&&camera().kind===3&&camera().z===from.z,
+  'Pan keeps both compared pins, selections, layer switches and filters without refitting');
+ click('closest','#right');await next();
+ const laidOut=layouts,withRadii=capture();
+ let last=0;
+ for(const x of [6,12,0,122,-95,0]){
+  const prev=capture();
+  send('down');send('move',x-last,0);await next();send('up',x-last,0);
+  checkFrame(prev,x-last,0);last=x
+ }
+ check(layouts===laidOut&&all('.radiusGrip').length===2&&capture().length===withRadii.length&&camera().picks.join()===ids.join(),
+  'Adaptive handles leave both homes, stations and groups anchored across repeated releases');
+ delete map.setPointerCapture;app.homeGroups=group;
+ click('reset','#fnav')
+}
+
+async function transitChecks(){
+ frame.width=1280;frame.height=840;
+ await load('../docs/?demo=layers');
+ if(!mockMode())throw Error('Transit fixtures require the isolated offline runner');
+ const app=frame.contentWindow,all=q=>[...d().querySelectorAll(q)],layer=a=>click(a,'#right');
+ const labels=(type='')=>all('#pins .transitPin'+type+' .transitName').filter(n=>app.getComputedStyle(n).visibility==='visible');
+ const pin=t=>$('#pins .transitPin.poi-'+t);
+ const overlaps=(a,b)=>a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+ const clear=()=>{
+  const marked=all('#pins button').map(el=>el.getBoundingClientRect());
+  const map=$('#map').getBoundingClientRect();
+  return labels().every(el=>{
+   const r=el.getBoundingClientRect();
+   if(r.left<map.left||r.right>map.right||r.top<map.top||r.bottom>map.bottom||marked.some(b=>overlaps(r,b)))return false;
+   marked.push(r);return true
+  })
+ };
+ layer('off');layer('expand:transit');
+ check(!pin('rail')&&!pin('bus'),'Neither transit sublayer places pins when off');
+ layer('toggle:rail');await tick();
+ check(pin('rail')&&!pin('bus')&&!labels().length,'Broad subway view has station signs alone');
+ layer('toggle:bus');await tick();
+ check(pin('rail')&&pin('bus')&&!labels().length,'Both sublayers at broad zoom keep names off');
+ const bus=all('#pins .poi-bus').map(p=>[p.offsetLeft,p.offsetTop]);
+ check(bus.length>1&&bus.every(([x,y],i)=>bus.slice(i+1).every(([u,v])=>Math.hypot(u-x,v-y)>=110)),'TTC stops are thinned by pixel distance at broad zoom');
+ layer('toggle:rail');await tick();
+ check(!pin('rail')&&pin('bus')&&pin('bus').title.includes('Simulated'),'Stops alone retain simulated provenance');
+ layer('toggle:rail');await tick();layer('layers');
+ click('zoom:1','#tools');
+ check(labels('.poi-rail').some(el=>el.textContent==='Eglinton station')&&!labels('.poi-bus').length,'Mid zoom shows the saved station name without example stop labels');
+ const station=labels('.poi-rail').find(el=>el.textContent==='Eglinton station');
+ station.click();
+ check($('#modal').dataset.view==='rail'&&$('#modalTitle').textContent===station.textContent&&$('#modal').innerText.includes('Snapshot'),'Station name and snapshot popup agree');
+ dismiss();await tick(90);
+ // Use stale fixtures to exercise named stops without presenting a fake fresh retrieval.
+ const rows=[[-79.4011,43.7131],[-79.3986,43.7114],[-79.3931,43.7097],[-79.3904,43.7122],[-79.395,43.7116]].map((coordinates,i)=>({
+  geometry:{type:'Point',coordinates},
+  properties:{STOP_NAME:'Fixture Ave at '+(i+1)+' St & Park',STOP_CODE:400+i,TRIP_HEADSIGNS:'Terminal'}
+ }));
+ Object.assign(app.currentLayer('bus'),{status:'Stale',failed:true,items:app.decodeFamily('bus',rows)});
+ app.syncResult('bus');
+ click('zoom:1','#tools');
+ check(pin('bus')&&!labels('.poi-bus').length,'Named TTC stops wait for close zoom');
+ click('zoom:1','#tools');
+ const names=labels('.poi-bus');
+ check(names.length>=2&&names.every(el=>el.textContent===rows[Number(el.closest('button').dataset.act.split(':')[2])].properties.STOP_NAME&&el.closest('button').title.includes('Stale')),'Close stop names match source rows and preserve stale status');
+ check(clear(),'Visible names avoid other names, buttons and map edges');
+ names[0].click();
+ check($('#modal').dataset.view==='bus'&&$('#modalTitle').textContent===names[0].textContent&&!$('.live'),'Stop label opens its own non-live stop window');
+ dismiss();await tick(90);click('zoom:1','#tools');
+ check(labels('.poi-bus').length&&clear(),'Closer zoom recalculates stop labels without collisions');
+ frame.height=720;await tick(120);
+ const group=$('.activeKeys');
+ check(group.clientHeight>=group.scrollHeight-1&&$('.overview').getBoundingClientRect().bottom<$('#tools').getBoundingClientRect().top,'Two transit keys and source badges fit above tools on short desktops');
+ frame.width=375;frame.height=667;await tick(130);
+ check(labels('.poi-bus').length&&clear(),'Phone-width stop label fits the map');
+ frame.width=1280;frame.height=840;await tick(120);
+ // Regression: only the box was close to stop 1879. Its balanced text
+ // ended about 85px away. Measure actual line fragments in a dense fixture.
+ const beforeStops=app.viewData();
+ const davisville={name:'84 Davisville Ave - Salvation Army',code:'1879',x:1505,y:1091};
+ const east={name:'Davisville Ave at Pailton Cres',code:'1867',x:1601,y:1082};
+ const west={name:'Fixture stop west',code:'west',x:1409,y:1091};
+ app.moveView(davisville.x,davisville.y,5);await tick(275);
+ const arrange=(...adjacent)=>{
+  Object.assign(app.currentLayer('bus'),{status:'Stale',failed:true,items:[davisville,...adjacent]});
+  app.syncResult('bus');
+  const label=labels('.poi-bus').find(e=>e.textContent===davisville.name);
+  if(!label)throw Error('Missing Davisville fixture name');
+  const icon=label.closest('button').querySelector('.symbolKey').getBoundingClientRect();
+  const range=d().createRange();range.selectNodeContents(label.querySelector('span')||label);
+  const text=[...range.getClientRects()].filter(r=>r.width>0);
+  return {label,icon,text}
+ };
+ const left=arrange(east);
+ const space=left.text.map(r=>Math.round(left.icon.left-r.right));
+ check(space.length===2&&space.every(px=>px>=3&&px<=11)&&clear(),'Left-side text stays beside TTC 1879 on both lines, gaps in px '+space.join(', '));
+ const leftBox=left.label.getBoundingClientRect(),firstLine=left.text[0];
+ const hit=x=>d().elementFromPoint(x,firstLine.top+firstLine.height/2);
+ const textHit=hit(firstLine.left+6);
+ check(textHit?.closest('.transitPin')===left.label.closest('button')&&!hit(leftBox.left+3)?.closest('.transitPin'),'Only the words and icon are clickable, not the spare label width');
+ textHit.click();
+ check($('#modalTitle').textContent===davisville.name&&$('#modal').dataset.view==='bus'&&$('#modal').innerText.includes('Stale'),'Wrapped name opens the same stop and keeps its source state');
+ dismiss();await tick(90);
+ const right=arrange(west);
+ check(right.text.length===2&&right.text.every(r=>r.left-right.icon.right>=3&&r.left-right.icon.right<=11)&&clear(),'Right-side wrapped text stays aligned to its stop');
+ const vertical=arrange(east,west);
+ const centre=r=>r.left+r.width/2;
+ check(vertical.text.length===2&&vertical.text.every(r=>Math.abs(centre(r)-centre(vertical.icon))<2)&&clear(),'Between close stops, a stacked name centres on its own sign');
+ app.moveView(beforeStops.x,beforeStops.y,beforeStops.z);await tick(275);
+ const read=app.readFamily;
+ try{
+  app.readFamily=async()=>{throw new TypeError('Offline fixture')};
+  delete d().documentElement.dataset.localDrive;
+  await Promise.all(['bus','rail'].map(t=>app.requestLayer(t)))
+ }finally{d().documentElement.dataset.localDrive='mock';app.readFamily=read}
+ check(['bus','rail'].every(t=>app.currentLayer(t).failed)&&!$('.live')&&!labels('.poi-bus').length,'Failed refresh clears old stop names and never claims Live');
+ check(pin('bus')?.title.includes('Example bus stop')&&pin('bus').title.includes('Simulated'),'Simulated stops remain identifiable at close zoom after failure');
+ pin('bus').click();
+ check($('#modalTitle').textContent==='Example bus stop'&&$('#modal').innerText.includes('Simulated'),'Fallback stop popup is clearly illustrative');
+ dismiss();await tick(90);
+ for(let i=0;i<3;i++)click('zoom:-1','#tools');
+ check(pin('rail')?.title.includes('Snapshot')&&labels('.poi-rail').length,'Failed subway refresh retains named OSM snapshot only');
+ click('layers','#tools');layer('transitAll');layer('layers');
+ check(!pin('rail')&&!pin('bus')&&!labels().length,'Turning transit off removes both sets of signs and names');
+ // Only the original demo paints sample transit marks into the street canvas.
+ const streets=()=>$('#street').toDataURL();
+ const before=streets();
+ click('tools','#nav');click('baseline','#dropdown');
+ check(streets()!==before,'Baseline keeps its original decorative transit marks');
+ click('baseline','#right');
+ check(streets()===before&&!pin('rail')&&!pin('bus'),'Returning to Nearby repaints the map without residual baseline icons');
+ await load('../docs/?demo=transit');await tick(130);
+ check(labels('.poi-rail').some(el=>el.textContent==='Eglinton station')&&pin('bus')&&!labels('.poi-bus').length&&clear(),'Direct transit preview opens with both layers and an unobstructed station name');
+ click('layers','#tools');layer('expand:transit');layer('toggle:bus');layer('layers');
+ check(pin('rail')&&labels('.poi-rail').length&&!pin('bus'),'Close subway-only view keeps its names');
+ click('layers','#tools');layer('off');layer('layers');
+ check(!$('.transitPin,.transitName'),'Close all-off view leaves no transit label or marker');
+ frame.width=375;frame.height=667;
+ await load('../docs/?demo=transit');await tick(120);
+ check(labels('.poi-rail').length&&pin('bus')&&clear(),'Phone preview places the station name between the panel and the comparison bar');
+ frame.width=1280;frame.height=840;
+ await load('../docs/?demo=compare');await tick(130);
+ layer('layers');layer('off');layer('transitAll');layer('closest');layer('radius:1500');layer('layers');await tick(130);
+ const dest=$('.destinationIcon.poi-rail');
+ check(dest?.classList.contains('transitPin')&&all('[data-line$="-rail"]').length===2&&!$('[data-line$="-bus"]'),'A pair can measure subway distances without assigning either home a TTC stop');
+ const stationBox=dest.getBoundingClientRect();
+ check(all('.pairPin').length===2&&all('.pairPin').every(el=>!overlaps(el.getBoundingClientRect(),stationBox)),'Shared station and both compared prices stay separately clickable');
+ dest.click();
+ check($('#modal').dataset.view==='rail'&&!!$('#pointTrip')&&dest.title.startsWith($('#modalTitle').textContent),'The destination train opens the matching station with distance details');
+ dismiss();await tick(70)
+
+}
+
+async function sourceChecks(){
+ frame.width=1280;frame.height=765;
+ await load('../docs/?demo=compare');
+ if(!mockMode())throw Error('Use the isolated offline test runner');
+ const app=frame.contentWindow;
+ await wait(()=>app.currentLayer('dev').fetchedAt,'saved GIS fallback');
+ check(!$('.live,.partially-live')&&$('.simulated'),'No offline locations or estimates marked Live');
+ check(app.currentLayer('dev').items.length>=20&&app.currentLayer('dev').status==='Snapshot','Saved planning files are snapshots');
+ click('layers','#right');click('transitAll','#right');await tick();
+ const row=t=>$('.drawerRow[data-layer="'+t+'"]');
+ check(row('transit').innerText.includes('Mixed')&&row('transit').innerText.includes('TTC stops Simulated'),'Subway snapshot and simulated stops stay non-live');
+ for(const width of [320,375,582]){
+  frame.width=width;await tick(110);
+  check([...d().querySelectorAll('.drawer,.drawerHeading,.drawerText,.drawer .state')].every(el=>!el.clientWidth||el.scrollWidth<=el.clientWidth+1),'Mixed source drawer fits '+width+'px')
+ }
+ check(!$('.live,.partially-live'),'No offline fixture can create a Live display')
+}
+
+async function drawerPositionChecks(key){
+ frame.width=1686;frame.height=1100;
+ await load('../docs/?demo=layers');
+ const layer=a=>click(a,'#right');
+ const box=q=>$(q).getBoundingClientRect();
+ const positions=()=>[...d().querySelectorAll('#tools .round')].map(el=>{
+  const r=el.getBoundingClientRect();return [r.left,r.top].join(',')
+ }).join('|');
+ const below=()=>box('.drawer').bottom+11<=box('#tools').top&&box('main').right-box('#tools').right<20;
+ const beside=()=>box('#tools').right+11<=box('.drawer').left;
+ const fit=()=>{
+  const panel=$('.overview.emptyLayers');
+  const button=box('.emptyLayers .miniToggle'),edit=box('.emptyLayers .opener'),rect=panel.getBoundingClientRect();
+  return button.width&&button.left>=rect.left&&button.right<=rect.right&&
+   (button.right<=edit.left||button.top>=edit.bottom)&&panel.clientWidth>=panel.scrollWidth-1&&
+   [...panel.querySelectorAll('.legendMessage,.miniToggle,.legendTitle')].every(el=>el.scrollWidth<=el.clientWidth+1)
+ };
+ layer('off');layer('layers');
+ const q=$('#q');q.focus();q.value='#11';q.dispatchEvent(new Event('input',{bubbles:true}));key(q,'Enter');
+ const initial=positions();
+ check(initial.split('|').length===6&&fit()&&$('.miniToggle').getAttribute('aria-checked')==='false','Selected home keeps the empty legend switch in view when off');
+ const firstHeight=box('.emptyLayers').height;
+ layer('closest');
+ check(fit()&&$('.radiusGrip')&&!$('.distanceLine')&&box('.emptyLayers').height===firstHeight,'Empty legend stays the same size with the circle on');
+ key($('.radiusGrip'),'ArrowRight');
+ layer('closest');
+ check(fit()&&!$('.radiusGrip')&&$('.savedRadius').innerText.includes('810 m')&&box('.emptyLayers').height===firstHeight,'Saved radius stays visible while hidden and locked');
+ layer('layers');
+ check(below()&&positions()===initial,'At 1686 × 1100 opening the editor keeps all six shortcuts stationary');
+ const spare=box('#tools').top-box('.drawer').bottom;
+ frame.height=Math.round(1100-spare+32);await tick(150);
+ check(below(),'Tools stay below the drawer while the visible gap fits');
+ layer('schoolExpand');
+ check(beside(),'Expanding a group moves the shortcuts clear of the taller drawer');
+ layer('schoolExpand');check(below(),'Collapsing the group returns shortcuts to the right edge');
+ frame.height=720;await tick(140);check(beside(),'On a short desktop the tools clear the open drawer');
+ frame.height=1100;await tick(140);check(below()&&positions()===initial,'Enlarging the viewport returns shortcuts to their original positions');
+ layer('layers');
+ for(const width of [1280,1024,582,375,320]){
+  frame.width=width;frame.height=720;await tick(130);
+  check(fit()&&$('.miniToggle').getAttribute('aria-checked')==='false',width+'px empty legend fits with the switch off');
+  layer('closest');check(fit()&&$('.radiusGrip').getAttribute('aria-valuenow')==='810',width+'px empty legend fits with the saved radius restored');layer('closest')
+ }
+ frame.width=1686;frame.height=1100;
+ await load('../docs/?demo=compare');
+ const paired=positions();
+ layer('layers');
+ check(below()&&positions()===paired&&$('.radiusHead b').innerText==='Radius for both'&&$('.nearestToggle small').innerText==='Turn on to edit','Two-home drawer keeps the same shortcuts and labels the shared preset');
+ layer('off');layer('layers');
+ for(const width of [1280,582,375,320]){
+  frame.width=width;frame.height=720;await tick(130);
+  check(fit()&&d().querySelectorAll('.pairTab').length===2,width+'px empty comparison keeps both homes and the switch');
+  layer('closest');check(fit()&&d().querySelectorAll('.radiusGrip').length===2,width+'px both circles fit with the empty key on');layer('closest')
+ }
+ click('reset','#fnav')
+}
+
+// These checks require opt-in. All successful reads use actual public responses.
+// Fault injection rejects requests and never supplies data, dates or a Live flag.
+async function publicChecks(){
+ frame.width=1280;frame.height=765;
+ await load('../public/?demo=compare');
+ if(mockMode())throw Error('Public checks disabled');
+ const app=frame.contentWindow,layer=t=>app.currentLayer(t),parts=t=>app.layerParts(t);
+ const ready=ts=>ts.every(t=>parts(t).every(p=>p.state!=='Loading'));
+ const waitFor=ts=>wait(()=>ready(ts),'public sources',36000);
+ const report=ts=>ts.forEach(t=>{for(const p of parts(t)){
+  const x=p.data;add(t+' / '+p.name+' · '+p.state+' · '+(x.fetchedAt||x.date||'undated')+' · '+(x.detail||''))
+ }});
+ const real=t=>parts(t).every(p=>p.state==='Live'&&!p.data.failed&&Date.now()-Date.parse(p.data.fetchedAt)<120000&&Date.now()>=Date.parse(p.data.fetchedAt));
+ const pair=()=>[...d().querySelectorAll('#left .pairTab')].map(el=>el.textContent).join('|');
+ const inside=p=>{
+  const lng=(2289+p.x/4096)*360/8192-180,lat=Math.atan(Math.sinh(Math.PI*(1-(2988+p.y/4096)/4096)))*180/Math.PI;
+  return lng>=-79.44&&lng<=-79.34&&lat>=43.69&&lat<=43.74
+ };
+ const before=pair();
+ await waitFor(['dev','places','school']);report(['dev','places','school']);
+ check(painted()&&before&&pair()===before,'Two homes survive initial public checks');
+ check(['dev','school','places'].every(real),'City locations, levels, planning, libraries and EarlyON have recent checks');
+ check($('.sourceKey').innerText.includes('Partial coverage')&&$('.layerRollup .live'),'Live sources retain geographic limits');
+ check(layer('dev').items.every(f=>f.addresses.every(p=>inside(p))&&f.url.startsWith('https://www.toronto.ca/')),'Mapped file addresses and official links');
+ check(/^\d+ files · \d+ wards · Since /.test(layer('dev').detail)&&!layer('dev').detail.includes('undefined'),'Planning source reports the batch, separately from file details');
+ check(!layer('dev').dateIssues||app.stateText('dev').includes('Verify dates'),'Edit date anomalies remain visible');
+ $('#pins .library[aria-label*="Northern District"]').click();
+ await wait(()=>$('#pointTrip .walkPreview'),'Northern District walk');
+ check($('.pointSource .live')&&$('.pointStamp').innerText.includes('Toronto)'),'Library has a dated City check');
+ check($('#pointTrip .partially-live')&&$('#pointTrip .snapshot')&&driveReadout($('#pointTrip'))&&!$('#pointTrip .mockWalk'),'Live place, snapshot walk and mock drive');
+ const distance=$('#pointTrip').innerText;click('measureFrom:4','#modal');
+ await wait(()=>!$('#pointTrip').innerText.includes('Checking'),'second home walk');
+ check(distance!==$('#pointTrip').innerText&&driveReadout($('#pointTrip'))&&act('switchHome:0','#left').getAttribute('aria-pressed')==='true','Origin changes without switching homes');
+ dismiss();await tick(85);
+ click('layers','#right');
+ for(const name of ['toggle:care','transitAll','toggle:flood','toggle:reach','expand:places'])click(name,'#right');
+ for(const c of ['supermarket','pharmacy','cafe','bakery','dentist'])click('category:'+c,'#right');
+ const extra=['care','rail','bus','flood','reach','places'];
+ await waitFor(extra);report(extra);
+ check(['care','rail','bus','flood'].every(real),'Care, transit and both TRCA geometries retrieved');
+ check(layer('flood').shapes.length&&layer('flood').lines.length&&app.sourceInfo('flood').includes('File edit'),'TRCA check and file date are distinct');
+ for(const t of ['care','rail','bus','school','places']){
+  check(parts(t).every(p=>p.data.items.length&&p.data.items.every(inside)),t+' inside Midtown');
+ }
+ check(parts('places').some(p=>p.id==='shops'&&p.state==='Snapshot')&&app.stateText('places').includes('Partially live'),'Freshly retrieved static shop tiles stay Snapshot');
+ check(parts('reach')[0].state==='Snapshot','OSM travel stays a snapshot');
+ check($('.drawerRow[data-layer="places"]').innerText.includes('Shops Snapshot'),'Drawer identifies the snapshot component');
+ const stop=layer('bus').items.find(p=>p.stop===5817)||layer('bus').items.find(p=>p.stop);
+ app.showInfo('bus',stop);await app.timetable(stop.stop);add($('#timetable').innerText);
+ check($('#timetable').innerText.includes('Service date unknown'),'Timetable has no arrival guarantee');dismiss();await tick(80);
+ click('layers','#right');click('compare','#legend');
+ check($('#modal .versus .partially-live')&&$('#modal').innerText.includes('OSM · Snapshot')&&$('#modal').innerText.includes('City of Toronto · Live'),'Comparison keeps category status');
+ click('facts2','#modal');
+ const facts=()=>$('.facts').textContent;
+ check(facts().includes('HOME 1')&&facts().includes('HOME 2')&&facts().includes('Libraries · Live')&&facts().includes('Shops Snapshot')&&facts().includes('Partial coverage'),'Two-home recap keeps source states and caveats');
+ const previous=layer('dev').fetchedAt;
+ const original=app.fetch;
+ try{
+  app.fetch=async()=>{throw new TypeError('Controlled offline check')};
+  await Promise.all(['dev','school','flood'].map(t=>app.requestLayer(t)));
+  check(parts('dev')[0].state==='Stale'&&layer('dev').fetchedAt===previous&&layer('school').failed,'Failed City checks withdraw Live and retain the previous time');
+  check(parts('flood')[0].state==='Unavailable'&&!layer('flood').shapes.length&&app.featureMeasure({x:0,y:0},'flood').value==='Unknown','Failed TRCA check clears shading and yields Unknown');
+  check(facts().includes('Refresh unavailable')&&facts().includes('River flooding · Unavailable'),'Open summary reflects the failed checks');
+  await app.requestLayer('dev');
+  check(layer('dev').status==='Snapshot'&&layer('dev').failed&&layer('dev').items.length>=20&&layer('dev').detail.includes('Saved City GIS excerpt')&&facts().includes('Captured '),'Repeated outage displays the dated planning fallback');
+ }finally{app.fetch=original}
+ await Promise.all(['dev','school','flood'].map(t=>app.requestLayer(t)));
+ check(['dev','school','flood'].every(real)&&layer('dev').fetchedAt>previous&&app.qualityCard('dev').includes('2 failed'),'New public reads recover and preserve failure counts');
+ check(facts().includes('River flooding · Live')&&!facts().includes('Refresh unavailable')&&pair()===before,'Pair and open recap track recovery');
+ dismiss();await tick(80);
+ add('COMPLETE '+n+' public checks')
+}
+
+for(const id of ['go','panning','feeds'])document.getElementById(id).onclick=async()=>{
+ const buttons=[...document.querySelectorAll('button')];buttons.forEach(el=>el.disabled=true);
+ try{if(id==='panning'){log.innerHTML='';n=0;await panChecks();add('COMPLETE '+n+' checks')}else await run(id==='feeds')}catch(e){add('FAIL '+e.stack,false)}finally{buttons.forEach(el=>el.disabled=false)}
+}
+</script>

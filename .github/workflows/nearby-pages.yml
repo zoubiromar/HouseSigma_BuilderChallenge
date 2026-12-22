@@ -5,6 +5,7 @@ on:
     paths:
       - 'docs/**'
       - 'backend/server.mjs'
+      - 'tools/prepare-pages.mjs'
       - '.github/workflows/nearby-pages.yml'
   workflow_dispatch:
 
@@ -27,10 +28,8 @@ jobs:
         with:
           node-version: '22'
       - run: node --test tests/*.mjs
-      - name: Refresh the City excerpt when accessible
-        run: node backend/server.mjs --snapshot || echo "::warning::Using the dated Midtown sample"
-      - name: Version assets for this deployment
-        run: sed -i "s/v=nearby3/v=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/g" docs/index.html
+      - name: Validate the planning fallback and version all entry assets
+        run: node tools/prepare-pages.mjs "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
       - uses: actions/upload-pages-artifact@v4
         with:
           path: docs

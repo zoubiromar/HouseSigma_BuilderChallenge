@@ -1,43 +1,140 @@
 'use strict';
-// Explicit sharing only. Never share typed queries, watched homes, credentials,
-// returned provider data, or custom destination coordinates.
+const viewFields=['x','y','z','status','days','kind','min','max','beds','bath','radius'];
+function changeMode(state,mode){
+ if(mode===state.mode)return;
+ state.budgets??={};state.budgets[state.mode]=[state.min,state.max];
+ [state.min,state.max]=state.budgets[mode]||[0,0];state.mode=mode
+}
+function validDates(value){
+ const dates={};
+ for(const t of keys){
+  const ref=value?.[t];
+  if(typeof ref==='string'&&ref.length<=145&&/^[0-9 TZ.:/+-]+$/.test(ref)&&isCalendarDay(ref.slice(0,10)))dates[t]=ref;
+ }
+ return dates
+}
+function referenceDate(t){
+ const stamp=d=>[d.date,d.modified,d.fetchedAt].filter(v=>isCalendarDay(v)||typeof v==='string'&&isCalendarDay(v.slice(0,10))).join(' / ');
+ return [...new Set(layerParts(t).map(p=>stamp(p.data)).filter(Boolean))].join(' + ')
+}
+function dateChange(t){
+ const date=sharedDates[t];
+ if(!date)return '';
+ return '<small class="refDate">Shared reference (Z = UTC) · '+escapeHTML(date)+(referenceDate(t)===date?' · Same dates':' · Current check differs or is pending')+'</small>'
+}
+function cleanDest(row){
+ const [i,mode,minutes,p]=row;
+ if(!Number.isInteger(i)||typeof mode!=='string'||!Object.hasOwn(modes,mode)||![5,10,15,20,25,30,45,60].includes(minutes))throw Error('Destination');
+ if(i===-1&&Array.isArray(p)&&p.length===2&&inToronto(p)){
+  const [x,y]=p,pt=project(x,y);
+  if(Math.max(Math.abs(pt.x),Math.abs(pt.y))>8192)throw Error('Outside map');
+  return {point:[x,y],name:y.toFixed(4)+', '+x.toFixed(4),custom:true,mode,minutes}
+ }
+ if(!presets[i])throw Error('Unknown preset');
+ return {...presets[i],mode,minutes}
+}
+function packDest(d){
+ return d.custom?[-1,d.mode,d.minutes,d.point.map(x=>+x.toFixed(7))]:[presets.findIndex(p=>p.name===d.name),d.mode,d.minutes]
+}
+function decodePrefs(obj){
+ const fresh=newPrefs();
+ if(!obj)return fresh;
+ fresh.schoolFilters=validSchoolFilters(obj.schoolFilters);fresh.closest=obj.closest===true;
+ const {dests,limit,categories,direction,date,time,engine}=obj;
+ if(!Array.isArray(dests)||dests.length>4)throw Error('Bad destinations');
+ if(dests.length)fresh.dests=dests.map(cleanDest);
+ if(Array.isArray(categories)&&categories.length&&categories.every(c=>typeof c==='string'&&Object.hasOwn(placeTypes,c)))fresh.categories=[...new Set(categories)];
+ if(['arrival','departure'].includes(direction))fresh.direction=direction;
+ if(date||time){if(!safeDate(date,time))throw Error('Bad time');fresh.date=date;fresh.time=time}
+ else if([8,9,12,17,18].includes(obj.arrival))fresh.time=String(obj.arrival).padStart(2,'0')+':00';
+ fresh.engine=['live','street','sim'].includes(engine)?engine:'sim';
+ fresh.limit=limit===true&&fresh.engine!=='live'&&dests.length>0;
+ return fresh
+}
+function restorePrefs(obj){
+ if(!obj)return;
+ prefs=decodePrefs({...obj,dests:obj.dests.map(packDest)})
+}
+function viewData(consent=false){
+ const {x,y,z,mode,status,days,kind,min,max,beds,bath,yard,layers,radius,budgets}=s;
+ const omit=prefs.dests.some(d=>d.custom)&&consent!==true;
+ const activeLayers=omit?layers.filter(t=>t!=='reach'):layers.slice();
+ const {direction,date,time,categories,engine}=prefs;
+ const options={categories,closest:!!prefs.closest,schoolFilters:validSchoolFilters(prefs.schoolFilters),dests:[],limit:false,engine:'street'};
+ if(!omit)Object.assign(options,{dests:prefs.dests.map(packDest),direction,date,time,engine,limit:prefs.limit});
+ const centre=omit?start():{x,y,z};
+ return {v:4,radii:pickedRadii(s.radii,picks),x:Math.round(centre.x),y:Math.round(centre.y),z:centre.z,mode,status,days,kind,min,max,beds,bath,yard,layers:activeLayers,radius,picks,budgets,prefs:options,
+ dates:validDates(Object.fromEntries(activeLayers.map(t=>[t,referenceDate(t)]))),omitted:omit}
+}
+function linkText(consent){
+ const url=new URL(location.href);url.search='';url.hash='view='+encodeURIComponent(JSON.stringify(viewData(consent)));return url.href
+}
 function shareView(){
- const {x,y,z,mode,status,days,kind,min,max,beds,bath,yard,layers,radius}=s;
- const safePrefs={...prefs,dests:prefs.dests.map(d=>[presets.findIndex(p=>p.name===d.name),d.mode,d.minutes])};
- const privatePin=safePrefs.dests.some(d=>d[0]<0),live=layersData.reach.status==='Live';
- if(privatePin){safePrefs.dests=[];safePrefs.limit=false}
- if(live)safePrefs.limit=false;
- const view={x:Math.round(x),y:Math.round(y),z,mode,status,days,kind,min,max,beds,bath,yard,layers:privatePin?layers.filter(t=>t!=='reach'):layers,radius,picks,prefs:safePrefs};
- const url=new URL(location.href);url.search='';url.hash='view='+encodeURIComponent(JSON.stringify(view));
  modal.className='';modal.dataset.view='share';
- dialog('Share map view',`<p>Share the map centre, filters, layers and ${picks.length} comparison picks. Your search text, watchlist and custom destination pins stay private. Live results can change.</p>${privatePin?'<p>Travel time omitted because a custom pin is in use.</p>':live?'<p>Recipients see a simulation with the reach filter off.</p>':''}<label>Map link<input readonly id="shareLink" value="${escapeHTML(url.href)}"></label><div class="between spaced"><small id="copyStatus">Nothing is sent automatically.</small>${btn('copyLink','Copy link','primary')}</div>`)
+ const custom=prefs.dests.some(d=>d.custom);
+ dialog('Share map view',`<p>Anyone with the link can see your filters, enabled layers, radii and ${picks.length} comparison picks. Locked spots, chosen TTC stops, watches and search text are omitted.</p>
+ ${custom?'<label class="filterLine"><input id="pinConsent" type="checkbox"> Include precise custom destinations</label><p class="warning" id="consentText">Travel settings, pins and map centre are omitted. Comparison homes can still suggest a neighbourhood.</p>':'<p>Includes map centre, travel settings and selected public destinations.</p>'}
+ <p>Source dates travel with the link. Results are checked again and may differ. Live routes require a new search.</p>
+ <label>Map link<input readonly id="shareLink" value="${escapeHTML(linkText(false))}"></label><div class="between spaced"><small id="copyStatus" role="status">Nothing is sent automatically.</small>${btn('copyLink','Copy link','primary')}</div>`);
+ const consent=$('#pinConsent');
+ if(consent)consent.onchange=()=>{
+  $('#shareLink').value=linkText(consent.checked);
+  $('#consentText').textContent=consent.checked?'Precise coordinates, centre and travel schedule are in the link. They can be saved in history, forwarded and read by others.':'Travel settings, pins and centre omitted. Comparison homes can still suggest a neighbourhood.';
+  $('#copyStatus').textContent=consent.checked?'Includes private pins.':'Pins excluded.'
+ }
 }
 async function copyLink(){
  const el=$('#shareLink');el.select();
  try{await navigator.clipboard.writeText(el.value);$('#copyStatus').textContent='Link copied.'}catch{$('#copyStatus').textContent='Link selected. Use ⌘C or Ctrl+C.'}
 }
-function readView(){
- if(location.hash==='#family'||new URLSearchParams(location.search).get('demo')==='family'){
-  prefs=newPrefs();prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
-  s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:['reach','places','dev','flood']};
-  picks=[0,3];clearText();history.replaceState(null,'',location.pathname);return;
+function unpackView(d){
+ if(!viewFields.every(k=>Number.isSafeInteger(d[k]))||!['sale','lease'].includes(d.mode)||typeof d.yard!=='boolean'||d.status<0||d.status>2||d.kind< -1||d.kind>3||d.z< minZoom||d.z>5||![400,800,1500].includes(d.radius)||![0,1,7,14,30].includes(d.days)||[d.beds,d.bath].some(n=>n<0||n>4)||[d.min,d.max].some(n=>n<0||n>3000000)||d.max&&d.min>d.max||!Array.isArray(d.layers)||!d.layers.every(t=>keys.includes(t))||!Array.isArray(d.picks)||d.picks.length>2||!d.picks.every(i=>Number.isSafeInteger(i)&&homes[i]))throw Error('Invalid filters');
+ const fresh={...start(),mode:d.mode,yard:d.yard,watch:s.watch,layers:[...new Set(d.layers)].filter(t=>t!=='park'),budgets:{}};
+ for(const k of viewFields)fresh[k]=d[k];
+ if(d.radii!==undefined){
+  if(!d.radii||typeof d.radii!=='object'||Array.isArray(d.radii)||Object.entries(d.radii).some(([id,value])=>!d.picks.some(i=>String(i)===id)||!validRadius(value)))throw Error('Invalid home radius');
+  fresh.radii=pickedRadii(d.radii,d.picks)
  }
- if(!location.hash.startsWith('#view=')&&location.hash!=='#family')return;
+ for(const m of ['sale','lease']){
+  const a=d.budgets?.[m];
+  if(Array.isArray(a)&&a.length===2&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=3000000)&&(!a[1]||a[1]>=a[0]))fresh.budgets[m]=a
+ }
+ const next=decodePrefs(d.prefs);
+ if(!d.prefs?.dests?.length)fresh.layers=fresh.layers.filter(t=>t!=='reach');
+ return {fresh,next,chosen:[...new Set(d.picks)],dates:validDates(d.dates)}
+}
+let openComparisonDemo=false;
+function readView(){
+ const demo=new URLSearchParams(location.search).get('demo');
+ if(['layers','transit','compare','overlap','family'].includes(demo)||location.hash==='#family'||location.hash.startsWith('#view=')){
+  resetNavigation();clearSelectionReview()
+ }
+ openComparisonDemo=demo==='compare';
+ if(demo==='layers'||demo==='transit'){
+  // Public Eglinton station area, no search terms or shared destinations.
+  // On phones, leave room to the right of the train for its name and map controls.
+  const small=main.clientWidth<600;
+  const view=demo==='transit'?{x:small?1100:989,y:small?72:195,z:small?3:4,layers:['rail','bus']}:{layerPanel:true};
+  prefs=newPrefs();s={...start(),watch:s.watch,...view};picks=[];sharedDates={};clearText();history.replaceState(null,'',location.pathname);return
+ }
+ const overlap=demo==='overlap';
+ if(openComparisonDemo||overlap||location.hash==='#family'||demo==='family'){
+  prefs=newPrefs();if(overlap)prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
+  s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:['reach','places','dev','flood']};
+  picks=[0,4];if(openComparisonDemo){s.layers=['places','school','dev'];prefs.limit=false}sharedDates={};clearText();history.replaceState(null,'',location.pathname);return;
+ }
+ if(!location.hash.startsWith('#view='))return;
  try{
-  if(location.hash.length>3000)throw Error();
+  if(location.hash.length>6400)throw Error();
   const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
-  const fields=['x','y','z','status','days','kind','min','max','beds','bath','radius'];
-  if(!fields.every(k=>Number.isSafeInteger(d[k]))||!['sale','lease'].includes(d.mode)||typeof d.yard!=='boolean'||d.status<0||d.status>2||d.kind< -1||d.kind>3||d.z< -1||d.z>5||![400,800,1500].includes(d.radius)||![0,1,7,14,30].includes(d.days)||[d.beds,d.bath].some(n=>n<0||n>4)||[d.min,d.max].some(n=>n<0||n>3000000)||!Array.isArray(d.layers)||!d.layers.every(t=>keys.includes(t))||!Array.isArray(d.picks)||d.picks.length>2||!d.picks.every(i=>Number.isSafeInteger(i)&&homes[i]))throw Error();
-  const p=d.prefs,dests=p.dests.map(([i,mode,minutes])=>({...presets[i],mode,minutes}));
-  const fresh={...start(),mode:d.mode,yard:d.yard,watch:s.watch,layers:[...new Set(d.layers)]};
-  for(const k of fields)fresh[k]=d[k];
-  prefs=newPrefs();restorePrefs({dests,limit:p.limit===true,arrival:p.arrival,categories:p.categories});
-  s=fresh;picks=[...new Set(d.picks)];clearText();
-  history.replaceState(null,'',location.pathname);
+  const {fresh,next,chosen,dates}=unpackView(d);
+  s=fresh;prefs=next;picks=chosen;sharedDates=dates;clearText();
+  toast(d.omitted?'Travel pins and centre were withheld.':next.engine==='live'?'Shared filters restored. Rerun live travel to apply it.':'Shared view restored. Data may change.')
  }catch{toast('This link could not be restored.')}
+ history.replaceState(null,'',location.pathname)
 }
 window.addEventListener('hashchange',()=>{
  if(!location.hash.startsWith('#view=')&&location.hash!=='#family')return;
  if(modal.open)modal.close();
- dismiss();endPicking();readView();initializeLayers();render(true)
+ dismiss();endPicking();clearSpots();baseline=false;env=enhanced;readView();startLayers();render(true)
 });

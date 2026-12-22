@@ -1,8 +1,8 @@
 'use strict';
-// Minimal vector tile reader for named points. Only a fixed six-tile
+// Minimal vector tile reader for named points. Only a fixed twelve-tile
 // neighbourhood excerpt is requested on explicit category selection.
-const retail={supermarket:'Groceries',pharmacy:'Pharmacies',cafe:'Cafés'};
-const shopBounds=p=>p.x>=-2048&&p.x<4096&&p.y>=-2048&&p.y<2048;
+const retail={supermarket:'Groceries',pharmacy:'Pharmacies',cafe:'Cafés',bakery:'Bakeries',dentist:'Dentists'};
+const shopBounds=p=>p.x>=-2048&&p.x<6144&&p.y>=-4096&&p.y<2048;
 const tileRoot='https://tiles.openfreemap.org/planet';
 function varint(reader){
  let value=0;
@@ -48,31 +48,39 @@ let shopData={status:'Off',items:[]},shopVersion=0;
 const wantsShops=()=>prefs.categories.some(c=>Object.hasOwn(retail,c));
 const wantsCity=()=>prefs.categories.some(c=>['library','family'].includes(c));
 async function getShops(){
+ if(document.documentElement?.dataset?.localDrive){
+  shopData={status:'Unavailable',items:[],detail:'No local shop excerpt'};
+  await Promise.resolve();syncResult('places');return
+ }
  if(shopData.status==='Checking')return;
  const ticket=++shopVersion;
- shopData={status:'Checking',items:[]};render();
+ shopData={status:'Checking',items:[]};syncResult('places');
  try{
   const meta=await fetchData(tileRoot);
   const template=meta.tiles?.find(s=>s.startsWith(tileRoot+'/')&&s.includes('{z}/{x}/{y}.pbf'));
   if(!template||meta.maxzoom<14)throw Error('Invalid tile source');
   const result=[];
-  for(const dy of [-1,0]){
-   const row=await Promise.all([-1,0,1].map(async dx=>{
+  for(const dy of [-2,-1,0]){
+   if(ticket!==shopVersion)return;
+   const row=await Promise.all([-1,0,1,2].map(async dx=>{
     const url=template.replace('{z}',14).replace('{x}',4578+dx).replace('{y}',5976+dy);
-    const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(10000)});
+    const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)});
     if(!response.ok)throw Error('Tile unavailable');
     return tilePlaces(new Uint8Array(await response.arrayBuffer()),dx,dy)
    }));
    result.push(...row.flat())
   }
-  if(!result.length)throw Error('No usable points');
+  const items=result.filter(inWindow);
+  if(!items.length)throw Error('No usable points');
   if(ticket!==shopVersion)return;
-  shopData={status:'Live',date:today(),items:result,source:template};
- }catch{if(ticket===shopVersion)shopData={status:'Unavailable',items:[]}}
- render()
+  // A newly downloaded static tile set is still a snapshot. Its capture
+  // date is known, but individual businesses have no reliable edit date.
+  shopData={status:'Snapshot',fetchedAt:new Date().toISOString(),date:today(),items,source:template,detail:'OpenFreeMap tiles · Business edit dates unknown'};
+ }catch{if(ticket===shopVersion)shopData={status:'Unavailable',failed:true,items:[],detail:'Map tiles unavailable'}}
+ if(ticket===shopVersion){monitor('shops',shopData.failed?'Unavailable':'Retrieved');syncResult('places')}
 }
 function shopSummary(){
- return 'OpenStreetMap · '+shopData.status+(shopData.date?' · Retrieved '+shopData.date:'')+' · Central Midtown only'
+ return 'OpenStreetMap · '+quality('places',shopData)+(shopData.fetchedAt?' · Captured '+checkedAt(shopData.fetchedAt)+' · Edit dates unknown':'')+' · Partial Midtown'+(shopData.items.length?' · '+shopData.items.filter(p=>prefs.categories.includes(p.category)).length+' selected points':'')
 }
 function saveShopData(){
  const data={...shopData,licence:'© OpenStreetMap contributors · ODbL 1.0 · OpenMapTiles · OpenFreeMap',items:shopData.items.map(p=>({name:p.name,category:p.category,coordinates:lonLat(p)}))};

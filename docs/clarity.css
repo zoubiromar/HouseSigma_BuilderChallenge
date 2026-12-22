@@ -1,0 +1,270 @@
+/* Partly visible markers are clipped at the geographic viewport. A
+   focus/scrollIntoView operation must never scroll the canvases inside it. */
+@supports (overflow:clip){
+ main,#map{overflow:clip}
+}
+/* Distinguish housing inventory from nearby facilities, at every scale. */
+main:not(.originalView) #pins .cluster,.listingLegend .groupExample{
+ display:inline-flex;gap:2px;background:#087c89;color:white;border:1px solid white;
+ align-items:center;justify-content:center;width:auto;min-width:38px;height:23px;
+ padding:1px 5px;border-radius:12px;font:bold 11px/1 Arial,sans-serif
+}
+.listingLegend .groupExample{min-width:31px;height:20px;margin-left:5px}
+main:not(.originalView) #pins .cluster svg{width:12px;flex:none}
+#left .listTab{gap:6px;color:#075f68;padding:8px 12px;border-radius:0 9px 9px 0}
+#left .listTab>span:not(.missTag){background:#e1f2f2;border-radius:5px;padding:3px 5px;font-weight:700}
+/* Only the inline text fragments should extend the sign's click target. */
+#map:not(.picking):not(.resizing) #pins .transitName>span{pointer-events:auto}
+#pins .transitName{pointer-events:none;font-size:11px;line-height:13px;padding:0;background:transparent;color:#17436c;
+ text-shadow:0 0 3px white,0 0 2px white;-webkit-text-stroke:2.8px #fff;paint-order:stroke fill}
+#pins .poi-rail .transitName{font-size:12px;line-height:14px}
+#pins .transitPin:is(:hover,:focus-visible) .transitName{background:none}
+#pins .poi.symbol.serviceIcon{--color:#08776c;background:var(--color)}
+#pins .serviceIcon.family{--color:#36712f}
+#pins .serviceIcon.cafe{--color:#875133}
+#pins .serviceIcon.bakery{--color:#924724}
+#pins .serviceIcon.pharmacy{--color:#41639c}
+#pins .serviceIcon.dentist{--color:#644990}
+#right .serviceTypes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#right .serviceTypes .typeChip{display:flex;justify-content:flex-start;gap:5px;white-space:normal;min-width:0;padding:6px 7px;text-align:left}
+#right .typeChip svg{flex:none}
+#right .typeChip svg+svg{margin-left:auto}
+#right .symbolStack+span{overflow-wrap:anywhere}
+
+/* A board lookup and an example overlay are always separate from the point source. */
+#schoolZone{position:absolute;inset:0;width:100%;height:100%;z-index:1;overflow:hidden;pointer-events:none}
+.zoneHelp,.zoneNote{border:1px dashed #c98296;background:#fff4f6;color:#78233e;border-radius:9px;padding:9px 11px;font-size:13px;line-height:1.45}
+.zoneNote{display:flex;justify-content:space-between;align-items:flex-start;padding:6px 8px;font-size:12px}
+.zoneNote span{display:block;overflow-wrap:anywhere}
+.zoneNote button{padding:4px}
+.zoneHelp a,.zoneNote a{text-decoration:underline;font-weight:600;color:#78233e}
+#modal.schoolPlace::backdrop{background:rgba(17,40,45,.15)}
+#modal .spotActions{display:flex;align-items:center;gap:12px;margin:0 0 12px}
+.spotActions .primary,.spotActions .outline{flex:none;min-height:36px}
+#modal .zoneHelp{margin:0 0 12px}
+@media(min-width:900px){#modal.schoolPlace[open]{margin:auto 18px auto auto;width:440px;max-height:calc(100dvh - 60px)}}
+@media(max-width:899px){#modal.schoolPlace[open]{margin:auto auto 0;max-height:69dvh;border-radius:15px 15px 0 0}}
+/* Locked markers and their solid, origin-coloured connectors. */
+#pins button.lockedPin{z-index:5;overflow:visible;box-shadow:0 0 0 2px #173c49,0 1px 6px #173c495c}
+#pins button.lockedPin:is(.poi-bus,.poi-rail){border:0;width:23px;height:23px}
+#pins button.lockedPin.poi-bus{border-radius:5px}
+.miniLock{display:grid;place-items:center;position:absolute;right:-9px;top:-10px;width:19px;height:19px;border-radius:50%;background:#173c49;border:1px solid white;color:white}
+#linksMap .lockedLine .distanceLine{stroke-width:3;stroke-dasharray:none}
+.lockLineLabel{pointer-events:all;cursor:pointer}
+.lockLineLabel rect{fill:var(--house);stroke:white;stroke-width:1.4}
+.lockLineLabel text{fill:white;font:600 11px Arial,sans-serif}
+.lockLineLabel path{stroke:white;stroke-width:2;fill:none}
+#right .lockDock{background:#eaf5f5;border-radius:6px;font-weight:650;color:#075d66;font-size:13px;gap:5px;min-height:32px;padding:5px 9px}
+#right .lockDock svg:last-child{margin-left:auto}
+.homeLocks{background:#f1f8f8;border-radius:8px;padding:8px 10px;margin:10px 0}
+.homeLocks strong{color:#12454b;font-size:14px}
+.homeLocks .between strong,.lockCompare h3{display:flex;align-items:center;gap:5px}
+.homeLocks .between button{min-height:25px}
+.homeLocks button.lockDistance{padding:8px 0;gap:7px;display:flex;width:100%;text-align:left;white-space:normal;line-height:1.35;border-top:1px solid #d5e4e5;margin-top:5px}
+.lockDistance strong,.lockDistance svg{flex:none}
+.lockDistance>span{flex:1;overflow-wrap:anywhere;font-weight:600}
+.lockDistance small,.savedSpot small,.lockCompare small{display:block;font-weight:400}
+#modal .savedSpot{border-top:1px solid #d4e3e4;margin-top:12px;padding-top:12px}
+.savedSpot .between{gap:8px}
+.savedSpot .between .link{text-align:left;white-space:normal;overflow-wrap:anywhere}
+.savedSpot .between .outline{flex:none}
+.lockCompare .duo>div{font-size:13px;line-height:1.5}
+.lockCompare h4{margin:10px 0 6px}
+.lockedValue{background:#f1f8fa;color:#14454d;padding:9px;font-size:13px;line-height:1.45;border-radius:6px}
+/* Keep the count, slots and actions visible with or without motion. */
+.slots{display:inline-flex;gap:4px;flex:none}
+.slots i{font:600 11px/1 Arial,sans-serif;display:grid;place-items:center;width:21px;height:21px;border:1px dashed #82999d;border-radius:50%;color:#53686e}
+.slots i:nth-child(2){border-radius:6px}
+.slots i.filled{background:var(--house);border:1px solid var(--house);color:white}
+#legend .compareDock{border:1px solid #b9d7d9;box-shadow:0 3px 14px #14353b2b}
+#legend .compareDock.comparebar{border-color:#67a8aa}
+#legend .chosenHome{font-weight:650;max-width:184px}
+#legend .compareDock .pickProgress,.pickProgress{white-space:nowrap}
+.addedActions{display:flex;flex-direction:column;align-items:flex-start;flex:1 1 0%;min-width:0;line-height:1.35}
+.addedState{font-weight:700;color:#09624e;font-size:13px;display:inline-flex;gap:4px}
+#left button.removePick{min-height:24px;padding:1px 0;font-size:12px;color:#6e3b2d;text-decoration:underline}
+#left .listCompare:has(.addedState){display:flex;align-items:flex-start;flex-direction:column;gap:0;padding:4px 0}
+#left .listCompareHead{flex-wrap:wrap;row-gap:4px}
+#left .compareBtns>button{white-space:normal;line-height:1.25;min-width:0;font-size:13px;padding:6px 5px}
+#left .compareBtns .addedActions+button{flex:1}
+#left .near>button[data-act^="result:"]{padding:10px 0;gap:9px}
+#left .near .nearPlace,#left .near .nearMeta{display:block;white-space:normal;line-height:1.38;overflow-wrap:anywhere}
+#left .near .nearPlace{color:#314750;font-size:13px;margin-top:4px}
+#left .near .nearMeta{color:#51676d;font-size:12px;margin-top:1px}
+#left .near .dist{font-size:13px}
+#left .near>button[data-act="facts"]{font-weight:600;white-space:normal}
+#left .pairKey{white-space:normal;line-height:1.25}
+#left .missTag.reason{white-space:normal;line-height:1.4}
+#modal .padded>p,#modal .journeyFrom{line-height:1.5}
+#modal .padded>small,#modal .journeyFrom small,#modal .routeRow small,#modal .pointStamp{font-size:13px;line-height:1.5;color:#415a62}
+#modal .facts{border:0;background:white;padding:0;line-height:1.55;overflow-wrap:anywhere;font-size:14px}
+#modal .facts .summaryHome{border-left:3px solid #07747c;padding-left:8px;font-size:16px}
+#modal .sourceDetails{padding:8px 12px;background:#f3f7f8;border-radius:8px;font-size:13px}
+#modal .sourceDetails summary{font-weight:700;letter-spacing:.04em}
+#modal .sourceDetails a{text-decoration:underline}
+@media(max-width:1130px){#legend .compareDock{gap:6px}#legend .compareTitle{gap:5px;font-size:12px}#legend .compareDock .chosenHome{max-width:122px}}
+@media(max-width:899px){
+ #left .listTab,#left .listTab:has(.missTag){display:grid;grid-template-columns:1fr auto;row-gap:3px;column-gap:4px;padding:6px;width:88px;font-size:12px}
+ #left .listTab svg{display:none}
+ #left .listTab span:not(.missTag){padding:2px 3px}
+ #legend .compareDock{max-width:100%;gap:4px 6px}
+ #legend .compareDock .compareTitle{gap:5px}
+ #legend .compareDock .pickProgress{padding:4px 5px}
+ #legend .compareDock .slots i,.cardCompareProgress .slots i{width:17px;height:17px}
+ #legend .compareDock .chosenHome{max-width:138px}
+ #legend .compareDock .fitHomes svg{display:none}
+ main .overview.inspecting .zoneNote,main .overview.inspecting .lockDock{grid-column:1/-1}
+ main .overview.inspecting .zoneNote span{display:none}
+ main .overview.inspecting .zoneNote a{margin-left:5px}
+ main .overview.inspecting .zoneNote{padding-block:2px;font-size:11px;align-items:center}
+ main .overview.inspecting .lockDock{min-height:26px;padding-block:2px}
+ #left .quick .addedState,#left .compareBtns>button{font-size:12px}
+ #left .cardCompareProgress{gap:5px}
+}
+@media(max-width:385px){#right .serviceTypes .typeChip{padding:6px 4px;font-size:12px;gap:3px}}
+
+@media(min-width:900px){
+ #modal.schoolPlace.dockLeft[open]{margin:auto auto auto 18px}
+ main.compactTools:not(.layersOpen) #right .overview:not(.inspecting):has(.zoneNote,.lockDock){max-height:calc(100% - 180px);overflow:auto}
+ .overview:has(.zoneNote,.lockDock) .activeKeys{flex-shrink:0;max-height:120px}
+}
+
+#right .lockDock span{font-size:11.5px;font-weight:500;margin-left:auto}
+#right .lockDock span+svg{margin-left:0}
+#left .lockDistance .lockPair{flex:0 0 auto;display:grid;gap:4px}
+#left .lockPair strong{font-size:12.5px;white-space:nowrap;color:var(--house);display:flex;gap:5px;align-items:center;font-weight:500}
+#left .lockPair strong.here{font-weight:750}
+#left .lockPair .homeNumber{height:17px;width:17px;font-size:11px}
+#left .pairKey:has(em){gap:3px;white-space:nowrap}
+#left .pairKey>span{width:13px}
+#left .pairKey em{font-size:10.5px}
+@media(min-width:900px){
+ .overview.inspecting:has(.zoneNote,.lockDock){gap:6px;padding:9px 12px}
+ .overview.inspecting:has(.zoneNote,.lockDock) .legendMessage{padding-top:4px}
+ .overview.inspecting:has(.zoneNote,.lockDock) .closestList{min-height:55px}
+}
+@media(max-width:899px){
+ main .overview .lockDock{grid-column:1/-1;width:100%}
+ main .overview .zoneNote{grid-column:1/-1}
+}
+
+#pins .offsetLock.school:after{display:none}
+#pins .lockLeader{position:absolute;left:50%;top:50%;height:2px;background:#173c49;outline:1px solid white;transform-origin:left;pointer-events:none;z-index:-1}
+#pins .offsetLock:before{content:'';position:absolute;inset:0;z-index:-1;background:inherit;border-radius:inherit}
+#pins .offsetLock .lockLeader{z-index:-2}
+
+.spotStrip{display:contents}
+.closestList>small{white-space:nowrap;flex-shrink:0}
+@media(max-width:899px){
+ main .overview.inspecting .spotStrip{display:flex;align-items:center;gap:4px;grid-column:1/-1;min-width:0}
+ main .overview.inspecting .spotStrip .zoneNote{flex:1;min-width:0;padding:1px 5px;line-height:1.2}
+ main .overview.inspecting .spotStrip .zoneNote>div{display:flex;align-items:center}
+ main #right .overview.inspecting .spotStrip .lockDock{min-height:28px;padding:3px 6px;font-size:12px;flex:1}
+ main #right .overview.inspecting .zoneNote+.lockDock{flex:0 0 auto;width:auto;white-space:nowrap}
+ main #right .overview.inspecting .zoneNote+.lockDock :is(span,svg:last-child){display:none}
+ main .overview.inspecting .spotStrip .zoneNote button{min-height:24px}
+ main.reading:has(.spotStrip):not(.wideRadius){--sheet:38%}
+}
+@media(max-width:899px) and (max-height:700px){
+ main.reading:has(.spotStrip):not(.layersOpen) #tools:has(.careTool){grid-template-rows:repeat(2,auto);gap:4px}
+ main.reading:has(.spotStrip):not(.layersOpen) #tools:has(.careTool) [data-act="layers"]{display:none}
+ main.reading:has(.spotStrip):not(.layersOpen) #tools:has(.careTool) [data-act="zoom:1"]{grid-area:1 / 2}
+ main.reading:has(.spotStrip):not(.layersOpen) #tools:has(.careTool) [data-act="zoom:-1"]{grid-area:2 / 2}
+}
+
+/* Keep the full text inspectable and put the comparable facts first. */
+#modal .recapGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px;margin:14px 0}
+#modal .recapHome{min-width:0;overflow-wrap:anywhere;border:1px solid #dae6e8;border-top:3px solid #006b70;border-radius:8px;padding:12px;background:white}
+#modal .recapHome+.recapHome{border-top-color:#a03d12}
+#modal .recapHome h3{margin:0 0 4px;font-size:16px}
+#modal .recapHome small{font-size:12px;line-height:1.4;color:#48616a}
+#modal .recapHome .recapException{display:block;font-weight:650;color:#883e11}
+#modal .recapItem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding-top:9px;margin-top:9px;border-top:1px solid #dee9eb;font-size:13px;line-height:1.4}
+#modal .recapItem small{display:block}
+#modal .recapItem strong{color:#075961;font-size:14px;align-self:center}
+#modal .recapItem span{grid-column:1/-1;color:#324f57}
+#modal .recapCautions{font-size:13px;line-height:1.45;color:#723c0b}
+#modal .copyHint{display:block;margin-top:9px}
+#modal .sourceDetails summary{min-height:27px;line-height:1.8;letter-spacing:0;font-size:14px;color:#075961}
+#modal .sourceDetails[open] .facts{padding:12px}
+
+/* Keep the school disclosure above crossed lines while the polygon stays below. */
+#pins .mockStamp{position:absolute;transform:translate(-50%,-50%);width:84px;line-height:20px;text-align:center;color:white;font-size:12px;font-weight:700;background:#8d2243;border-radius:5px;pointer-events:none;z-index:3}
+@media(min-width:900px) and (max-height:785px){
+ #right .overview.inspecting:has(.spotStrip,.closestList){gap:5px}
+ #right .overview.inspecting:has(.spotStrip) .activeKeys{max-height:102px;gap:1px}
+ #right .overview.inspecting:has(.spotStrip) .activeLayer{padding:1px 0;min-height:26px}
+ #right .overview.inspecting:has(.spotStrip) .legendName small{display:none}
+ #right .overview.inspecting:has(.spotStrip) .layerRollup{padding:2px 0}
+ #right .overview.inspecting:has(.spotStrip) .zoneNote{padding:4px 7px;line-height:1.3}
+}
+
+/* Listing facts share the same order on the card, in Results and in Compare. */
+.specs{color:#24383d;line-height:1.25;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+.specs>span{display:inline-flex;align-items:center;gap:5px}
+.specs svg{flex:none;color:#324a50;stroke-width:1.8}
+#left .detail .specs{margin:9px 0;column-gap:12px}
+#left .detail .specs>span+span{padding-left:12px}
+.home .entry .fill,.compareHead>div,.recapHome{container-type:inline-size}
+.home .entry .specs,.compareHead .specs,.recapHome .specs{gap:5px 10px;margin:6px 0;font-size:13px}
+.home .entry .specs>span,.compareHead .specs>span,.recapHome .specs>span{padding:0;border:0;gap:4px}
+.home .entry .specs svg,.compareHead .specs svg,.recapHome .specs svg{width:17px;height:17px}
+@container (max-width:215px){
+ .home .entry .specs,.compareHead .specs,.recapHome .specs{font-size:12px;column-gap:7px}
+ .home .entry .specs>span,.compareHead .specs>span,.recapHome .specs>span{gap:3px}
+}
+@container (max-width:176px){
+ .specs>span:last-child{flex-basis:100%}
+}
+@media(max-width:360px){
+ #left .detail .specs{column-gap:7px}
+ #left .detail .specs>span+span{padding-left:7px}
+}
+
+/* Reversible search and map navigation */
+#refinements:not([hidden]){flex:none;display:flex;gap:6px;align-items:center;background:#f8fbfb;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:thin;padding:5px 12px;box-shadow:inset 0 -1px #d9e4e5;z-index:4}
+#refinements .filterChip{flex:none;display:inline-flex;gap:7px;align-items:center;border-radius:15px;color:#125e63;border:1px solid #b9d8d8;background:#e6f5f4;padding:4px 9px;font-size:12px;min-height:27px;font-weight:600}
+#refinements .filterChip:hover,.backView:hover{background:#d9eeee}
+#refinements .filterChip:focus-visible{outline-offset:0}
+.emptyMatches,.backView,.pickerToolbar,.stopOption,.restoreNote{display:flex;align-items:center}
+.emptyMatches{flex-wrap:wrap;justify-content:center;gap:3px 8px;font-size:13px}
+#left .emptyMatches{padding:20px 12px;flex-direction:column}
+.emptyMatches button{white-space:normal}
+#status .notice{width:max-content;max-width:min(420px,85vw)}
+.backView{flex:none;gap:6px;justify-content:flex-start;padding:6px 13px;color:#075e66;background:#f1f8f8;border-radius:0;font-size:13px;line-height:1.25;font-weight:650;min-height:34px}
+.backView>span{font-size:21px;line-height:14px}
+#left>.backView{border-radius:0 9px 9px 0;background:white;box-shadow:var(--shadow);margin:6px 0 0;max-width:calc(100vw - 12px)}
+.pairTools:has(.backView){flex-wrap:wrap}
+.pairTools .backView{border-radius:6px}
+#transitAssumption,.restoreNote{font-size:12px;line-height:1.45;color:#784508;background:#fff5df;border-radius:7px;padding:8px 10px;white-space:normal}
+#transitAssumption{display:block;margin:4px 0 8px}
+.restoreNote{gap:4px;justify-content:space-between;margin:6px 0;overflow-wrap:anywhere;max-height:100px;overflow:auto}
+.drawer .restoreNote{margin:6px 12px}
+.restoreNote button{flex:none;min-width:26px;min-height:26px;padding:3px;color:inherit}
+.pickerToolbar{justify-content:space-between;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.pickerToolbar .link{padding:4px 0}
+.stopOption{border-bottom:1px solid #dce5e7;gap:10px;justify-content:space-between}
+.stopOption .otherPoint{border:0;flex:1;min-width:0;padding:12px 0}
+.otherPoint:has(.stopDistance) .fill{min-width:0;overflow-wrap:anywhere}
+.otherPoint .stopDistance{color:#234047;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:13px;font-weight:600}
+.otherPoint:has(.stopDistance) svg{flex:none}
+.stopOption .outline,.chosenStop{font-size:12px;padding:6px 9px;min-height:34px}
+.chosenStop{color:#00686a}
+#modal .stopButton{margin-top:7px;padding:6px 8px;font-size:12.5px;min-height:34px;white-space:normal;line-height:1.3}
+@media(max-width:600px){
+ #left>.backView{width:89px;white-space:normal;text-align:left;line-height:1.2;gap:3px;font-size:12px;padding:7px}
+ #status .notice{max-width:62vw;padding:6px}
+ #refinements:not([hidden]){padding:4px 8px}
+ .stopOption{gap:5px}
+ .stopOption .otherPoint{display:grid;grid-template-columns:1fr auto;gap:4px}
+ .stopOption .otherPoint .stopDistance{grid-row:2}
+ .stopOption .otherPoint svg{grid-column:2;grid-row:1 / span 2}
+ #modal .stopButton{width:100%;padding:6px 4px}
+}
+
+.overview .emptyMatches{justify-content:flex-start;border-block:1px solid var(--line);padding:5px 0;gap:2px 6px}
+.overview .emptyMatches button{font-size:12px;padding:4px;min-height:30px}
+@media(max-width:600px){
+ #refinements .filterChip{min-height:31px}
+ .overview .emptyMatches b{width:100%}
+}

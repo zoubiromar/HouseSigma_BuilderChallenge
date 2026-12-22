@@ -1,0 +1,179 @@
+/* Nearby controls. The left targets disclose details, the right boxes select. */
+#right .drawer{width:min(366px,calc(100vw - 24px));max-height:100%;overflow:hidden;border-radius:15px;background:white;box-shadow:0 4px 24px #14394022,0 1px 4px #1d39401f;color:#19383e;--gap:14px;--item:52px;--accent:#076972}
+.drawer .scroll{scrollbar-width:thin;scrollbar-color:#b5cace transparent}
+.drawerTop,.drawerBottom,.radiusHead,.drawerHeading,.drawerExpand,.drawerIcon,.drawerCheck,.boxCheck,.subToggle,.locationTools,.stopRow,.stopActions,.engineRow,.nearestToggle,.filterLine{display:flex;align-items:center}
+.drawerTop{min-height:51px;padding:5px 9px 4px 17px;gap:8px}
+.drawer .drawerTop h2{margin:0 auto 0 0;font-size:18px;font-weight:680;letter-spacing:-.45px}
+.drawer button{border-radius:7px;line-height:1.25}
+.drawer .link{font-size:12px;color:var(--accent);padding:5px;min-height:30px;font-weight:600}
+.drawer .drawerTop button:last-child{height:32px;width:32px;color:#455f67;border:0;background:#f2f6f6}
+.radiusBox{margin:0 12px 6px;padding:9px 11px 3px 13px;background:#edf7f7;border-radius:11px}
+.radiusHead,.nearestToggle,.locationTools,.stopActions,.drawerBottom{justify-content:space-between}
+.radiusHead b,.nearestToggle{font-size:13px;font-weight:600}
+.radiusBox .range{margin:0;background:#dcebec;gap:1px;padding:3px;border-radius:8px}
+.radiusBox .range button{font-size:12px;padding:6px 9px;color:#375960;white-space:nowrap;border-radius:6px}
+.radiusBox .range button.chosen{color:#075b62;box-shadow:0 1px 4px #1d43432b}
+.nearestToggle{width:100%;padding:0;min-height:38px;gap:7px}
+.nearestToggle .switch,.drawer .switch{background:#788d93}
+[aria-checked=true].nearestToggle .switch,.drawer [aria-checked=true] .switch{background:#08757c}
+.layerList{margin:0 9px 6px}
+.drawerRow{position:relative;border-radius:10px;--tone:#10685f;--wash:#e2f5f0}
+.drawerRow[data-layer=school]{--tone:#ac3347;--wash:#fcecef}
+.drawerRow[data-layer=care]{--tone:#ad4c08;--wash:#fff0da}
+.drawerRow[data-layer=transit]{--tone:#315ca4;--wash:#e7f0ff}
+.drawerRow[data-layer=park]{--tone:#187052;--wash:#e6f6e8}
+.drawerRow[data-layer=dev]{--tone:#8f511f;--wash:#f8eddf}
+.drawerRow[data-layer=flood]{--tone:#136fa1;--wash:#e5f4ff}
+.drawerRow[data-layer=reach]{--tone:#6141a0;--wash:#f1edff}
+.drawerRow+.drawerRow:not(.expanded):before{position:absolute;content:"";top:0;left:52px;right:9px;height:1px;background:#edf1f2}
+.drawerRow.expanded{background:#f6f9fa;box-shadow:inset 0 0 0 1px #dce8ea}
+.drawerHeading{min-height:var(--item)}
+.drawerExpand{gap:8px;min-width:0;flex:1;min-height:var(--item);padding:5px 2px 5px 9px;text-align:left;justify-content:flex-start}
+.drawerIcon,.boxCheck{justify-content:center;flex:none}
+.drawerIcon{width:33px;height:33px;background:var(--wash);color:var(--tone);border-radius:10px;margin-right:2px}
+.drawerText{flex:1;min-width:0}
+.drawerText strong{font-weight:590;font-size:14px;letter-spacing:-.2px;display:block}
+.drawerNote{display:block;font-size:11.5px;color:#526970;margin-top:2px}
+.drawer .state{font-size:10.5px;max-width:82px;text-align:center;line-height:1.2}
+.drawer .chev{display:flex;transform:rotate(90deg);color:#57727b;transition:transform .15s}
+.expanded .chev{transform:rotate(-90deg)}
+.drawerCheck{justify-content:center;width:40px;align-self:stretch;flex:none;padding:0}
+.boxCheck{width:19px;height:19px;border-radius:6px;border:1.5px solid #7f959b;background:#fff;transition:background .12s}
+.enabled .boxCheck{border-color:var(--accent);background:var(--accent);color:white}
+.boxCheck svg{stroke-width:2.8}
+.drawerBody{padding:0 var(--gap) 10px;color:#364f59;font-size:13px}
+.drawerBody:not([hidden]){animation:disclose .14s ease-out}
+@keyframes disclose{from{opacity:.28;transform:translateY(-3px)}}
+.drawerBody small{display:block;font-size:12px;line-height:1.45;color:#4b626c;margin:3px 0 1px}
+.locationTools{margin-top:5px;gap:2px;flex-wrap:wrap}
+.locationTools button:first-child{padding-left:0}
+.locationTools button:last-child{padding-right:0}
+.drawer #schoolOptions{margin:0;padding:4px 0 0;border:0}
+.drawer #schoolOptions .between{font-size:12px;color:#50666f}
+.subType{border-top:1px solid #e2ebed;padding:4px 0}
+.subToggle{width:100%;justify-content:flex-start;gap:8px;min-height:36px;font-weight:600;font-size:13px}
+.subToggle .switch{margin-left:auto}
+.subType .locationTools{margin:0}
+.serviceTypes{display:flex;flex-wrap:wrap;gap:6px;padding:3px 0}
+.typeChip{border:1px solid #bacbce;padding:7px 10px;background:white;font-size:13px}
+.typeChip[aria-pressed=true]{background:#e0f3ef;color:#065b55;border-color:#29837c}
+.drawerBottom{padding:9px 15px 10px 12px;border-top:1px solid #e1e9eb}
+.drawerBottom .primary{font-size:13px;min-width:105px;padding:10px 15px;background:var(--accent)}
+.travelStop{display:grid;gap:6px;padding:3px 0 6px}
+.travelStop+.travelStop{border-top:1px solid #d7e3e6;padding-top:9px;margin-top:3px}
+.stopRow,.stopActions,.engineRow{gap:6px}
+.drawer .stopRow select{flex:1;min-width:0;height:34px;padding:0 6px;background:white;border:1px solid #bccdd1;border-radius:7px;color:#203e46;font:inherit}
+.stopRow button{width:33px;height:34px;flex:none;border:1px solid #ccdbdd;color:var(--accent);background:white}
+.stopRow .removeStop{color:#425b65}
+.drawer .stopActions button{font-size:13px;min-height:32px;padding:3px 0}
+.filterLine{gap:7px;padding:7px 0 10px;font-weight:540;cursor:pointer}
+.filterLine input{margin:0;width:16px;height:16px;accent-color:var(--accent)}
+.engineRow{border-top:1px solid #dce7eb;padding-top:9px}
+.drawer .engineRow button{color:#3d525a;background:white;flex:1;font-size:12px;padding:6px;border:1px solid #cddbdd;min-height:31px}
+.drawer .engineRow button:last-child{flex:none;color:#345e65;border:0;background:transparent}
+.drawer .engineRow .selectedEngine{color:#065b55;background:#e0f3ef;border-color:#29837c;font-weight:600}
+.c2{--color:#087568}.c3{--color:#ac4d16}
+#right .zonesKey i.c2,#right .zonesKey i.c3{background:var(--color)}
+@media(hover:hover){
+ .drawerRow:not(.expanded):hover,.drawer button.link:hover,.drawer .subToggle:hover{background:#f5f9fa}
+ .drawerCheck:hover .boxCheck{box-shadow:0 0 0 4px #10757c18;border-color:var(--accent)}
+ .drawerExpand:hover strong,.nearestToggle:hover{color:var(--control)}
+ .drawerBottom .primary:hover{background:#04545c}
+}
+@media(max-height:790px){#right .drawer{--item:46px}.drawerTop{min-height:46px}.drawerBottom{padding-block:7px}.drawerIcon{width:30px;height:30px}.radiusBox{padding-block:6px 1px;margin-bottom:4px}}
+@media(max-width:600px){
+ #right:has(.drawer){inset:7px 7px 23px auto;max-width:calc(100% - 14px)}
+ #right .drawer{width:min(365px,calc(100vw - 14px));--gap:11px;--item:46px}
+ .drawerExpand{gap:6px}.drawerIcon{margin-right:0}.drawerBody .link{min-height:36px}
+ .drawer .drawerTop h2{font-size:16px}.drawer .scroll{scroll-padding:4px}
+ .radiusBox .range button{padding:7px 6px}
+}
+@media(max-width:350px){.radiusHead{flex-wrap:wrap;gap:5px}.drawerExpand .state{max-width:68px}.drawerText strong{font-size:13px}}
+@media(prefers-reduced-motion:reduce){.drawer *,.nearestToggle *{transition:none!important;animation:none!important}}
+
+#pins .school,#pins .poi:not(.toPin){z-index:4}
+#linksMap .lineTouch{cursor:pointer;stroke-width:16}
+#linksMap .distanceLine{pointer-events:stroke;cursor:pointer}
+.nearestToggle.miniToggle{width:auto;min-height:30px;color:var(--control);font-size:12px;margin-left:auto}
+.miniToggle .switch{width:29px;height:18px}
+.miniToggle .switch:after{width:12px;height:12px}
+.miniToggle[aria-checked=true] .switch:after{transform:translateX(11px)}
+.closestList{display:flex;flex-direction:column;gap:3px;max-height:132px;overflow:auto;scrollbar-width:thin;border-top:1px solid var(--line);padding-top:5px}
+.closestList small{font-weight:600;font-size:11.5px;color:#4e6671}
+.closestRow{display:flex;align-items:center;font-size:12px;gap:5px}
+.closestRow>span{margin-right:auto}
+.tripLink{display:flex;align-items:center;justify-content:flex-start;gap:4px;white-space:nowrap;background:var(--tint);font-weight:650;font-size:12px;padding:4px 6px;color:var(--house);border-radius:6px;min-height:28px;min-width:70px}
+.tripLink .homeNumber{width:17px;height:17px;font-size:11px}
+.tripLink:hover{box-shadow:inset 0 0 0 1px var(--house)}
+.walkPreview{margin:10px 0}
+.walkPreview summary{cursor:pointer;font-size:14px;font-weight:650;color:#08636d;padding:5px 0}
+.walkPreview canvas{display:block;position:static;width:100%;height:auto;border-radius:8px;margin:5px 0}
+@media(max-width:899px){
+ .closestList{grid-column:1/-1;grid-row:3;flex-direction:row;align-items:center;gap:8px;white-space:nowrap;max-width:100%;padding-top:3px;scrollbar-width:thin}
+ .closestList small{white-space:normal;line-height:1.1;font-size:10px}
+ .closestRow+.closestRow{border-left:1px solid #dce8ea;padding-left:7px}
+ .nearestToggle.miniToggle{min-height:26px;gap:4px;font-size:11.5px}
+ .inspecting .legendMessage .circleSample{display:none}
+ .inspecting .legendMessage:has(.nearestToggle){flex-wrap:wrap}
+}
+@media(max-width:620px){.pairOn .inspecting .legendMessage:has(.nearestToggle){grid-column:1/-1}.pairOn .inspecting .sourceKey{grid-row:4;grid-column:1/-1;justify-content:flex-start}.pairOn .inspecting .legendMessage:has(.nearestToggle) .nearestToggle{margin-left:6px}}
+
+
+#pins .destinationIcon{box-shadow:0 0 0 2px white,0 2px 5px #18394240}
+.pointSource{margin-bottom:12px}
+.pointSource summary{display:flex;align-items:center;gap:7px;font-size:13px;cursor:pointer;background:#f4f8f9;padding:9px 10px;border-radius:8px;flex-wrap:wrap}
+.pointSource summary>span:last-child{color:#08636d;font-size:12px;font-weight:600;margin-left:auto;text-decoration:underline;text-underline-offset:2px}
+.pointSource .qualityCard .row{display:none}
+#modal .pointSource+.journeyFrom{margin-top:0;padding-top:0;border:0}
+@media(min-width:900px){.closestList{max-height:157px}.overview.inspecting{max-height:100%;overflow:auto;scrollbar-width:thin}.overview.inspecting>*{flex-shrink:0}.overview.inspecting .closestList{flex-shrink:1;min-height:62px}}
+@media(max-width:899px){
+ .overview.inspecting:has(.closestList) .closestList{height:34px;max-height:34px;scrollbar-width:none;padding-top:2px}
+ main.reading .overview.inspecting:has(.nearestToggle) .sourceKey{grid-column:2;grid-row:2;justify-content:flex-end;min-height:25px}
+ main.reading .overview.inspecting:has(.nearestToggle) .legendMessage{grid-column:1;grid-row:2;white-space:nowrap;flex-wrap:nowrap;gap:3px}
+ main.reading .overview.inspecting .nearestToggle{margin-left:auto;white-space:nowrap}
+ main.pairOn:not(.reading) .overview.inspecting .closestList{grid-row:4}
+ main.reading .inspecting:has(.nearestToggle) .sourceKey svg{display:none}
+}
+@media(max-width:380px){
+ main.reading .overview.inspecting:has(.nearestToggle) .sourceKey{font-size:10.5px}
+ main.reading .overview.inspecting .nearestToggle{font-size:11px;gap:3px}
+}
+@media(max-width:350px){main.reading .overview.inspecting:has(.nearestToggle) .sourceKey{white-space:normal;width:57px;text-align:center}}
+
+
+@media(max-width:899px) and (max-height:730px){
+ main.reading.wideRadius:has(.closestList){--sheet:31%}
+ main.reading.wideRadius .overview.inspecting:has(.closestList){padding-block:3px;row-gap:0}
+ main.reading.wideRadius:has(.closestList) .detail .hero{display:none}
+ main.reading.wideRadius:has(.closestList) .detail .cardCompareProgress{display:none}
+}
+
+
+.drawer .drawerText,.drawer .drawerExpand,.drawer .state{white-space:normal;overflow-wrap:anywhere}
+.drawer .drawerText strong{overflow-wrap:normal}
+.drawerRow[data-layer=dev] .state{max-width:73px}
+.drawer .drawerBody .locationTools .link:disabled{opacity:.75}
+.drawerBody .locationTools button{white-space:normal}
+.drawer .drawerCheck:focus-visible,.drawer .drawerExpand:focus-visible{outline-offset:-3px}
+@media(max-width:360px){
+ .drawer .drawerExpand{padding-left:5px;gap:5px}
+ .drawer .drawerRow .state{max-width:66px}
+ .drawer .drawerCheck{width:35px}
+ .drawer .drawerText strong{font-size:13px;overflow-wrap:anywhere}
+ .drawer .subToggle{white-space:normal}
+}
+
+
+/* A tall key should never obscure a map control. Keep the zoom pair together. */
+@media(min-width:900px){
+ main.layersOpen #tools{right:var(--drawer-inset,13px)}
+ main.compactTools #tools{
+  grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:6px;
+ }
+ main.compactTools #tools [data-act="zoom:1"]{grid-area:2 / 2}
+ main.compactTools #tools [data-act="zoom:-1"]{grid-area:3 / 2}
+ #right .overview{max-height:calc(100% - 140px);overflow:auto;scrollbar-width:thin}
+ #right .overview:not(.inspecting):has(.activeKeys:is([data-n="1"],[data-n="2"],[data-n="3"])){max-height:calc(100% - 241px)}
+}
+@media(min-width:900px) and (max-height:680px){#right .overview{max-height:calc(100% - 120px)}#right .overview:not(.inspecting):has(.activeKeys:is([data-n="1"],[data-n="2"],[data-n="3"])){max-height:calc(100% - 191px)}}
+

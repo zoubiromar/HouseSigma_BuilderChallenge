@@ -1,7 +1,10 @@
 const cityRoot='https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/';
 async function fetchData(url){
+ // The two local drive previews use only bundled files for all map layers.
+ // The showcase and Pages allow bounded public reads alongside mock trips.
+ if(typeof document!=='undefined'&&document.documentElement?.dataset?.localDrive&&!url.startsWith('./'))throw Error('Local snapshots only');
  const ctrl=new AbortController(),t=setTimeout(()=>ctrl.abort(),12000);
- try{const r=await fetch(url,{credentials:'omit',signal:ctrl.signal,referrerPolicy:'no-referrer'});if(!r.ok)throw Error('Source unavailable');return await r.json()}finally{clearTimeout(t)}
+ try{const r=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:ctrl.signal,referrerPolicy:'no-referrer'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}
 }
 async function readCare(){
  const {result:meta}=await fetchData(cityRoot+'package_show?id=licensed-child-care-centres');

@@ -1,0 +1,128 @@
+/* The ring is hollow to pointer events. Its centre remains pannable. */
+#linksMap .radiusHit{pointer-events:stroke;stroke:transparent;stroke-width:16;fill:none;cursor:ew-resize}
+#linksMap .radiusTag[data-edge]{pointer-events:all;cursor:ns-resize}
+#linksMap .radiusGrip{pointer-events:all;cursor:ew-resize;outline:none}
+#linksMap .radiusGrip *{pointer-events:inherit;cursor:inherit}
+#linksMap .radiusGrip .knob{fill:var(--house);stroke:white;stroke-width:2}
+#linksMap .radiusGrip path{fill:none;stroke:white;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#linksMap .radiusGrip:is(:hover,:focus-visible) .knob{r:12}
+#linksMap .radiusGrip:focus-visible .knob{stroke:#ffcd49;stroke-width:3}
+#linksMap .radiusGroup.hot .radiusFill{stroke-width:3.6;fill-opacity:.10}
+#linksMap .sizing{visibility:hidden}
+#map.resizing,#map.resizing *{cursor:var(--resize)!important;user-select:none}
+#map.resizing #pins{pointer-events:none}
+#radiusReadout{position:absolute;z-index:9;pointer-events:none;transform:translate(-50%,-50%);border:2px solid white;box-shadow:var(--shadow);color:white;background:var(--house);border-radius:16px;padding:5px 10px;font-weight:650;font-size:13px;white-space:nowrap}
+.individualRadii{display:flex;gap:9px;margin:9px 0 3px}
+.individualRadii label{flex:1;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--house);min-width:0}
+.individualRadii input{min-width:0;width:72px;flex:1;border:1px solid #a7bfc3;background:white;border-radius:6px;padding:6px;font-size:14px;color:#173742}
+.pairKey em{font-style:normal}
+#linksMap .connection[aria-expanded=true] .distanceLine{stroke-width:4.5}
+#linksMap .connection[aria-expanded=true] .lineRim{stroke-width:8}
+#lineTip{position:absolute;z-index:10;background:white;color:#16323b;box-shadow:0 4px 24px #203b4740,0 1px 5px #14282d28;max-height:calc(100% - 16px);overflow:auto;width:min(330px,100% - 16px);padding:12px 13px 7px;border-radius:12px;border-top:3px solid var(--house);text-align:left;overflow-wrap:anywhere}
+#lineTip[hidden],#radiusReadout[hidden]{display:none}
+#tipFrom{display:flex;align-items:center;gap:6px;color:var(--house);font-size:12px;font-weight:620;padding-right:26px}
+#tipFrom .homeNumber{font-size:12px;width:19px;height:19px}
+#lineTitle{font-size:15px;line-height:1.25;display:block;margin:5px 20px 0 0}
+#lineTip .tipClose{position:absolute;right:6px;top:5px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;color:#25404b}
+#lineTip .tipPlace{display:flex;gap:4px;align-items:center;font-weight:640;font-size:13px;color:var(--house);padding:8px 4px;border-radius:5px;margin:3px 0 0 -4px}
+#lineTip button:hover{background:var(--tint)}
+#lineTip small{display:block;font-size:11.5px;line-height:1.35;color:#405661;margin-top:4px}
+#lineTip .routeValues{background:var(--tint);margin-bottom:6px}
+@media(pointer:coarse){#linksMap .radiusHit{stroke-width:22}.individualRadii input{font-size:16px}}
+@media(max-width:540px){.pairKey em{display:none}#lineTip{padding:10px 11px 5px}#lineTip .tipPlace{min-height:38px}#lineTip .routeValues div{padding:0 4px}}
+
+/* The two family shortcuts share a vertical track beside the zoom controls. */
+#tools .careTool.checked,#tools .careTool.checked:hover{background:#a64d09;color:white}
+#tools .careTool:not(.checked){color:#954308}
+#tools .careTool svg{stroke-width:2}
+@media(min-width:900px){
+ main:not(.compactTools):not(.noLayers) #tools:has(.careTool){gap:6px}
+ /* Keep both transit keys in view when the shortcuts occupy two columns. */
+ main.compactTools:not(.layersOpen) #right .overview:not(.inspecting):has(.activeKeys:is([data-n="2"],[data-n="3"])){max-height:calc(100% - 185px)}
+ main:not(.layersOpen) #right .overview:not(.inspecting):has(.activeKeys:is([data-n="1"],[data-n="2"],[data-n="3"])){max-height:calc(100% - 316px)}
+}
+@media(max-height:680px) and (min-width:900px){
+ main:not(.layersOpen) #right .overview:not(.inspecting):has(.activeKeys:is([data-n="1"],[data-n="2"],[data-n="3"])){max-height:calc(100% - 270px)}
+}
+@media(max-width:899px){
+ main:not(.layersOpen) #tools:has(.careTool) .careTool{grid-area:1 / 1}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="toggle:school"]{grid-area:2 / 1}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="layers"]{grid-area:3 / 1}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="centre"]{grid-area:1 / 2}
+ main:not(.layersOpen) #tools:has(.careTool){grid-auto-flow:column;grid-template-rows:repeat(3,auto);gap:5px}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="toggle:school"]{display:inline-flex;align-items:center;justify-content:center}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="zoom:1"]{grid-area:2 / 2}
+ main:not(.layersOpen) #tools:has(.careTool) [data-act="zoom:-1"]{grid-area:3 / 2}
+}
+@media(max-width:390px){
+ main.reading .overview.inspecting:has(.nearestToggle) .dragHint{display:none}
+ main.reading .overview.inspecting:has(.nearestToggle) .nearestToggle{margin-left:0}
+}
+.driveForm{margin:0;min-width:0}
+.routeValues .driveAction{padding:3px 0;min-height:24px;font-size:12px;color:#005c64;text-decoration:underline;text-underline-offset:3px;font-weight:670;text-align:left}
+.routeValues .driveAction:focus-visible{outline:2px solid #07565d;outline-offset:2px}
+.routeValues div:has(.driveForm){gap:0}
+.routeValues :is(.mockWalk,.mockDrive){display:inline-block;padding:1px 4px;border-radius:4px;background:#fce8c3;color:#71410b;font-size:10px;font-weight:700;line-height:1.2}
+.drawer .radiusBox{padding-block:0 10px}
+.drawer .nearestToggle{margin-bottom:3px;flex-wrap:wrap;gap:3px 6px}
+.drawer .nearestToggle small{margin:0 0 0 auto;color:#49636a;font-size:11px;font-weight:500}
+.drawer .radiusBox :disabled{cursor:default;opacity:1;color:#52666c;background:#e4eded;box-shadow:none;border-color:#ccdada}
+.drawer .radiusBox button.chosen:disabled{background:#f7fafa}
+@media(max-width:360px){
+ .drawer .nearestToggle small{order:1;flex-basis:100%;margin-bottom:5px;text-align:left}
+ .drawer .nearestToggle:has(small){padding-top:6px}
+}
+
+
+/* Adding care to the three demo layers gives the key four entries. Let
+   the tools share a single row and keep the distance strip below it. */
+@media(max-width:899px){
+ main.reading #right .overview.inspecting:has(.activeKeys[data-n="4"]):has(.nearestToggle){grid-template-columns:minmax(0,1fr) auto auto}
+ main.reading #right .overview.inspecting:has(.nearestToggle) .activeKeys[data-n="4"]{grid-column:1/-1}
+ main.reading #right .overview.inspecting:has(.activeKeys[data-n="4"]):has(.nearestToggle) .legendTitle{grid-area:2 / 3}
+ main.reading #right .overview.inspecting:has(.activeKeys[data-n="4"]):has(.nearestToggle) .sourceKey{grid-area:2 / 2}
+ main.reading #right .overview.inspecting:has(.activeKeys[data-n="4"]):has(.nearestToggle) .legendMessage{grid-area:2 / 1}
+}
+@media(max-width:490px){
+ main.reading .overview.inspecting:has(.activeKeys[data-n="4"]) .dragHint{display:none}
+ main.reading #right .overview.inspecting:has(.activeKeys[data-n="4"]) .nearestToggle{margin-left:0}
+}
+
+
+/* Source state and geographic scope have separate labels. */
+.state.live,.state.partially-live{color:#095a48;background:#def6ec;line-height:1.3}
+.state.partially-live{color:#085d69;background:#e1f3f6}
+.state.live:before,.state.partially-live:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px;vertical-align:1px;background:currentColor}
+.state.partially-live:before{background:linear-gradient(90deg,currentColor 50%,transparent 50%);box-shadow:inset 0 0 0 1px currentColor}
+.layerRollup,.tripScope{display:flex;align-items:center;flex-wrap:wrap;gap:5px;font-size:11.5px;font-weight:550;color:#405d66}
+.layerRollup{border-block:1px solid #e0e9eb;padding:5px 0}
+.layerRollup>span:last-child{margin-left:auto;font-weight:450}
+.drawer .layerRollup{margin:0 16px;padding-block:7px}
+.drawer .layerRollup .state{max-width:none}
+.drawer .offlineNote{display:block;margin:-2px 0 2px 6px;color:#4b606a;font-size:11px}
+.drawer .drawerNote{line-height:1.32}
+.pointStamp{display:block;color:#425d66;margin:-6px 0 10px;font-size:12px;line-height:1.4}
+.routeValues .state{font-size:10px;padding:1px 4px;font-weight:660}
+.routeValues .state.snapshot{color:#194878;background:#dfebfc}
+.routeValues .state.stale{color:#833719;background:#fff0df}
+.tripScope{margin-top:7px}
+@media(max-width:899px){
+ .overview.inspecting .layerRollup{display:none}
+ .overview .activeLayer .state.partially-live{overflow-wrap:normal}
+}
+
+/* With no layer badges, the switch and action can use the same row. */
+@media(max-width:899px){
+ main #right .overview.inspecting.emptyLayers .legendMessage{
+  grid-area:1 / 1;min-width:0;white-space:normal;flex-wrap:wrap;gap:3px 6px
+ }
+ main #right .overview.inspecting.emptyLayers .miniToggle{margin-left:auto;white-space:nowrap}
+ main #right .overview.inspecting.emptyLayers .dragHint{display:block}
+}
+@media(max-width:439px){
+ main.pairOn:not(.reading) #right .overview.emptyLayers.inspecting .dragHint{display:none}
+}
+@media(max-width:359px){
+ main #right .overview.inspecting.emptyLayers .legendMessage>:not(.miniToggle){display:none}
+ main #right .overview.inspecting.emptyLayers .miniToggle{margin-left:0}
+}

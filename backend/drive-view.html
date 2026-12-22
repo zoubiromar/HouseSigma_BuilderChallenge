@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-CA" data-mode="MODE_HERE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="same-origin">
+<title>Drive route · Nearby</title>
+<link rel="stylesheet" href="/docs/drive.css">
+<script src="/docs/drive.js" defer></script>
+</head>
+<body>
+<main data-trip="TRIP_HERE">
+ <header><span>Nearby</span> <span>Midtown · Local prototype</span></header>
+ <section class="driveCard">
+  <div class="title"><h1>Drive route</h1><span id="state" role="status"></span></div>
+  <div class="stops">
+   <p><span>From · Fictional listing</span><strong id="home"></strong></p>
+   <p><span id="placeSource"></span><strong id="place"></strong></p>
+  </div>
+  <section class="timing" aria-label="Route result" aria-live="polite" aria-atomic="true">
+   <div class="figures">
+    <div><span>Driving time</span><b id="duration">—</b></div>
+    <div><span>Road distance</span><b id="road">—</b></div>
+   </div>
+   <p id="feedback"></p>
+   <span id="attribution" translate="no" hidden>Google Maps</span>
+  </section>
+  <p class="assumption">One way by car, without live traffic. Approximate points may differ from entrances. Parking and walking to the door are excluded.</p>
+  <p id="disclosure"></p>
+  <button id="calculate" type="button"></button>
+  <button id="back" type="button">Return to map</button>
+  <p id="backNote" hidden>Close this tab to return to the original map.</p>
+ </section>
+ <footer>Personal testing only · <a href="/docs/privacy.html" target="_blank" rel="noopener noreferrer">Use &amp; privacy</a></footer>
+</main>
+</body></html>
