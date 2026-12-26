@@ -1,0 +1,87 @@
+/* The entry point shares the dock's position. No backdrop over the map. */
+:root{--teal:#146d77;--deep:#076672;--ink:#17353b;--edge:#d5e1e3}
+#startup{color:var(--ink)}
+#nav button:focus-visible,footer button:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible,a:focus-visible{
+ outline:3px solid #155bb2;outline-offset:1px;scroll-margin:8px
+}
+#q:focus-visible,.panel button:focus-visible,#filters button:focus-visible{outline-offset:-3px}
+#map:focus-visible{outline-offset:-4px}
+#welcome{
+ position:absolute;bottom:32px;left:50%;transform:translateX(-50%);z-index:4;
+ width:min(376px,calc(100% - 120px));max-height:calc(100% - 44px);overflow:auto;
+ padding:18px 18px 6px;background:#fff;border:1px solid #cbdbdd;border-radius:14px;
+ box-shadow:0 8px 28px #092d3740,0 1px 3px #092d3726;color:#17373f
+}
+#welcome:not([hidden])~#legend .tripDock{display:none}
+#welcomeClose{position:absolute;right:6px;top:6px;width:40px;height:40px;color:#355c60}
+#welcome h2{font-size:19px;margin:0 28px 4px 0;line-height:1.25}
+#welcome p{color:#3b565f;font-size:14px;line-height:1.4;margin:6px 0 14px}
+#welcome .welcomeStart{width:100%;height:44px;gap:9px;background:#086873;color:white;font-weight:650;border-radius:8px}
+#welcome .welcomeStart:hover{background:#054c56}
+#welcome>div{display:flex;justify-content:space-between;align-items:center;margin-top:3px}
+#welcome>div button{padding:5px 4px;min-height:42px;gap:6px;color:#07636b;font-weight:600;font-size:13px}
+#welcome>div svg{width:16px}
+#fnav button[data-act="about"]{display:inline-flex}
+footer .independent{font-size:11.5px;font-weight:500;line-height:1.25}
+#modal .independent{margin:14px 0;color:#35545a}
+body.teamOn #map{visibility:hidden}
+#nav .current{cursor:pointer}
+#demoMenuBtn{min-width:48px}
+#demoPop{max-height:calc(100dvh - 64px);overflow:auto}
+#demoPop button{min-height:40px}
+@media(max-width:960px){
+ footer{min-height:0;flex-wrap:wrap;justify-content:space-between;column-gap:4px;padding:0 10px}
+ footer .independent{flex:1 0 100%;text-align:center;font-size:11px;padding:1px 0 5px}
+}
+@media(max-width:760px){
+ header{height:46px}
+ #nav button{min-width:40px;min-height:40px;padding:4px 6px}
+ header .searchbox{height:40px;min-width:54px}
+ .searchbox input{font-size:16px}
+ header:has(#q:focus) :is(.brand,#nav){display:none}
+ header:has(#q:focus) .searchbox{max-width:none}
+ footer{font-size:11px;padding:0 6px}
+ #fnav button{min-height:40px;padding:3px 6px}
+ #fnav button[data-act="research"]{display:none}
+ #filters .group{height:40px}
+ #filters>button,#filters .group button,#tools button.round,.panelHead button,.listTab,#right .opener,.tripDock button{min-height:40px}
+ #tools button.round,.panelHead button,#modal .iconBtn{min-width:40px}
+ #tools{gap:4px}
+ #legend .tripDock button{min-height:40px}
+ #welcome{width:min(365px,calc(100% - 74px));left:10px;bottom:34px;transform:none;padding:15px 13px 4px;border-radius:12px}
+ #welcome h2{font-size:17px}
+ #welcome p{font-size:13px;margin:6px 0 11px}
+ #welcome>div button{font-size:12px;gap:4px;padding:4px 1px}
+ #welcomeClose{right:2px;top:5px}
+}
+@media(max-width:430px){
+ header .brand{font-size:13px}
+ #nav{font-size:12px;gap:0}
+ #nav button{padding:4px 5px}
+ .searchbox{padding:0 5px;gap:3px}
+ footer .independent{font-size:10.8px;letter-spacing:-.1px}
+}
+@media(max-width:365px){
+ #welcome>div svg,.brand svg{display:none}
+ #welcome>div button{white-space:normal}
+ #fnav button{padding-inline:4px}
+ footer .independent{font-size:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:0s!important;transition-duration:0s!important}
+}
+@media(max-width:760px){
+ #right .overview .opener, #right .emptyLayers .opener{min-height:40px}
+ main #welcome:not([hidden])~#tools:has(.careTool){
+  display:flex;flex-direction:column;gap:4px;bottom:32px;right:8px
+ }
+ #welcome:not([hidden])~#right .emptyLayers .legendMessage{display:none}
+}
+#right .tripLayerKey{background:white;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:flex-start;gap:0;color:#22434c;border-radius:9px;min-height:42px;padding:6px 12px;font-size:13px}
+#right .tripLayerKey span{font-size:12px;color:#425b61}
+@media(max-width:899px){
+ main.detailOpen #right:has(.tripLayerKey){display:block;left:8px;right:auto;top:7px;max-width:calc(100% - 242px)}
+ #right .tripLayerKey{max-width:100%;font-size:12px;padding:4px 7px;white-space:normal;text-align:left}
+ #right .tripLayerKey span{font-size:11px}
+}

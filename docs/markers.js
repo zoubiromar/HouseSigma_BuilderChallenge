@@ -29,7 +29,7 @@ function homeGroups(rows,keep){
  const broad=!baseline&&k<.28,dx=broad?91:k>.5?55:68,dy=broad?57:k>.5?28:41;
  const groups=[];
  for(const h of rows){
-  if(h===keep||isCompared(h))continue;
+  if(h===keep||isCompared(h)||typeof tripCovered==='function'&&tripCovered(h.id))continue;
   const match=groups.find(g=>Math.abs(h.x-g.anchor.x)*k<dx&&Math.abs(h.y-g.anchor.y)*k<dy);
   if(match)match.items.push(h);
   else groups.push({anchor:h,items:[h]})
@@ -128,6 +128,7 @@ function projectPins(enter=false){
   if(el.pin!==m){
    if(el.pin?.desc!==m.desc)el.innerHTML=m.desc;
    if(el.pin?.cl!==m.cl)el.className=m.cl;
+   if(m.action?.startsWith('tripSelect:'))el.setAttribute('aria-pressed',String(m.cl.includes('chosenStop')));
    if(m.action&&el.dataset.act!==m.action)el.dataset.act=m.action;
    if(m.title&&el.title!==m.title){el.title=m.title;el.setAttribute('aria-label',m.title)}
    el.pin=m;
@@ -151,4 +152,108 @@ function projectPins(enter=false){
  }
  for(const [key,el] of mountedPins)if(!shown.has(key)){el.remove();mountedPins.delete(key)}
  pins.append(batch)
+}
+
+// Screen overlaps and 30 m proximity are display rules, never evidence that
+// two records describe the same address. Each independently selectable service
+// type has its own symbol. Keep the original points for distances and routing.
+function groupPlaces(points,scale,metresPerUnit=.8635){
+ const span=Math.max(30/metresPerUnit,29/scale);
+ const buckets=new Map(),parent=points.map((p,i)=>i);
+ function root(i){
+  while(i!==parent[i]){parent[i]=parent[parent[i]];i=parent[i]}
+  return i
+ }
+ points.forEach((p,i)=>{
+  const x=Math.floor(p.x/span),y=Math.floor(p.y/span);
+  for(let u=x-1;u<=x+1;u++)for(let v=y-1;v<=y+1;v++){
+   for(const j of buckets.get(u+','+v)||[]){
+    const q=points[j];
+    if(p.layer===q.layer)continue;
+    const d=Math.hypot(p.x-q.x,p.y-q.y);
+    if(d*metresPerUnit<=30+1e-8||d*scale<((p.size||26)+(q.size||26))/2)parent[root(j)]=root(i)
+   }
+  }
+  const key=x+','+y;
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(i)
+ });
+ const groups=new Map();
+ points.forEach((p,i)=>{
+  const id=root(i);
+  if(!groups.has(id))groups.set(id,[]);
+  groups.get(id).push(p)
+ });
+ return [...groups.values()].filter(rows=>rows.length>1)
+}
+// Remaining points of one type may share a count, never a split symbol.
+// Match the current map's thinning, with a fixed anchor to avoid long chains.
+function countedPlaces(rows,scale){
+ const groups=[],cells=new Map();
+ for(const row of rows){
+  const x=Math.floor(row.x*scale/row.size),y=Math.floor(row.y*scale/row.size);
+  const key=(u,v)=>row.layer+':'+u+','+v;
+  let found;
+  for(let u=x-1;u<=x+1&&!found;u++)for(let v=y-1;v<=y+1&&!found;v++){
+   found=cells.get(key(u,v))?.find(([p])=>Math.hypot(p.x-row.x,p.y-row.y)*scale<row.size)
+  }
+  if(found)found.push(row);
+  else{
+   const cell=key(x,y),group=[row];
+   if(!cells.has(cell))cells.set(cell,[]);
+   cells.get(cell).push(group);
+   groups.push(group)
+  }
+ }
+ return groups.filter(items=>items.length>1)
+}
+// Plain map labels. Keep the original quality codes in Sources & dates.
+function placeStatusLabel(status){
+ return status==='Snapshot'?'Saved data':status==='Stale'?'Outdated data':status
+}
+function placeRows(){
+ const rows=[];
+ for(const t of ['rail','care','places','bus']){
+  if(!active(t))continue;
+  config[t].items.forEach((p,i)=>{
+   const layer=t==='places'?p.category:t;
+   rows.push({p,t,i,layer,x:p.x,y:p.y,size:t==='bus'?23:t==='care'?29:26,
+    label:placeTypes[layer]||config[t].label,icon:spotGlyph(t,p),color:placeColors[layer]||config[t].color,
+    key:t+':'+rowIdentity(t,p)+':'+(p.code||'')})
+  })
+ }
+ return rows
+}
+function placePill(rows){
+ const kinds=[...new Map(rows.map(row=>[row.layer,row])).values()];
+ const segments=kinds.slice(0,3).map(row=>
+  '<span class="placeSegment" style="--mark:'+row.color+'">'+ic(row.icon,16)+'</span>');
+ if(kinds.length>3)segments.push('<span class="placeMore">+'+(kinds.length-3)+'</span>');
+ if(kinds.length===1)segments.push('<span class="placeCount" style="--mark:'+kinds[0].color+'">'+rows.length+'</span>');
+ const x=rows.reduce((v,p)=>v+p.x,0)/rows.length,y=rows.reduce((v,p)=>v+p.y,0)/rows.length;
+ return {x,y,desc:'<span class="placePill" aria-hidden="true">'+segments.join('')+'</span>',
+  title:rows.length+' nearby places · '+kinds.map(row=>row.label).join(', ')+'. Open list.',
+  width:segments.length*25+4,mixed:kinds.length>1}
+}
+let placeGroups=[];
+function putPlaceGroups(put){
+ const rows=placeRows(),mixed=groupPlaces(rows,k,units),taken=new Set(mixed.flat());
+ const counts=countedPlaces(rows.filter(p=>!taken.has(p)),k),used=new Set();
+ placeGroups=[];
+ // Mixed symbols get first pick. Flip around the anchor if there is a
+ // selected home or trip stop in the way, without moving the pointer.
+ for(const members of [...mixed,...counts]){
+  const pill=placePill(members),action='placeGroup:'+placeGroups.length;
+  const x=cx(pill.x),y=cy(pill.y),half=pill.width/2;
+  const draw=(side='',dx=0,dy=-18)=>put(action,pill.desc,pill.title,x+dx,y+dy,
+   (pill.mixed?'placeGroup':'placeCountGroup')+(side?' '+side:''),half,16);
+  // Keep the pointer fixed when a wide pill intersects its neighbour.
+  const marker=draw()||draw('below',0,18)||(pill.mixed&&(
+   draw('east',half+4,0)||draw('west',-half-4,0)||draw('raised',0,-44)||draw('below raised',0,44)));
+  if(!marker)continue;
+  marker.key='places:'+JSON.stringify(members.map(m=>m.key).sort());
+  placeGroups.push(members);
+  for(const row of members)used.add(row.p)
+ }
+ return used
 }

@@ -23,22 +23,56 @@ function listingSpecs(h,plain=false){
  return plain?items.join(' · '):'<div class="specs">'+items.join('')+'</div>'
 }
 function cardInfo(t,p,h){return isFamily(t)?familyCard(t,p,h):featureInfo(t,p,h)}
+// Keep identities, not indexes, across asynchronous source checks.
+let placeSelection=null;
+function showPlaceGroup(members){
+ if(!members?.length)return;
+ placeSelection={keys:new Set(members.map(m=>m.key)),current:null};
+ directoryReturn=null;
+ refreshPlaceGroup()
+}
+function refreshPlaceGroup(){
+ const records=placeRows().filter(row=>placeSelection?.keys.has(row.key));
+ const h=home(),isMissing=records.length<placeSelection.keys.size;
+ const note=h?'Direct distances from '+escapeHTML(h.addr)+'.':'Select a home to see distances.';
+ const list=records.map(({p,t,i,label,icon,color})=>{
+  const status=placeStatusLabel(t==='places'?quality(t,placeData(p.category)):stateText(t));
+  const metres=h?Math.round(len(h,p)*units/10)*10:0;
+  const distance=h?'<span class="placeDist">'+(metres<10?'&lt;10 m':'≈ '+metres+' m')+'</span>':'';
+  return btn('point:'+t+':'+i,legendSymbol(icon,color,t==='bus'?'busKey':'')+
+   '<span class="fill"><b>'+escapeHTML(p.name)+'</b><small>'+escapeHTML(label+(p.code?' · #'+p.code:'')+' · '+status)+'</small></span>'+
+   distance+ic('arrow',15),'otherPoint')
+ }).join('');
+ modal.className='placeGroupDialog';
+ dialog('Places nearby','<small>Grouped on the map. Addresses may differ. '+note+'</small>'+
+  (isMissing?'<p role="status">Some places changed. Check the updated map.</p>':'')+'<div class="placeGroupList">'+list+'</div>');
+ modal.dataset.view='placeGroup'
+}
+function returnToPlaceGroup(){
+ const prior=placeSelection.current;
+ refreshPlaceGroup();
+ const row=placeRows().find(row=>row.key===prior);
+ if(row)modal.querySelector(actSelector('point:'+row.t+':'+row.i))?.focus()
+}
 let modalContext;function showInfo(t,p=null,h=home()){
  if(p&&!h&&originHomes().length===1)h=originHomes()[0];
+ if(!modal.open||!['placeGroup',t].includes(modal.dataset.view))placeSelection=null;
+ if(placeSelection&&p)placeSelection.current=t+':'+rowIdentity(t,p)+':'+(p.code||'');
  modalContext={p,h};
- modal.className=t==='school'&&p?'schoolPlace'+(cx(p.x)>W/2?' dockLeft':''):'';const back=directoryReturn?.t===t?btn('backDirectory','‹ Back to Browse','link backDir'):'';
- dialog(p?escapeHTML(p.name):config[t].label+' · Source & limits',back+pointActions(t,p)+cardInfo(t,p,h));modal.dataset.view=t;
+ modal.className=t==='school'&&p?'schoolPlace'+(cx(p.x)>W/2?' dockLeft':''):'';const back=placeSelection?btn('backPlaces','‹ Back to nearby places','link backDir'):directoryReturn?.t===t?btn('backDirectory','‹ Back to Browse','link backDir'):'';
+ const prototype=isPublicLayer(t)?'<small class="layerSourceNote">'+publicLayerNote+'</small>':'';
+ dialog(p?escapeHTML(p.name):config[t].label+' · Sources & dates',back+prototype+pointActions(t,p)+cardInfo(t,p,h));modal.dataset.view=t;
  if(t==='school'&&p&&active(t)&&schoolSpot!==p){schoolSpot=p;render()}
  if(p&&h)showPointTrip(t)
 }
-function compareHeader(h,withButton=true){return `<div>${photo(h,'comparepic')+'</div>'}<h3 class="pairHead">${homeNumber(picks.indexOf(h.id))}${h.addr}</h3><small class="comparisonRadius">${radiusLabel(h)} radius</small>${missLabel(h)}<b>${money(h.price)}${h.mode==='lease'?' /mo':''}</b>${listingSpecs(h)}${withButton?btn('view:'+h.id,'View on map','link'):''}</div>`}
+function compareHeader(h,withButton=true){return `<div>${photo(h,'comparepic')+'</div>'}<h3 class="pairHead">${homeNumber(picks.indexOf(h.id))}${h.addr}</h3>${typeof showExtras!=='undefined'&&!showExtras?'':'<small class="comparisonRadius">'+radiusLabel(h)+' radius</small>'}${missLabel(h)}<b>${money(h.price)}${h.mode==='lease'?' /mo':''}</b>${listingSpecs(h)}${withButton?btn('view:'+h.id,'View on map','link'):''}</div>`}
 function compare(){
  const group=picks.map(i=>homes[i]);if(group.length!==2)return;
  markComparison();stopPicker=null;directoryReturn=null;
  modal.className='compare';
  const selected=ordered(),points=group.map(h=>lineRows(h));
  let html='<div class="duo compareHead">'+group.map(h=>compareHeader(h)).join('')+'</div>';
- html+='<div class="compareScope">Fictional listings · Partial coverage'+(hasPoints()?' · Straight-line distances':'')+'</div>'+layerRollup();
+ html+='<div class="compareScope">Fictional listings · Partial coverage'+(hasPoints()?' · Direct distances':'')+'</div>'+layerRollup();
  html+='<div class="pairTools">'+comparisonReturn()+btn('fitHomes',ic('locate',16)+'Fit both homes','link')+(hasPoints()?btn('distances','Distances & travel times','link'):'')+'</div>';
  html+=lockCompare(group);
  for(const t of selected){
@@ -46,25 +80,24 @@ function compare(){
   const byHome=(h,i,category)=>{
    if(t==='places'){
     const r=points[i].find(row=>row.category===category);
-    return '<b>'+escapeHTML(r.p?r.distance:'Unknown')+'</b><p>'+escapeHTML(r.p?.name||r.gap)+'</p><small>'+escapeHTML(r.source+' · '+r.status+' · '+r.date)+'</small>'
+    return '<b>'+escapeHTML(r.p?r.distance:'Unknown')+'</b><p>'+escapeHTML(r.p?.name||r.gap)+'</p>'
    }
    const v=measure(h,t);
    const file=t==='dev'&&v.p?'<small>'+ref(escapeHTML(v.p.url||aic),'City file '+escapeHTML(v.p.id))+'</small>':'';
-   return (t==='bus'&&v.value==='Choose stop'?'<b>No stop selected</b>'+(chosenStops.has(h.id)?'<p>'+escapeHTML(v.name)+'</p>':''):'<b>'+escapeHTML(v.value)+'</b><p>'+escapeHTML(v.name)+'</p>')+'<small>'+v.note+'</small>'+file+
+   return (t==='bus'&&v.value==='Choose stop'?'<b>No stop selected</b>'+(chosenStops.has(h.id)?'<p>'+escapeHTML(v.name)+'</p>':''):'<b>'+escapeHTML(v.value)+'</b><p>'+escapeHTML(v.name)+'</p>')+(t==='reach'?'<small>'+escapeHTML(v.note)+'</small>':'')+file+
     (t==='bus'?compareStopButton(h):'')
   };
   const results=categories.map(c=>(t==='places'?'<h4>'+escapeHTML(placeTypes[c])+'</h4>':'')+
    '<div class="duo">'+group.map((h,i)=>'<div class="'+pairStyle(i)+'">'+byHome(h,i,c)+'</div>').join('')+'</div>').join('');
-  const note={school:(schoolFilterName()?schoolFilterName()+' · Unverified types excluded. ':'')+'Confirm catchment and enrolment with the board.',care:'Confirm ages, space and waitlists.',rail:'Entrances and service unconfirmed.',bus:'Stop proximity does not confirm service.',park:'Facilities may be far from entrances.',places:'Selected categories only. Check hours and access.',dev:'Proposal addresses only. Approval and construction unconfirmed.',flood:'River only. Unshaded homes can still flood.',reach:'Check the mode, direction, coverage and travel assumptions.'}[t];
-  const split=t!=='places'&&provenanceNote(layerParts(t));
-  html+='<section class="line versus" data-layer="'+t+'"><div class="row">'+symbolForLayer(t)+'<b>'+d.label+'</b>'+statusBadge(t)+'</div>'+(split?'<small>'+escapeHTML(split)+'</small>':'')+results+
-   '<small class="limitLine">'+note+'</small><details><summary>'+escapeHTML(shortDate(t))+(shortDate(t)?' · ':'')+'Sources & limits</summary>'+
+  const note={school:(schoolFilterName()?schoolFilterName()+' · Unverified types excluded. ':'')+'Confirm catchment and enrolment with the board.',care:'Confirm ages, space and waitlists.',rail:'Entrances and service unconfirmed.',bus:'Stop proximity does not confirm service.',park:'Facilities may be far from entrances.',places:'Selected categories only. Check hours and access.',dev:'Proposal addresses only. Approval and construction unconfirmed.',flood:'River only. Unshaded homes can still flood.',reach:'Estimates to work. Drive includes 5 minutes to park, with no traffic.'}[t];
+  html+='<section class="line versus" data-layer="'+t+'"><div class="row">'+symbolForLayer(t)+'<b>'+d.label+'</b>'+nearbyBadge(t)+'</div>'+results+
+   '<small class="limitLine">'+note+'</small><details><summary>Sources & dates</summary>'+statusBadge(t)+
    '<small>'+escapeHTML(sourceInfo(t))+'</small><small>'+escapeHTML(d.gap)+'</small><small>'+referenceLinks(t)+'</small></details>'+dateChange(t)+'</section>'
  }
  if(active('dev'))html+='<div class="warning spaced">A proposal is not necessarily approved or built. The City viewer may require a manual lookup. '+ref(aic,'Search by file number')+'</div>';
  if(active('flood'))html+='<div class="warning spaced">River flooding only. Homes outside shading may still flood. Confirm precise limits with TRCA.</div>';
- if(!selected.length&&!spotLocks.size)html+='<p class="info spaced">All layers are off. Choose a layer to compare nearby places.</p>';
- html+='<div class="between cmpactions">'+btn('editLayers',selected.length?'Edit layers':'Choose a layer',selected.length?'outline':'primary')+btn('facts2','View &amp; copy nearby summary',selected.length?'primary':'outline')+'</div>';
+ if(!selected.length&&!spotLocks.size)html+='<p class="info spaced">Choose Nearby to compare places around both homes.</p>';
+ html+='<div class="between cmpactions">'+btn('editLayers',selected.length?'Edit Nearby':'Choose Nearby',selected.length?'outline':'primary')+(typeof showExtras!=='undefined'&&!showExtras?'':btn('facts2','View &amp; copy nearby summary',selected.length?'primary':'outline'))+'</div>';
  dialog('Compare homes · 2 of 2',html);modal.dataset.view='compare';restoreComparison()
 }
 function summary(group){
@@ -162,7 +195,7 @@ async function copyText(){
  }
 }
 function listed(){
- let good=picks.filter(i=>s.watch.includes(i));return s.watch.length>1?'<div class="padded line">'+btn('compareWatched','Compare last two watched','primary block')+'</div>':''
+ let good=picks.filter(i=>s.watch.includes(i));return s.watch.length>1?'<div class="padded line">'+btn('compareWatched','Compare last two watched','outline block')+'</div>':''
 }
 let oldLayers=[];
 function doAction(a,b,c,button){
@@ -199,6 +232,8 @@ function doAction(a,b,c,button){
  if(a==='about'){about();return true}
  if(a==='refresh'){for(const t of ordered())if(t!=='reach')featureAction('load',t);return true}
  if(a==='school'){if(baseline)return false;showInfo('school',config.school.items[i]);return true}
+ if(a==='placeGroup'){showPlaceGroup(placeGroups[i]);return true}
+ if(a==='backPlaces'){returnToPlaceGroup();return true}
  if(a==='point'){
   const origin=b==='bus'&&pickerHome()?pickerHome():modal.open&&modal.dataset.view===b?modalContext?.h:home();
   // The directory explicitly measures from the centre. A map pin
@@ -234,7 +269,7 @@ function doAction(a,b,c,button){
  if(a==='toggle'||a==='off'||a==='radius'){
   if(a==='radius'&&!prefs.closest)return true;
   let top=$('.detail')?.scrollTop||0;
-  if(a==='radius'){s.radius=i;s.radii={}}else if(a==='off')s.layers=[];else s.layers=active(b)?s.layers.filter(t=>t!==b):[...s.layers,b];toggleFeatures(a,b);render();
+  if(a==='radius'){s.radius=i;s.radii={}}else if(a==='off')s.layers=[];else if(typeof shownLayers!=='undefined'&&!shownLayers.includes(b)){return true}else s.layers=active(b)?s.layers.filter(t=>t!==b):[...s.layers,b];toggleFeatures(a,b);render();
   if(a==='radius'&&(reading()||paired())){refitAfterLayers=true;if(W>=900&&!backToCompare)frameHomes()}
   if($('.detail'))$('.detail').scrollTop=top;
   if(a==='toggle'&&button?.getAttribute('role')==='switch')document.querySelector('[role=switch][data-act="toggle:'+b+'"]')?.focus({preventScroll:true});return true
@@ -269,7 +304,7 @@ function doAction(a,b,c,button){
   backToCompare=false;compare();return true
  }
  if(a==='view'){rememberView('comparison','compare');modal.close();s.layerPanel=false;selectHome(i,true);return true}
- if(a==='facts2'||a==='facts'){summary(a==='facts2'?picks.map(i=>homes[i]):[home()]);return true}
+ if((a==='facts2'||a==='facts')&&(typeof showExtras==='undefined'||showExtras)){summary(a==='facts2'?picks.map(i=>homes[i]):[home()]);return true}
  if(a==='copy'){copyText();return true}
  return false
 }

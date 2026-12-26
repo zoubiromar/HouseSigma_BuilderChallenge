@@ -2,7 +2,7 @@
 const familyKeys=['school','care','rail','bus','park'];
 const catalogue={
  school:[28,17,'NAME,SCHOOL_LEVEL,SCHOOL_TYPE,BOARD_NAME,ADDRESS_FULL,SCHOOL_TYPE_DESC,ADDRESS_POINT_ID','school-locations-all-types','School locations','Confirm the address, board, program and year. A point cannot establish assignment, admission or enrolment.'],
- care:[22,1,'NAME,LOC_ID,ADDRESS_FULL,AGES_SERVED,LOCSTAT','licensed-child-care-centres','Child care','Age groups appear only if supplied by the City. Confirm eligibility, operating status, vacancies and waitlists directly.'],
+ care:[22,1,'NAME,LOC_ID,ADDRESS_FULL,AGES_SERVED,LOCSTAT','licensed-child-care-centres','Child care','Check ages, spaces and waiting lists with the centre.'],
  rail:[7,8,'PT_NAME,PT_TYPE,ADDRESS_FULL,PT_CONN_ROUTE','ttc-routes-and-schedules','Subway','Station points may differ from entrances. Service, accessibility and routes can change.'],
  bus:[7,1,'STOP_ID,STOP_NAME,STOP_CODE,TRIP_HEADSIGNS,WHEELCHAIR_BOARDING','ttc-routes-and-schedules','TTC stops','The City lists street stops and station platforms. Check route, direction, schedule and accessibility with TTC.'],
  park:[13,77,'LOCATIONID,ASSET_NAME,TYPE,ADDRESS,AMENITIES,URL','parks-and-recreation-facilities','Parks & recreation','These are facility points, not verified entrances. Check access, opening times and paths.']
@@ -131,6 +131,13 @@ function originHomes(){
  return group
 }
 function pointTrip(t,p,h){
+ if(!showExtras&&!paired()&&(t!=='bus'||!h)){
+  const distance=h?'<p>From '+escapeHTML(h.addr)+' · '+Math.round(len(h,p)*units)+' m direct</p>':'';
+  const nearest=nearestTripHome(t,p);
+  if(nearest)return distance+'<div class="tripDirections">'+btn('directionsFromTrip','Directions from nearest stop','primary')+
+   '<small>From '+escapeHTML(nearest.addr)+' · Closest by direct distance</small></div>';
+  return distance||'<p>Select a home to see the distance.</p>'
+ }
  const group=originHomes();
  if(!group.length)return '<p>Open a home to measure the distance to this '+(t==='bus'?'stop':'place')+'.</p>';
  const controls=(group.length>1||!h)&&!(t==='bus'&&pickerHome())?'<div class="originOptions" role="group" aria-label="Measure from">'+group.map(o=>{
@@ -149,7 +156,7 @@ function pointTrip(t,p,h){
   const chosen=chosenStops.get(h.id)===stopKey(p);
   if(chosen)html+='<p>Chosen for this home.</p>'+btn('clearStop','Clear stop for this home','outline');
   else if(d<=radiusFor(h))html+=btn('useStop',chosenStops.has(h.id)?'Replace stop for this home':'Use this stop for this home','primary');
-  else html+='<small>Increase the radius to connect this stop.</small>';
+  else html+='<small>Choose a stop closer to this home.</small>';
   html+='<p><small>Only chosen stops appear in comparisons. This tab rechecks choices on reload. Turning TTC stops off clears them. Shared links omit them.</small></p>'
  }
  return html+'</section>'

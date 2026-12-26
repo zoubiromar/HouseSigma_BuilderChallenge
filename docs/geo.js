@@ -129,10 +129,11 @@ function missLabel(h){
  return reason?'<span class="missTag reason">'+escapeHTML(reason)+'</span>':''
 }
 function listTabs(){
- if(!['list','misses'].includes(s.left)||baseline)return '';
+ if(!['list','misses'].includes(s.left)||baseline||typeof showExtras!=='undefined'&&!showExtras)return '';
  return `<div class="padded line"><div class="range resultsTabs">${btn('list','Matches '+visible.length,s.left==='list'?'chosen':'')}${btn('misses','Close misses '+nearMisses().length,s.left==='misses'?'chosen':'')}</div>${missingReach()?'<small>'+missingReach()+' more homes have unknown street access. They are excluded from both tabs.</small>':''}${s.left==='misses'?'<small>One difference only. Within 5% of price, one bed or bath short, or within 250 m outside one travel boundary. Dashed pins are excluded from matches.</small>':''}</div>`
 }
 function missPins(put,keep){
+ if(typeof showExtras!=='undefined'&&!showExtras)return;
  if(s.left!=='misses'&&!(keep&&misses.has(keep.id)))return;
  for(const id of misses.keys()){
   const h=homes[id];if(h!==keep&&!isCompared(h))put('home:'+h.id,compact(h.price)+' · Miss',h.addr+' · '+misses.get(h.id),cx(h.x),cy(h.y)-10,'price missPin',40,15)

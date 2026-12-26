@@ -28,10 +28,11 @@ for(let mode of ['lease','sale'])POINTS.groups.forEach((group,g)=>group.forEach(
  homes.push({id,mode,addr,kind,price,beds,bath,sf,parking:demoParking[kind][id%4],area:nearArea(x,y),status:featured?0:rand(10)<8?0:rand(2)+1,days:featured?g+1:rand(55)+1,x,y,pic:[[2,4,8,11,14,15],[0,6,12],[3,12],[1,5,7,9,10,13]][kind][rand([6,3,2,6][kind])],yard:kind<2||kind===2&&rand(2)===1});
 }));
 homes.filter(h=>h.addr.includes('Aster')&&h.days===1).forEach(h=>h.pic=0);
+if(homes[7])homes[7].occupied=true;
 const schools=[[938,-1103,'Willow Heights','JK–6'],[1325,410,'Hillside','7–8'],[1830,-650,'Baytree','JK–6'],[3120,-1370,'Parkcrest','9–12'],[3280,-53,'Cedar Glen','JK–6'],[2930,741,'Morningside','7–8'],[3957,-1041,'Oak Grove','9–12'],[117,-1336,'Summit','JK–6'],[176,221,'Avenue Park','9–12'],[-739,-611,'Woodland','JK–6'],[-1233,467,'Wellspring','7–8'],[2096,1346,'Elm Valley','JK–6'],[1270,-1965,'Maple View','9–12'],[2281,-2455,'Briar Creek','JK–6'],[-1970,58,'Glenwood','9–12'],[-2710,-589,'Parkside','JK–6'],[-1575,-1998,'Shorewood','JK–6'],[3837,858,'Beechwood','JK–6'],[-622,1452,'Hazelwood','7–8'],[2428,-955,'Fairview','7–8'],[-499,-2612,'Ridgeview','JK–6'],[2584,-64,'Brook Grove','9–12'],[600,-2541,'Park Lane','JK–6'],[5094,-173,'East Hill','7–8']].map(([x,y,name,grade])=>({x,y,name:name+' School',grade}));
-const start=()=>({x:1320,y:-595,z:0,mode:'lease',status:0,days:0,kind:-1,min:0,max:0,beds:0,bath:0,yard:false,watch:[],left:'',focus:null,layers:['school'],radius:800,radii:{},layerPanel:false});
+const start=()=>({x:1320,y:-595,z:0,mode:'lease',status:0,days:0,kind:-1,min:0,max:0,beds:0,bath:0,yard:false,watch:[],left:'',focus:null,layers:[],radius:800,radii:{},layerPanel:false});
 let s=start(),W,H,k,dpr,C,filtered=[],visible=[],drop='',env={},baseline=false;
-let active=a=>s.layers.includes(a),home=()=>homes[s.focus],cx=x=>(x-s.x)*k+W/2,cy=y=>(y-s.y)*k+H/2;
+let active=a=>s.layers.includes(a)&&(typeof shownLayers==='undefined'||shownLayers.includes(a)),home=()=>homes[s.focus],cx=x=>(x-s.x)*k+W/2,cy=y=>(y-s.y)*k+H/2;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 function dimensions(){
  W=main.clientWidth;H=main.clientHeight;dpr=Math.min(2,window.devicePixelRatio||1);

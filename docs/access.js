@@ -3,7 +3,7 @@ let trigger=null,focused=null,previousCount='',noticeTimer,opener=null;
 const actSelector=a=>'[data-act="'+CSS.escape(a)+'"]';
 function rememberFocus(el){
  if(!el||el===document.body)return null;
- const region=el.closest('#map,#left,#right,#filters,#refinements,#tools,#legend,#dropdown,#modal,#nav,#sourceTray');
+ const region=el.closest('#map,#left,#right,#filters,#refinements,#tools,#legend,#dropdown,#modal,#nav,#sourceTray,#teamScreen,#welcome,#demoPop');
  const selector=el.dataset.act?actSelector(el.dataset.act):el.dataset.choice?'[data-choice="'+CSS.escape(el.dataset.choice)+'"]'+(el.dataset.index?'[data-index="'+el.dataset.index+'"]':''):el.id?'#'+CSS.escape(el.id):null;
  return {el,selector,region}
 }
@@ -45,12 +45,25 @@ document.addEventListener('click',e=>{
  if(el.closest('#dropdown'))return;
  if(document.activeElement!==el)el.focus({preventScroll:true})
 },true);
-const shortKeys={reach:'Travel',flood:'TRCA',places:'Places',dev:'Proposals',school:'Schools',rail:'Subway',bus:'TTC',park:'Parks',care:'Care'};
+const shortKeys={reach:'Directions',flood:'TRCA',places:'Places',dev:'Proposals',school:'Schools',rail:'Subway',bus:'TTC',park:'Parks',care:'Care'};
 function cardSources(h){
  if(baseline||!s.layers.length)return '';
  return '<small class="cardStatus">'+ordered().map(t=>shortKeys[t]+' · '+(outsideLayer(t,h)?'Out of coverage':escapeHTML(stateText(t))+(shortDate(t)?' '+escapeHTML(shortDate(t)):''))).join(' &nbsp; ')+'</small>'
 }
+function flowFallback(action){
+ const a=action.split(':')[0];
+ if(a==='team'&&!team.open)return $('#teamSwitch');
+ if(a==='tripClose')return $('#legend [data-act="tripOpen"]')||$('#left [data-act="list"]');
+ if(a==='demoMenu'||focused?.region?.id==='demoPop')return $('#demoMenuBtn');
+ if(team.open)return $('.teamRow.on');
+ if(s.left==='trip')return $('.tripPanel h2');
+ if(a==='tripWatched'||a==='tripResults')return $('#left h2');
+ if(s.layerPanel&&a==='dirOpen')return $('#right [data-dir="from"]');
+ return null
+}
 function afterRender(){
+ for(const heading of document.querySelectorAll('#left h2,.teamDetail h3'))heading.tabIndex=-1;
+
  const btns=pins.querySelectorAll('button');
  for(const p of btns)p.tabIndex=-1;
  const selected=focused?.region===map&&focused.selector&&pins.querySelector(focused.selector);
@@ -59,9 +72,9 @@ function afterRender(){
  if(focused&&!modal.open&&document.activeElement===document.body){
   const a=focused.el?.dataset.act||'';
   const back=focused.region===menu?$('#filters '+actSelector(({type:'kind',setMode:'mode',applyBudget:'budget',time:'days',done:'more'})[a.split(':')[0]]||'more')):null;
-  restoreFocus(focused,back||((s.layerPanel&&['layers','editLayers'].includes(a))?$('#right [data-act=layers]'):s.left&&focused.region!==$('#right')?$('#left [data-act=hide]'):map))
+  restoreFocus(focused,flowFallback(a)||back||((s.layerPanel&&['layers','editLayers'].includes(a))?$('#right [data-act=layers]'):s.left&&focused.region!==$('#right')?$('#left [data-act=hide]'):map))
  }
- const n=visible.length+' matches. '+nearMisses().length+' close misses. '+ordered().map(t=>shortKeys[t]+' '+stateText(t)).join('. ');
+ const n=visible.length+' matches. '+(typeof showExtras!=='undefined'&&!showExtras?'':nearMisses().length+' close misses. ')+ordered().map(t=>shortKeys[t]+' '+(typeof nearbyState==='function'?nearbyState(t):stateText(t))).join('. ');
  if(previousCount!==n){previousCount=n;announce(n)}
 }
 pins.addEventListener('keydown',e=>{
@@ -73,12 +86,20 @@ pins.addEventListener('keydown',e=>{
 });
 document.addEventListener('keydown',e=>{
  if(modal.open)return;
+ if(e.key==='Escape'&&$('#demoPop')){
+  e.preventDefault();e.stopImmediatePropagation();
+  closeDemo();
+  $('#demoMenuBtn')?.focus();return
+ }
  if(e.key==='Escape'&&drop){e.preventDefault();e.stopImmediatePropagation();const origin=drop;dismiss();if(origin==='query'){queryInput.focus();dismiss()}else $(actSelector(origin))?.focus();return}
- if(pickPoint>=0&&e.key==='Enter'&&e.target===map){
+ if(e.key==='Escape'&&!team.open&&!s.layerPanel&&s.left==='trip'){
+  e.preventDefault();e.stopImmediatePropagation();tripAction('tripClose');$('#legend [data-act="tripOpen"]')?.focus();return
+ }
+ if((pickPoint>=0||(typeof directions!=='undefined'&&directions.drop))&&e.key==='Enter'&&e.target===map){
   e.preventDefault();const r=map.getBoundingClientRect();choosePoint({type:'pointerup',clientX:r.left+W/2,clientY:r.top+H/2})
  }
 },true);
-map.setAttribute('aria-label','Midtown Toronto. Arrow keys pan. Plus or minus zoom. Enter places a requested pin at centre. Turn on Closest places, then drag a ring edge or use the arrow keys on its handle to resize that home’s radius. Tab reaches lines and markers. Enter opens line highlights or place details. Escape closes details. Arrow keys cycle markers.');
+map.setAttribute('aria-label','Midtown Toronto. Arrow keys pan. Plus or minus zoom. Tab reaches markers. Enter opens details. Escape closes details. Arrow keys cycle markers.');
 map.setAttribute('role','region');
 
 // Directory rows can move after a refresh. Restore identity, not row index.
@@ -104,3 +125,19 @@ function restoreDirectory(){
  else{modal.querySelector('button').focus();announce('The source changed. This item is no longer listed.')}
  return true
 }
+
+// The map and overlay buttons are re-created as data arrives. Restore focus
+// within each flow, and let keyboard users leave the presenter menu directly.
+document.addEventListener('click',e=>{
+ const action=e.target.closest('[data-act]')?.dataset.act?.split(':')[0];
+ const menu=$('#demoPop'),trigger=$('#demoMenuBtn');
+ if(trigger){
+  if(menu&&action!=='demoMenu'&&!menu.contains(e.target))menu.remove();
+  trigger.setAttribute('aria-expanded',String(!!$('#demoPop')));
+  if(e.target.closest('#demoPop')&&!$('#demoPop'))trigger.focus()
+ }
+ if(['tripOpen','tripWhen','tripBackWhen','tripShort','tripShow','tripSend','tripReplan','tripSolo'].includes(action)&&s.left==='trip'){
+  $('.tripPanel h2')?.focus({preventScroll:true})
+ }
+ if(action==='layers'&&s.layerPanel&&document.activeElement===document.body)$('#right [data-act="layers"]')?.focus()
+});

@@ -45,7 +45,7 @@ function zoneNote(){
  return '<div class="zoneNote"><div><b>Mock area · No assignment</b><span>'+escapeHTML(schoolSpot.name)+'</span>'+ref(schoolLink,'TDSB address lookup')+'</div>'+btn('clearZone',ic('close',16),'','Hide mock school boundary')+'</div>'
 }
 function pointActions(t,p,controlsOnly=false){
- if(!p||!lockTypes.includes(t))return '';
+ if(!p||!lockTypes.includes(t)||typeof showExtras!=='undefined'&&!showExtras)return '';
  const saved=spotFor(t,p);
  const zone=t==='school'&&!controlsOnly?'<div class="zoneHelp"><b>Mock school area</b> · Illustrative only. The outline cannot determine school assignment or enrolment. '+ref(schoolLink,'Check a TDSB address')+'. For other boards, confirm directly.</div>':'';
  return '<div class="spotActions">'+btn('lockPoint',ic(saved?'unlock':'lock',16)+(saved?'Unlock spot':'Lock spot'),saved?'outline':'primary',saved?'Unlock spot':'Lock spot','aria-pressed="'+!!saved+'"')+
@@ -112,11 +112,11 @@ function measureLocks(h){
  }).join('')
 }
 function lockSection(h){
- if(!spotLocks.size)return '';
+ if(!spotLocks.size||typeof showExtras!=='undefined'&&!showExtras)return '';
  return '<section class="homeLocks"><div class="between"><strong>'+ic('lock',15)+' Locked spots</strong>'+btn('manageLocks','Manage','link')+'</div><small>Solid lines · Straight-line distance</small>'+measureLocks(h)+'</section>'
 }
 function lockDock(){
- if(!spotLocks.size)return '';
+ if(!spotLocks.size||typeof showExtras!=='undefined'&&!showExtras)return '';
  return btn('manageLocks',ic('lock',15)+'Locked ('+spotLocks.size+')<span>'+(mapHomes().length?'Solid · straight line':'Choose a home')+'</span>'+ic('arrow',14),'lockDock','Manage locked spots · '+spotLocks.size+' · Straight lines')
 }
 function spotOrigins(id,group=originHomes()){
@@ -149,6 +149,7 @@ function viewSpot(id,origin=home()){
  modal.dataset.view='savedSpot';modalContext={id}
 }
 function spotAction(a,b){
+ if(typeof showExtras!=='undefined'&&!showExtras&&['clearZone','showZone','lockPoint','unlock','spot','manageLocks','fitSpots'].includes(a))return true;
  if(a==='travelPoint'){const d=prefs.dests[+b];if(d)showTravelSpot(travelSpot(d));return true}
  if(a==='clearZone'){schoolSpot=null;render();map.focus({preventScroll:true});return true}
  if(a==='showZone'&&schoolSpot){

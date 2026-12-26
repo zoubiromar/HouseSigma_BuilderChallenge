@@ -1,7 +1,7 @@
 const project=(lng,lat)=>({x:((lng+180)/360*8192-2289)*4096,y:((1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)*4096-2988)*4096});
 const fromData=list=>list.map(([lng,lat,name,id])=>({...project(lng,lat),name,id}));
 const routeLink='https://www.ttc.ca/riding-the-ttc/stay-informed',schoolLink='https://www.tdsb.on.ca/Find-your/School/By-Address',floodLink='https://trca.ca/conservation/flood-risk-management/flood-plain-map-viewer/',careLink='https://open.toronto.ca/dataset/licensed-child-care-centres/',license='https://open.toronto.ca/open-data-licence/',osmLink='https://www.openstreetmap.org/copyright';
-const ref=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;
+const ref=(url,label)=>`<a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a>`;const shownLayers=['rail','bus','care','places','reach'],showExtras=false;
 let checked='',careState='',floodDate='2026-09-21',checking=false,requestId=0,careDate='2026-12-18',carePoints=fromData(citySnapshot);
 const train=geo.stations.filter(r=>r[3]==='subway').map(([x,y,name])=>({x,y,name:name+' station'}));
 const parks=[[414,25,'Eglinton Park'],[2051,-1207,'Sherwood Park'],[1901,905,'June Rowlands Park'],[810,1301,'Oriole Park'],[3443,-2016,'Sunnybrook Park'],[4823,-1722,'Wilket Creek Park'],[-1165,335,'Memorial parkland'],[-424,879,'Kay Gardner Beltline'],[3890,250,'Trace Manes Park'],[5478,686,'Thorncliffe parkland'],[1600,-2711,'Lawrence parkland'],[-155,-939,'Lytton parkland']].map(([x,y,name])=>({x,y,name}));
@@ -14,10 +14,11 @@ const config={
  park:{label:'Parks',short:'Parks',icon:'park',color:'#25804d',items:parks,hint:'Sample park centres',src:'Illustrative points on OSM parks · 19 Dec 2026',gap:'Selected illustrative park centres only. Access, opening hours and walking distance to an entrance may differ.',url:'https://www.toronto.ca/explore-enjoy/parks-recreation/places-spaces/parks-gardens-beaches/',link:'Toronto parks and gardens'},
 };
 const keyIcon=(t,size=18)=>`<span class="keyIcon${t==='bus'?' busKey':''}" style="--color:${config[t].color}">${ic(config[t].icon,size)}</span>`;
-const ordered=()=>['school','care','rail','bus','dev','places','flood','reach'].filter(active);
+const ordered=()=>['school','care','rail','bus','dev','places','flood','reach'].filter(t=>shownLayers.includes(t)&&active(t));
 function covered(h,t){return t==='care'?h.x> -1194&&h.x<5143&&h.y> -2502&&h.y<1494:h.x> -3850&&h.x<5310&&h.y> -3160&&h.y<2080}
 function measure(h,t){return isFamily(t)?familyResult(h,t):featureMeasure(h,t)}
 function rangePicker(){
+ if(!showExtras)return '';
  const common=paired()?picks.map(i=>radiusFor(homes[i])):[radiusFor(home())];
  const title=paired()?'Radius for both':'Nearby radius';
  const disabled=prefs.closest?'':' disabled';
@@ -33,11 +34,11 @@ function rangePicker(){
 }
 // One drawer controls all the visible map layers. Expansion is independent
 // of selection, and a partial group has a real mixed checkbox state.
-const drawerOrder=['school','care','transit','dev','places','flood','reach'];
-const drawerTitles={school:'School locations',care:'Child care',transit:'Transit',park:'Parks & recreation',dev:'Development proposals',places:'Services & shops',flood:'River flooding',reach:'Travel time'};
-const drawerIcons={school:'school',care:'care',transit:'bus',park:'park',dev:'build',places:'book',flood:'water',reach:'clock'};
+const drawerOrder=['school','care','transit','dev','places','flood','reach'].filter(t=>t==='transit'?shownLayers.includes('rail')||shownLayers.includes('bus'):shownLayers.includes(t));
+const drawerTitles={school:'School locations',care:'Child care',transit:'Transit',park:'Parks & recreation',dev:'Development proposals',places:'Services & shops',flood:'River flooding',reach:'Directions'};
 let expandedLayer='';
 function closestSwitch(compact=false){
+ if(!showExtras)return '';
  const text=compact?'Closest places':'Show closest places';
  const hint=!compact&&!prefs.closest?'<small>Turn on to edit</small>':'';
  return btn('closest','<span>'+text+'</span>'+hint+'<span class="switch" aria-hidden="true"></span>',compact?'nearestToggle miniToggle':'nearestToggle','Show closest places, distances and editable radius','role="switch" aria-checked="'+!!prefs.closest+'"')
@@ -45,13 +46,30 @@ function closestSwitch(compact=false){
 function drawerCheck(action,label,on,partial=false){
  return btn(action,'<span class="boxCheck">'+(partial?ic('minus',14):on?ic('check',15):'')+'</span>','drawerCheck',label,'role="checkbox" aria-checked="'+(partial?'mixed':on)+'"')
 }
+// Keep detailed feed labels, dates and mixed-source breakdowns in Sources & dates.
+function nearbyState(t){
+ if(t==='reach')return directionsOn()?'On':'Off';
+ const parts=layerParts(t);
+ if(parts.some(p=>p.state==='Loading'))return 'Loading…';
+ if(parts.some(p=>p.data.failed))return 'Refresh unavailable';
+ if(parts.some(p=>p.state==='Unavailable'))return parts.length===1?'Unavailable':'Some unavailable';
+ if(parts.some(p=>p.state==='Stale'))return 'Check dates';
+ if(parts.some(p=>p.state==='Simulated'))return parts.length===1?'Simulated':'Some simulated';
+ if(parts.length&&parts.every(p=>p.state==='Live'))return 'Live';
+ return 'On'
+}
+function nearbyBadge(t){
+ const label=nearbyState(t);
+ if(label==='On')return '';
+ return statePill(label,/unavailable|check dates/i.test(label)?'failed':label)
+}
 function locationTools(t){
  const d=config[t],n=d.items?.length;
- return '<div class="locationTools">'+(n?btn('directory:'+t,'Browse '+n,'link'):'')+refreshButton(t)+btn('info:'+t,'Source & limits','link',d.label+' source and limits')+'</div>'
+ return '<div class="locationTools">'+(n?btn('directory:'+t,'Browse '+n,'link'):'')+refreshButton(t)+btn('info:'+t,'Sources & dates','link',d.label+' sources and dates')+'</div>'
 }
 function groupItem(t){
  const on=active(t),d=config[t];
- return '<div class="subType"><button data-act="toggle:'+t+'" aria-label="'+d.label+'" class="subToggle" role="switch" aria-checked="'+on+'">'+symbolForLayer(t)+'<span>'+d.label+'</span>'+(on?statusBadge(t):'')+'<span class="switch"></span></button>'+
+ return '<div class="subType"><button data-act="toggle:'+t+'" aria-label="'+d.label+'" class="subToggle" role="switch" aria-checked="'+on+'">'+symbolForLayer(t)+'<span>'+d.label+'</span>'+(on?nearbyBadge(t):'')+'<span class="switch"></span></button>'+
  (on?locationTools(t):'')+'</div>'
 }
 function schoolControls(){
@@ -64,48 +82,50 @@ function schoolControls(){
  '<div class="between"><span role="status">'+(!active('school')?'Choose a type':layersData.school.status==='Checking'?'Loading…':selected?schoolCounts():'All school types')+'</span>'+
  btn('schoolFilter:clear','Select all','link','Select all school types')+'</div></div>'
 }
+const publicLayerNote='Prototype layer · public data';
+const isPublicLayer=t=>t==='care'||t==='places';
 function layerBody(t){
  const on=active(t);
  if(t==='transit')return groupItem('rail')+groupItem('bus')+'<small>Choose a stop to measure. City data includes platforms.</small>';
- if(t==='school')return schoolControls()+(on?locationTools(t):btn('info:'+t,'Source & limits','link'));
+ if(t==='school')return schoolControls()+(on?locationTools(t):btn('info:'+t,'Sources & dates','link'));
  if(t==='places')return '<div class="serviceTypes">'+Object.entries(placeTypes).map(([k,v])=>{
   const chosen=on&&prefs.categories.includes(k);
-  return btn('category:'+k,ic(placeGlyph(k),16)+v+(chosen?ic('check',13):''),'typeChip',v,'aria-pressed="'+chosen+'"')
+  return btn('category:'+k,legendSymbol(placeGlyph(k),placeColors[k])+v+(chosen?ic('check',13):''),'typeChip',v,'aria-pressed="'+chosen+'"')
  }).join('')+'</div>'+(on?locationTools(t):'');
- if(t==='reach')return travelForm();
- const hint={care:'Check availability with the centre.',park:'Facility points. Entrances may differ.',dev:'Proposals may never be approved or built.',flood:'River flooding only. Unshaded homes can flood.'}[t];
- return (hint?'<small>'+hint+'</small>':'')+(on?locationTools(t):btn('info:'+t,'Source & limits','link',config[t].label+' source and limits'))
+ if(t==='reach')return typeof travelZoneShown==='function'&&travelZoneShown()?travelForm():(typeof directionsForm==='function'?directionsForm():travelForm());
+ const hint={care:'Check spaces with the centre.',park:'Facility points. Entrances may differ.',dev:'Proposals may never be approved or built.',flood:'River flooding only. Unshaded homes can flood.'}[t];
+ return (hint?'<small>'+hint+'</small>':'')+(on?locationTools(t):btn('info:'+t,'Sources & dates','link',config[t].label+' sources and dates'))
 }
 function drawerRow(t){
  const isTransit=t==='transit',count=Number(active('rail'))+Number(active('bus'));
  const on=isTransit?!!count:active(t),open=expandedLayer===t;
  const partial=isTransit?count===1:t==='school'&&on&&!!schoolFilterName();
- const note=on&&(isTransit?(count===2?'Subway & TTC stops':config[active('rail')?'rail':'bus'].label):t==='school'?schoolFilterName():t==='places'?prefs.categories.length+' selected':'');
- const split=on?provenanceNote(layerParts(t)):'';
- const subtitle=split||note;
+ const note=on&&(isTransit?(count===2?'Subway & TTC stops':config[active('rail')?'rail':'bus'].label):t==='school'?schoolFilterName():t==='places'?prefs.categories.length+' selected':t==='reach'&&typeof directionNote==='function'?directionNote():'');
+ const subtitle=isPublicLayer(t)?publicLayerNote:note;
  const title=drawerTitles[t],desc=subtitle?'<span class="drawerNote">'+escapeHTML(subtitle)+'</span>':'';
  const trigger=t==='school'?'schoolExpand':'expand:'+t;
- const summary=on?statusBadge(t):'';
+ const summary=on?nearbyBadge(t):'';
  const description=on?' aria-describedby="status-'+t+'"':'';
+ const icon=isTransit?symbolForLayer('rail')+symbolForLayer('bus'):symbolForLayer(t);
  const label=isTransit?'Select all transit':t==='school'?'Select all school locations':title;
  return '<section class="drawerRow '+(open?'expanded ':'')+(on?'enabled':'')+'" data-layer="'+t+'">'+
- '<div class="drawerHeading">'+btn(trigger,'<span class="drawerIcon">'+ic(drawerIcons[t],19)+'</span><span class="drawerText"><strong>'+title+'</strong>'+desc+'</span>'+summary+'<span class="chev">'+ic('arrow',15)+'</span>','drawerExpand',t==='school'?'School filters':title+' options','aria-expanded="'+open+'" aria-controls="options-'+t+'"'+description)+
+ '<div class="drawerHeading">'+btn(trigger,'<span class="drawerIcon">'+icon+'</span><span class="drawerText"><strong>'+title+'</strong>'+desc+'</span>'+summary+'<span class="chev">'+ic('arrow',15)+'</span>','drawerExpand',t==='school'?'School filters':title+' options','aria-expanded="'+open+'" aria-controls="options-'+t+'"'+description)+
  drawerCheck(isTransit?'transitAll':'toggle:'+t,label,on,partial)+'</div>'+
- (on?'<span class="sr" id="status-'+t+'">'+escapeHTML(stateText(t))+'</span>':'')+
+ (on?'<span class="sr" id="status-'+t+'">'+escapeHTML(nearbyState(t))+'</span>':'')+
  '<div class="drawerBody" id="options-'+t+'"'+(open?'':' hidden')+'>'+layerBody(t)+'</div></section>'
 }
 function layerPanel(){
- const groupCount=drawerOrder.filter(t=>t==='transit'?active('bus')||active('rail'):active(t)).length;
- const title=backToCompare?'Comparison layers':'Map layers';
+ const groupCount=ordered().length; // Count Subway and TTC stops separately, as in the legend.
+ const title=backToCompare?'Nearby · Compare':'Nearby';
  return '<section class="panel layersPanel drawer" aria-label="'+title+'"><div class="drawerTop"><h2>'+title+'</h2>'+
  (groupCount?btn('off','Clear all','link','Turn all off'):'')+closeBtn('layers')+'</div>'+
- '<div class="scroll">'+reviewSelections()+'<div class="radiusBox">'+closestSwitch()+rangePicker()+
- '</div>'+layerRollup()+'<div class="layerList">'+drawerOrder.map(drawerRow).join('')+'</div></div>'+
+ '<div class="scroll">'+reviewSelections()+(showExtras?'<div class="radiusBox">'+closestSwitch()+rangePicker()+'</div>':'')+'<div class="layerList">'+drawerOrder.map(drawerRow).join('')+'</div></div>'+
  '<div class="drawerBottom">'+'<div>'+btn('sources',ic('info',15)+'Sources & dates','link')+
- (document.documentElement.dataset.localDrive?'<small class="offlineNote">Local data · Refresh off</small>':'<small class="offlineNote">Public sources · Check dates</small>')+'</div>'+
+ (document.documentElement.dataset.localDrive?'<small class="offlineNote">Using saved data</small>':'')+'</div>'+
  btn('layers',backToCompare?'Back to comparison':'Done'+(groupCount?' ('+groupCount+')':''),'primary')+'</div></section>'
 }
 function setLayer(t,on){
+ if(!shownLayers.includes(t)){if(!on)s.layers=s.layers.filter(k=>k!==t);return}
  if(on===active(t))return;
  s.layers=on?[...s.layers,t]:s.layers.filter(k=>k!==t);
  toggleFeatures('toggle',t)
@@ -122,9 +142,11 @@ function drawerFocus(action,scroll=false){
 }
 function drawerAction(a,b,button){
  if(a==='toggle'&&button?.closest('.quickLayers')){
+  if(!shownLayers.includes(b))return true;
   setLayer(b,true);s.layerPanel=true;expandedLayer=b;render();drawerFocus('expand:'+b,true);return true
  }
  if(a==='closest'){
+  if(!showExtras)return true;
   prefs.closest=!prefs.closest;
   const pos=$('.detail')?.scrollTop;
   render();
@@ -152,6 +174,7 @@ function drawerAction(a,b,button){
   const on=!active('rail')||!active('bus');
   setLayer('rail',on);setLayer('bus',on);render();drawerFocus(a);return true
  }
+ if(a==='category'&&!Object.hasOwn(placeTypes,b))return true;
  if(a==='category'&&!active('places')){
   prefs.categories=[b];setLayer('places',true);render();drawerFocus(button.dataset.act);return true
  }
@@ -171,36 +194,37 @@ function drawerAction(a,b,button){
 function near(h,t){
  const d=measure(h,t),out=outsideLayer(t,h);
  const category=t==='places'&&d.p?d.p.category:null;
- const status=out?'Out of coverage':stateText(t);
- const rowStatus=category?placeTypes[category]+' · '+quality(t,placeData(category)):'';
+ const status=out?'Out of coverage':nearbyState(t);
  const note=t==='places'&&wantsShops()&&!shopBounds(h)&&!out?'Shops out of coverage':'';
- const stamp=out?'':shortDate(t,d.p);
- const text=[d.name,category&&provenanceNote(layerParts(t))&&rowStatus,stamp,note].filter(Boolean).join(' · ');
- const badge=out?statePill(status):statusBadge(t);
- return btn('result:'+t,(category?legendSymbol(placeGlyph(category),'#08776c'):keyIcon(t))+'<span class="fill"><strong>'+config[t].label+'</strong> '+badge+
-  '<small class="nearPlace">'+escapeHTML(d.name)+'</small><small class="nearMeta">'+escapeHTML([category&&provenanceNote(layerParts(t))&&rowStatus,stamp,note].filter(Boolean).join(' · '))+(t==='care'&&d.p?.match===false?'<br><b class="flagged">City match uncertain</b>':'')+'</small></span><span class="dist">'+escapeHTML(d.value)+'</span>'+ic('arrow',14),
-  '',config[t].label+' · '+status+' · '+text+' · '+d.value)
+ const meta=[category&&placeTypes[category],note,t==='care'&&d.p?.match===false?'Check the address':''].filter(Boolean).join(' · ');
+ const badge=out?statePill(status):nearbyBadge(t);
+ const icon=category?legendSymbol(placeGlyph(category),placeColors[category]):symbolForLayer(t);
+ return btn('result:'+t,icon+'<span class="fill"><strong>'+config[t].label+'</strong> '+badge+
+  '<small class="nearPlace">'+escapeHTML(d.name)+'</small>'+(meta?'<small class="nearMeta">'+escapeHTML(meta)+'</small>':'')+'</span><span class="dist">'+escapeHTML(d.value)+'</span>'+ic('arrow',14),
+  '',[config[t].label,status,d.name,meta,d.value].filter(Boolean).join(' · '))
 }
 let picks=[];
 function pickButton(h,listed=false){
  const selected=picks.includes(h.id);
  const label=selected?'Remove from compare':paired()?'Replace a home':'+ Add to compare';
  return (selected?'<span class="addedState">✓ Added to compare</span>':'')+btn('pick:'+h.id,label,
-  (listed?'link':selected?'link':'primary fill')+(selected?' removePick':''),
+  (listed||selected?'link':'outline fill')+(selected?' removePick':''),
   (selected?'Remove from compare · '+h.addr:label+' · '+h.addr))
 }
 function nearPanel(h){
- const enabled=ordered().length;
- const heading=enabled?'Nearby'+(hasPoints()?' · '+radiusLabel(h):''):'Nearby layers';
- const guide=hasPoints()?'<div class="nearGuide"><small>Straight line · Partial coverage</small>'+btn('distances','Distances','link','Distances and travel times')+'</div>':'';
- const actions=enabled?btn('layers',ic('layers',16)+'Edit layers','link'):btn('layers','Choose a layer','primary');
+ const list=ordered().filter(t=>t!=='reach'||travelZoneShown());
+ const enabled=list.length;
+ const heading=enabled?'Nearby'+(hasPoints()?' · '+radiusLabel(h):''):'Nearby';
+ const guide=hasPoints()?'<div class="nearGuide"><small>Direct distances · Limited coverage</small>'+btn('distances','Distances','link','Distances and travel times')+'</div>':'';
+ const actions=btn('layers',ic('layers',16)+(enabled?'Edit':'Show places'),'link','Choose what to show nearby');
  const notes=(active('school')?'<small>'+(schoolFilterName()?schoolFilterName()+' · ':'')+'Assignment and enrolment unconfirmed.</small>':'')+
   (active('flood')?'<div class="warning">River mapping only. No safety conclusion. '+ref(floodLink,'TRCA map')+'</div>':'');
  const add=picks.length===1&&picks[0]===h.id;
- const next=paired()?btn('compare','View comparison (2)','primary fill'):add?btn('chooseHomes','Choose second home','primary fill'):btn('facts','View &amp; copy nearby summary','outline fill');
- const progress='<div class="cardCompareProgress">'+'Compare homes '+comparingLabel()+(picks.length===1?'<span>'+escapeHTML(homes[picks[0]].addr)+'</span>':'')+'</div>';
- return '<div class="line near"><div class="between"><h3>'+heading+'</h3>'+actions+'</div>'+lockSection(h)+guide+ordered().map(t=>near(h,t)).join('')+notes+
-  (add||paired()?btn('facts','View &amp; copy nearby summary','link'):'')+'</div><div class="line quick">'+progress+'<div class="compareBtns">'+(picks.includes(h.id)?'<div class="addedActions">'+pickButton(h)+'</div>':pickButton(h))+next+'</div></div>'
+ const copyFacts=kind=>showExtras?btn('facts','View &amp; copy nearby summary',kind):'';
+ const next=paired()?btn('compare','View comparison (2)','outline fill'):add?btn('chooseHomes','Choose second home','outline fill'):copyFacts('outline fill');
+ const progress=!picks.length?'':'<div class="cardCompareProgress">'+'Compare homes '+comparingLabel()+(picks.length===1?'<span>'+escapeHTML(homes[picks[0]].addr)+'</span>':'')+'</div>';
+ return '<div class="line near"><div class="between"><h3>'+heading+'</h3>'+actions+'</div>'+lockSection(h)+guide+list.map(t=>near(h,t)).join('')+notes+
+  (add||paired()?copyFacts('link'):'')+'</div><div class="line quick">'+progress+'<div class="compareBtns">'+(picks.includes(h.id)?'<div class="addedActions">'+pickButton(h)+'</div>':pickButton(h))+next+'</div></div>'
 }
 // Keep the same button grid when opening the editor. Only move it sideways
 // if it would intersect the panel. Changing the inset never changes its height.
@@ -214,6 +238,18 @@ function positionDrawerTools(panel){
   }
  }
  tools.style.removeProperty('--drawer-inset')
+}
+// A trip hides the full key. Keep one source cue beside its map controls.
+function tripLayerKey(){
+ const layers=ordered().filter(t=>t!=='reach');
+ if(!layers.length)return '';
+ const parts=layers.flatMap(layerParts),status=provenance(parts);
+ const title=layers.length===1?config[layers[0]].label:layers.length+' nearby layers';
+ const failed=parts.some(p=>p.data.failed||p.state==='Unavailable');
+ const saved=parts.some(p=>['Stale','Snapshot'].includes(p.state));
+ const label=failed&&status!=='Partially live'?(saved?'Refresh failed · saved data':'Some data unavailable'):
+  ({Snapshot:'Saved data',Stale:'Check dates',Mixed:'Mixed sources',Off:'Unavailable'})[status]||status;
+ return btn('sources','<b>'+escapeHTML(title)+'</b><span>'+escapeHTML(label)+'</span>','tripLayerKey',title+' · '+label+' · Sources & dates')
 }
 function controls(){
  const r=$('#right'),l=$('#legend');main.classList.toggle('pairOn',paired());
@@ -234,7 +270,7 @@ function controls(){
    const on=picks.every(id=>radiusFor(homes[id])===Number(button.dataset.act.split(':')[1]));
    button.classList.toggle('chosen',on);button.setAttribute('aria-pressed',String(on))
   }
- }else r.innerHTML=s.layerPanel?layerPanel():pickPoint>=0?'':overview();
+ }else r.innerHTML=s.layerPanel?layerPanel():s.left==='trip'?tripLayerKey():pickPoint>=0?'':overview();
  if(r.querySelector('.scroll'))r.querySelector('.scroll').scrollTop=scroll;
  if(listScroll)r.querySelector('.closestList')?.scrollTo(...listScroll);
  l.innerHTML=compareDock()+mapKey();
@@ -252,30 +288,33 @@ function drawContext(blocked){
 }
 function poi(put,putTransit){
  if(baseline)return;
+ const grouped=putPlaceGroups(put);
  function transit(t){
   if(!active(t))return;
   const nearest=home()?measure(home(),t).p:null,items=config[t].items;
-  const show=(p,i)=>putTransit(t,p,'point:'+t+':'+i,p===nearest);
+  const show=(p,i)=>!grouped.has(p)&&putTransit(t,p,'point:'+t+':'+i,p===nearest);
   // Give a chosen stop or nearest station first pick of the space, keeping source indices for details.
   if(nearest)show(nearest,items.indexOf(nearest));
   items.forEach((p,i)=>{if(p!==nearest)show(p,i)})
  }
  // Reserve station symbols ahead of lower-priority, denser layers.
  transit('rail');
- featurePins(put);
+ featurePins(put,grouped);
  if(active('care')){
-  const d=config.care,nearest=home()?measure(home(),'care').p:null;
-  const icon='<span style="display:inline-flex">'+ic(d.icon,17)+'</span>',status=stateText('care');
-  d.items.forEach((p,i)=>put('point:care:'+i,icon,p.name+' · '+d.label+' · '+status,cx(p.x),cy(p.y),
-   'poi poi-care'+(p.match===false?' mismatch':''),16,16,p===nearest&&!paired()&&!prefs.closest&&!spotLocks.size,p))
+  const d=config.care;
+  const icon='<span style="display:inline-flex">'+ic(d.icon,17)+'</span>',status=placeStatusLabel(stateText('care'));
+  d.items.forEach((p,i)=>!grouped.has(p)&&put('point:care:'+i,icon,p.name+' · '+d.label+' · '+status,cx(p.x),cy(p.y),
+   'poi poi-care'+(p.match===false?' mismatch':''),16,16,false,p))
  }
  transit('bus')
 }
 function checkState(){
- try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park');picks=a.picks;s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');queueSelections(a.selections)}}catch{}
+ try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park'&&t!=='reach'&&shownLayers.includes(t));if(!showExtras&&s.left==='misses')s.left='list';picks=a.picks;s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);if(!showExtras)prefs.closest=false;sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');if(showExtras)queueSelections(a.selections)}}catch{}
 }
 function persist(){
- if(baseline)return;
+ // Rehearsal links seed a fictional watch list. Never save that seed over
+ // a visitor's own map. Same-tab trip reloads are handled in session.js.
+ if(baseline||new URLSearchParams(location.search).has('demo'))return;
  try{
   sessionStorage.setItem('hs-nearby-2',JSON.stringify({s,picks,prefs,sharedDates,q:appliedQuery,selections:selectionRefs()}));
   storageWarning=false

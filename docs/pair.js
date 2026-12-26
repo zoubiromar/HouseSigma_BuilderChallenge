@@ -8,7 +8,7 @@ function paired(){return !baseline&&picks.length===2}
 function ownsRadius(id){
  return !baseline&&!!homes[id]&&(paired()?picks.includes(id):s.left==='detail'&&s.focus===id)
 }
-function canEditRadius(id){return prefs.closest&&ownsRadius(id)}
+function canEditRadius(id){return (typeof showExtras==='undefined'||showExtras)&&prefs.closest&&ownsRadius(id)}
 function pairStyle(i){return i===0?'homeOne':i===1?'homeTwo':'homeOther'}
 function isCompared(h){return paired()&&picks.includes(h.id)}
 function homeNumber(i){
@@ -17,9 +17,9 @@ function homeNumber(i){
 function pairSwitches(card=false){
  if(!paired())return '';
  return '<div class="pairSwitches" role="group" aria-label="Switch between compared homes">'+picks.map((id,i)=>{
-  const h=homes[id],style=i?'Dashed':'Solid';
-  const text='Home '+(i+1)+' · '+h.addr+(filterException(h)?' · '+filterException(h):'')+(prefs.closest?' · '+style.toLowerCase():'')+' · '+radiusLabel(h)+' radius';
-  const key=filterException(h)?escapeHTML(filterException(h)):prefs.closest?'<span></span> '+radiusLabel(h)+'<em> · '+style+' ring'+'</em>':radiusLabel(h)+' radius';
+  const h=homes[id],style=i?'Dashed':'Solid',showRadius=typeof showExtras==='undefined'||showExtras;
+  const text='Home '+(i+1)+' · '+h.addr+(filterException(h)?' · '+filterException(h):'')+(showRadius&&prefs.closest?' · '+style.toLowerCase():'')+(showRadius?' · '+radiusLabel(h)+' radius':'');
+  const key=filterException(h)?escapeHTML(filterException(h)):!showRadius?'':prefs.closest?'<span></span> '+radiusLabel(h)+'<em> · '+style+' ring'+'</em>':radiusLabel(h)+' radius';
   return btn('switchHome:'+id,homeNumber(i)+'<span class="homeTabText"><b>'+escapeHTML(h.addr)+'</b><span class="pairKey">'+key+'</span></span>',
     'pairTab '+pairStyle(i),text,'aria-pressed="'+(s.focus===id&&s.left==='detail')+'"')
  }).join('')+(card?btn('hide',ic('close',19),'pairClose','Close listing'):'')+'</div>'

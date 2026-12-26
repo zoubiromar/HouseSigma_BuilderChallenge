@@ -7,6 +7,7 @@ function ensureNetwork(){
    networkWorker=new Worker('./network.js'+releaseTag);
    networkWorker.onmessage=({data})=>{
     if(data.kind==='walkLine'){receiveWalk(data);return}
+    if(data.kind==='route'){if(typeof receiveRoute==='function')receiveRoute(data);return}
     if(data.id!==generation.reach)return;
     if(data.error){stopRouting(data.id,data.error);return}
     clearTimeout(healthTimer);
@@ -14,7 +15,7 @@ function ensureNetwork(){
     layersData.reach={status:'Snapshot',network:true,shapes,zones:data.zones,date:'2026-12-14',detail:'Street estimate · '+data.zones.map((z,i)=>letters[i]+' '+z.speed+' km/h, '+z.snap+' m to network').join(' · ')};
     reachCache.clear();syncResult('reach')
    };
-   networkWorker.onerror=()=>{networkWorker?.terminate();networkWorker=null;failWalks();if(layersData.reach.status==='Checking'&&prefs.engine==='street')stopRouting(generation.reach,'Unavailable')}
+   networkWorker.onerror=()=>{networkWorker?.terminate();networkWorker=null;failWalks();if(typeof failRoutes==='function')failRoutes();if(layersData.reach.status==='Checking'&&prefs.engine==='street')stopRouting(generation.reach,'Unavailable')}
   }
   return networkWorker
 }
@@ -36,6 +37,12 @@ function stopRouting(id,status){
 }
 function setEstimate(){
  if(!active('reach')){generation.reach++;layersData.reach={status:'Off',shapes:[],detail:'Choose travel time to calculate areas.'};return}
+ if(typeof travelZoneShown==='function'&&!travelZoneShown()){
+  generation.reach++;prefs.limit=false;
+  layersData.reach={status:'Snapshot',network:true,shapes:[],date:'2026-12-14',detail:'Directions · street estimate · no traffic'};
+  if(typeof refreshDirections==='function')refreshDirections();
+  return
+ }
  if(prefs.engine==='live'){
   generation.reach++;prefs.limit=false;reachCache.clear();
   layersData.reach={status:'Unavailable',shapes:[],detail:'Run a new search for these settings. Nothing sent automatically.'};
@@ -134,9 +141,11 @@ function pointQuality(t,p){
  const origin=t==='places'?(part.id==='shops'?'OpenStreetMap':'City of Toronto'):
   part.state==='Simulated'?'Illustrative point':t==='rail'&&part.data.status==='Snapshot'?'OpenStreetMap':'City of Toronto';
  const note=[origin,stamp,provenanceNote(parts)].filter(Boolean).join(' · ');
- return '<details class="pointSource"><summary>'+(t==='places'?legendSymbol(placeGlyph(p.category),'#067769'):keyIcon(t,16))+'<b>'+escapeHTML(title)+'</b>'+
-  (t==='places'?statePill(partLabel(part),part.state):statusBadge(t))+'<span>Source & dates</span></summary>'+qualityCard(t)+'</details>'+
-  (note?'<small class="pointStamp">'+escapeHTML(note)+'</small>':'')
+ const icon=t==='places'?legendSymbol(placeGlyph(p.category),typeof placeColors==='undefined'?'#067769':placeColors[p.category]):keyIcon(t,16);
+ const badge=t==='places'?statePill(partLabel(part),part.state):statusBadge(t);
+ return '<details class="pointSource"><summary>'+icon+'<b>'+escapeHTML(title)+'</b><span>Sources & dates</span></summary>'+
+  '<div class="row"><b>'+escapeHTML(title)+'</b>'+badge+'</div>'+
+  (note?'<small class="pointStamp">'+escapeHTML(note)+'</small>':'')+qualityCard(t)+'</details>'
 }
 function qualityCard(t){
  const parts=layerParts(t),seen=new Set();
@@ -184,6 +193,7 @@ function syncResult(t){
    showInfo(t,item||null,modalContext?.h)
   }
   else if(v==='directory'&&modal.dataset.layer===t)directory(t);
+  else if(v==='placeGroup')refreshPlaceGroup();
   if(key)modal.querySelector('[data-act="'+CSS.escape(key)+'"]')?.focus({preventScroll:true});
   modal.scrollTop=y
  }

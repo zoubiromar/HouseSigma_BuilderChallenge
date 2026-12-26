@@ -1,0 +1,121 @@
+/* The panel keeps one action at the bottom, with its own scroll area. */
+.tripDock{flex-wrap:wrap}
+.tripPanel{width:372px;overflow:hidden;color:#183740;--accent:#056974;--sea:#e8f6f5}
+.tripPanel .panelHead{padding:7px 12px 7px 18px}
+.tripPanel h2,.tripModeTag,.tripNext,.tripSummary,.tripInput,.tripReturn{display:flex;align-items:center;gap:8px}
+.tripPanel h2{gap:12px}
+.tripModeTag,.tripEnd{border-radius:99px;padding:4px 9px;background:var(--sea);color:#055a63;font-size:13px;letter-spacing:0;font-weight:650;gap:4px}
+.tripPanel .scroll{padding:12px 16px 16px;scroll-padding-block:8px;scrollbar-width:thin;overflow-wrap:anywhere}
+.tripPanel p,.tripPanel li{line-height:1.4}
+.tripPanel .row,.tripPanel .chips{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}
+.tripPanel h3{font-size:16px;letter-spacing:-.3px;margin:16px 0 5px}
+.tripPanel .scroll>h3:first-child{margin-top:0}
+.tripPanel .link,.tripPanel .outline,.tripInfo summary,.tripInfo a,.tripReturn .outline,#left .tripListAction{color:#05616b}
+.tripPanel button,.tripCardAction,.tripListAction,.tripReturn button,#legend .tripDock button,.demoPop button{min-height:40px;min-width:40px}
+.tripPanel .outline,.tripReturn .outline{border-radius:9px;border-color:#8fbcbf;font-size:14px}
+.tripPanel .primary,.tripCardAction.primary{background:#056974;border-radius:9px;min-height:44px}
+.tripPanel .primary:hover:not(:disabled),.tripCardAction.primary:hover:not(:disabled){background:#064c55}
+.tripPanel .chip{border:1px solid #bdcfd0;border-radius:12px;background:white;padding:6px 11px;font-size:14px}
+.tripPanel .chip.on{background:var(--sea);border-color:var(--accent);color:#065d68;box-shadow:inset 0 0 0 1px var(--accent);font-weight:650}
+.tripPanel label{display:block;font-size:14px;font-weight:650;margin:12px 0 5px}
+.tripPanel input{width:100%;min-width:0;min-height:42px;border:1px solid #a7bbbf;border-radius:9px;padding:8px 10px;font-size:15px}
+.tripPanel input::placeholder{color:#576c73}
+.tripProfile{font-size:13px;color:#445c64;border-top:1px solid #dce7e8;margin-top:16px;padding-top:12px}
+.tripPanel #tripNext{margin:14px 0 4px}
+.tripModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;padding:3px;margin:0 0 8px;background:#eef4f4;border-radius:12px}
+.tripPanel .tripModes .chip{border:1px solid transparent;border-radius:9px;background:transparent;color:#294147;font-weight:600}
+.tripPanel .tripModes .chip:hover{background:white}
+.tripPanel .tripModes .chip.on{background:#056974;color:#fff;border-color:#056974}
+.tripSummary{justify-content:space-between;flex-wrap:wrap;margin:12px 0 2px;font-size:15px;letter-spacing:-.2px}
+.tripSummary strong{font-size:14px;color:var(--accent);white-space:nowrap}
+.tripSummary+.tripMeta{margin:0 0 12px}
+.tripHomeRow{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #e6ecec}
+.tripStop{position:relative;margin:3px 0}
+.tripNum{width:28px;height:28px;border-radius:50%;background:#076c77;color:white;display:grid;place-items:center;font-weight:700}
+.tripPanel .tripSelect{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;width:100%;justify-content:start;text-align:left;white-space:normal;line-height:1.4;padding:8px 9px;border:1.5px solid transparent;border-radius:11px}
+.tripPanel .tripSelect.chosenStop{background:var(--sea);border-color:#419096}
+.tripSelect small{color:#405760;margin-top:2px}
+.tripSelect .tripEnd{font-size:12px;padding:2px 7px;background:#f0f4f5;color:#39555d;display:inline-block;vertical-align:1px;margin-left:3px}
+.chosenStop .tripEnd{background:white;color:#064f59}
+.chosenStop .tripNum{background:#112f39;color:#fff;box-shadow:0 0 0 2px #ffcf54}
+.tripSelect .tripConfirmation{color:#70450b}
+.tripSelect .confirmed{color:#09633c;font-weight:650}
+.tripHeld{margin:5px 2px 0 48px;color:#405760;font-size:13px;line-height:1.45}
+.tripInfo summary{cursor:pointer;font-weight:650;min-height:40px;line-height:40px;width:max-content}
+.tripInfo p{line-height:1.5;margin-bottom:6px}
+.tripNext{position:relative;margin-left:23px;gap:6px;border-left:2px dotted #81babc;padding:4px 0 4px 22px;color:#075d66;font-size:13px;font-weight:650}
+.tripEdit{justify-content:space-between}
+.tripRecipient{display:block;text-align:center;color:#435b65;font-size:12px;line-height:16px;margin:0 0 4px}
+.tripSend{padding:10px 16px 12px;border-top:1px solid #dce7e8;box-shadow:0 -4px 12px #133b4408}
+.tripMeta,.tripInfo{color:#455f66;font-size:13px}
+.tripWarn,.tripOk{border-radius:9px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.tripWarn{background:#fff4e2;color:#643908}
+.tripOk{background:#eef8f4;color:#21484b}
+.tripOk p{margin:4px 0}
+.tripOk .primary{margin-top:8px}
+.tripDistance{display:grid;gap:8px}
+.tripDistance .outline{margin-top:6px}
+.sigmai{color:#456069;font-size:12px;margin-top:5px}
+.walkWork{color:#086774;font-weight:650;margin-top:3px}
+.timeline{list-style:none;margin:12px 0;padding:0}
+.timeline li{padding:4px 0 4px 12px;border-left:3px solid #c5d4d6;font-size:13px}
+.timeline .done{border-left-color:#087c89}
+.tripReturn{padding:7px 12px;background:#e7f6f7;border-bottom:1px solid #d5e6e8;font-size:14px}
+.tripCardAction{flex:1;margin-top:8px}
+#left .listCompare .tripListAction{font-size:13px;font-weight:700;min-height:40px}
+
+/* Route pins, leg labels and start/end tags. */
+#pins .price.tripHome{z-index:6;background:#102f36;color:white;border:2px solid #ffd25a;box-shadow:0 0 0 2px #087c89,0 2px 8px #14353b66;font-size:13px;font-weight:750;padding:5px 8px;min-height:40px;border-radius:10px}
+#pins .price.tripHome:after{border-top-color:#102f36}
+#pins .price.tripTooFar{width:80px;border-color:#ffd25a;background:#733e08;box-shadow:0 2px 6px #55370733}
+#pins .price.tripTooFar:after,#pins .tripPin:after{display:none}
+#pins .tripPin{z-index:7;background:#076975;color:white;border-radius:50%;width:44px;height:44px;min-height:44px;padding:0;font-size:21px;font-weight:800;border:3px solid white;box-shadow:0 2px 8px #14353b66}
+#pins .tripPin.chosenStop{z-index:8;background:#112f39;box-shadow:0 0 0 4px #ffd25a,0 2px 9px #14353b99}
+#pins .tripPin:focus-visible{outline:3px solid #075dae;outline-offset:5px}
+main:has(.tripPanel) #right .overview,main:has(.tripPanel) #legend,main:has(.tripPanel) #scale,main:has(.tripPanel) #pins .pairPin{display:none}
+#linksMap .tripLeg,#linksMap .tripLegHalo{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#linksMap .tripLeg{stroke:#087783;stroke-width:5}
+#linksMap .tripLegHalo{stroke:white;stroke-width:9}
+#linksMap .tripLeader{stroke:#175660;stroke-width:2}
+#linksMap .tripOrigin{fill:#175660;stroke:white;stroke-width:1}
+#linksMap .tripBubble{fill:white;stroke:#12626b;stroke-width:1.5}
+#linksMap .tripCaption{fill:#123942;font:700 13px Arial,sans-serif}
+#linksMap .tripGlyph{fill:none;stroke:#06626e;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#linksMap .tripEdge .tripBubble{fill:#163943;stroke:white}
+#linksMap .tripEdge .tripCaption{fill:white;font-size:12px}
+#linksMap .tripMin{fill:#086774;font:700 12px Arial,sans-serif;stroke:white;stroke-width:4;paint-order:stroke}
+
+.dirMore{margin-top:4px}
+.dirMore summary{cursor:pointer;color:#087784;font-weight:650;font-size:13px}
+.dirModes{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.dirModes .chip{flex-direction:column;align-items:flex-start;gap:1px;min-height:40px;padding:6px 12px;border:1px solid var(--edge);border-radius:12px;background:white;line-height:1.15}
+.dirModes .chip b{font-size:14px}
+.dirModes .chip.on{background:#e7f6f7;border-color:var(--teal);color:#086774}
+.dirEnds label{display:block;font-size:13px;font-weight:650;margin-top:8px}
+.dirEnds select{display:block;width:100%;margin:4px 0;padding:6px 8px;border:1px solid var(--edge);border-radius:6px;background:white}
+.dirFail{color:#6b3a0c;font-size:13px;font-weight:650;margin:6px 0}
+#linksMap .dirEnd{fill:#087c89;stroke:#fff;stroke-width:2}
+#linksMap .dirEndText{fill:#fff;font:700 11px Arial,sans-serif}
+main.dirDrop #left{visibility:hidden}
+.demoBtn{height:100%;border-radius:0;font-weight:700}
+.demoPop{position:fixed;z-index:40;top:48px;right:10px;background:white;color:#243238;border-radius:10px;box-shadow:var(--shadow);padding:6px;display:grid;min-width:210px;max-width:calc(100vw - 12px);max-height:70dvh;overflow:auto}
+.demoPop button{justify-content:flex-start;width:100%;color:#243238;white-space:normal}
+
+@media(max-width:899px){
+ /* Match tripMapBox(). The map centre sits above the sheet. Credits
+    remain below the sheet and map controls occupy a separate top row. */
+ main:has(.tripPanel) #map{top:-26.5%}
+ main:has(.tripPanel) #left{width:100%;height:53%;bottom:20px;top:auto}
+ main:has(.tripPanel) #left .tripPanel{margin:0 6px;width:calc(100% - 12px);max-width:none;border:0;border-radius:15px;box-shadow:0 0 1px #153d4344,0 2px 18px #153d433b}
+ main.detailOpen:not(.layersOpen):has(.tripPanel) #tools{top:7px;right:8px;bottom:auto;display:flex;gap:5px}
+ main.detailOpen:has(.tripPanel) #tools .round{height:40px;width:40px;min-height:40px}
+ .tripPanel .panelHead{padding:4px 10px 4px 15px}
+ .tripPanel .scroll{padding:9px 13px 13px}
+ .tripPanel .tripSend{padding:7px 12px}
+ .tripPanel input{font-size:16px}
+ .demoPop{right:6px}
+}
+@media(max-height:530px) and (max-width:899px){
+ .tripPanel .tripSend{padding:3px 8px}
+ .tripPanel .panelHead{padding-block:0}
+}

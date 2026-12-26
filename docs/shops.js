@@ -70,7 +70,7 @@ async function getShops(){
    }));
    result.push(...row.flat())
   }
-  const items=result.filter(inWindow);
+  const items=result.filter(p=>Object.hasOwn(placeTypes,p.category)&&inWindow(p));
   if(!items.length)throw Error('No usable points');
   if(ticket!==shopVersion)return;
   // A newly downloaded static tile set is still a snapshot. Its capture

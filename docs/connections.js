@@ -226,6 +226,7 @@ function drawWalkPreview(canvas,{h,p},path){
  }
 }
 function refreshWalkReadouts(key){
+ if(typeof tripWalkReady==='function'&&String(key).startsWith('trip:'))tripWalkReady(key);
  refreshHighlight(key);
  if(modal.open&&modalContext?.trip?.routeKey===key)displayPointTrip(modalContext.trip);
  if(!modal.open||modal.dataset.view!=='distances')return;

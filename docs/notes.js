@@ -1,48 +1,54 @@
+const productParagraphs=[
+ "“Can I see these three homes on Tuesday after work?” Asking about each home separately leaves a renter to piece together the answers, if they come. In an App Store review on 15 April 2026, one HouseSigma renter reported sending about eight requests, hearing nothing and losing at least four places. That account shows what a missed reply can cost. It doesn't tell us how often it happens.",
+ "Viewing Trip lets a renter choose two to four homes, a time window and how they'll travel. It shows whether the visits fit on foot, by bike or by car before the renter sends one request. In the demo, an occupied home comes first so the visit can finish by 8 pm. Renters without an agent can see who claims their trip and when a reply is due. In Team view, simulated SigmaAI drafts a brief and reply for an agent to review and approve. If nobody claims the request by the deadline, it passes to another agent. I'd measure time to first agent action and the share of renters who get a human reply within 30 minutes during desk hours. That's a proposed target. The listings and handoff are simulated."
+];
 function about(){
- modal.className='';dialog('Midtown map prototype',`<p>Choose what matters nearby, then compare two homes with a separate radius for each. No account, message or booking is involved.</p>
- <h3>Try a family’s shortlist</h3><p>Choose <b>Edit layers</b>. Turn on Services &amp; shops, River flooding and Travel time. Use <b>+ Add location</b> for another destination and check the overlap. Select a teal price, then <b>Add to compare</b>. Repeat on another home. Open <b>View &amp; copy nearby summary</b> to review the facts an agent could reuse.</p>
- <p>Select a home and a place icon to see its distance, even outside the radius. Turn on <b>Closest places</b> to show editable rings and straight lines to the nearest mapped places in range. Turn it off to hide both and lock the saved radii. Nearby results still use those distances. Click a line for highlights. Choose the place icon or <b>Place details &amp; source</b> for full details. Tab and Enter work too. For TTC stops, select a home and choose a specific stop. Check the direction and service with TTC.</p>
- <p><b>Lock spot</b> keeps a specific place through home and radius changes. Solid lines show locked distances, dashed lines show nearby ones. Both measure straight lines. Manage locks to fit them on the map. This tab rechecks public locks and chosen TTC stops against enabled layers on reload. Private pin locks are omitted. Reset clears the selections. Shared links exclude stops and locks.</p>
- <p>Select a school for a <b>Mock</b> outline. It cannot establish assignment. Use the TDSB address lookup for public schools or check with the relevant board.</p>
- <p>Drag the edge of the selected home’s ring to resize it. When comparing two homes, drag either ring independently. Use the arrow keys on its handle for 10 m steps or Shift and an arrow for 1 m. Escape cancels a drag. In <b>Edit layers</b>, enter exact metres for each compared home or use <b>Radius for both</b> for a shared preset.</p>
- <p>Use Results to see matches and close misses separately. A close miss has only one small filter difference. Teal house counts expand into smaller groups and price tags. D means detached, S semi-detached, T townhouse and C condo.</p>
- <div class="info spaced">All homes, addresses, prices, statuses and AI-generated images are fictional. Illustrative layers are marked Simulated and fictional travel estimates are marked Mock. Check each layer for its source. This independent prototype covers part of Midtown Toronto.</div>
- <div class="row spaced">${btn('research','Research','outline')}${btn('sources','Map sources','outline')}${btn('startLayers','Map layers','primary')}</div>`);modal.dataset.view='about'
+ modal.className='';
+ dialog('Viewing trip',productParagraphs.map(p=>'<p>'+escapeHTML(p)+'</p>').join('')+`
+ <p class="independent">Independent candidate prototype. Not affiliated with HouseSigma.</p>
+ <h3>What this prototype doesn't do</h3>
+ <ul>
+ <li>It does not send a request or book a showing.</li>
+ <li>It does not confirm a time. A stop stays waiting until a person records the listing agent's answer.</li>
+ <li>It does not answer a pet, parking, or access question.</li>
+ <li>It does not use real listings, real people, or a live lead system.</li>
+ <li>It offers no transit routing or live traffic.</li>
+ </ul>
+ <h3>Data notices</h3>
+ <ul>
+ <li>Every home, person, price, and photo is invented. Photos are labelled AI images.</li>
+ <li>SigmaAI here is simulated. It does not call a model.</li>
+ <li>Walk, Bike and Drive times are estimates. Drive includes 5 minutes to park at each home. Mock times are examples.</li>
+ <li>The reply promise and the team counts are mock.</li>
+ <li>Viewing requests and agent replies stay in this tab. Nearby layers can check public map data for Midtown Toronto.</li>
+ </ul>
+ <div class="row spaced">${btn('research','Evidence','outline')}${btn('sources','Map sources','outline')}</div>`);
+ modal.dataset.view='about'
 }
 const arcBase='https://gis.toronto.ca/arcgis/rest/services/';
 function sources(){
  let last=modal.open&&modal.dataset.view==='sources'?modal.scrollTop:0;
- modal.className='';dialog('Map sources & dates',`<div class="sources">
- <p><b>Live</b> means the app recently retrieved and validated data. Records can be older. There is no continuous feed. <b>Partially live</b> combines a Live source with another state. <b>Mixed</b> combines different non-live states. Checks use Toronto time with UTC below. Record dates, hours and service can differ. Snapshots are saved copies. Stale data needs rechecking. Simulated points and Mock times are illustrative.</p>
- <p><b>Partial coverage</b> describes geography and gaps, regardless of freshness. City and TRCA layers cover a Midtown window (43.69–43.74° N, 79.44–79.34° W). Shop coverage is smaller. Missing results never establish absence.</p>
- ${document.documentElement.dataset.localDrive?'<p class="info">Offline layers · Bundled snapshots and illustrative examples only. Public refresh is off. River coverage is unavailable.</p>':btn('refresh','Refresh active public sources','outline')}
- ${localDriveMode()==='mock'?'<p>Mock times and distances are fictional. When no walking path is available, Mock walk uses 1.2 × straight-line distance at 4.8 km/h. Mock drive uses 1.3 × at 25 km/h. Neither checks roads or traffic.</p>':localDriveMode()==='demo'?'<p>Driving requests require separate confirmation.</p>':''}
- ${keys.filter(t=>t!=='park').map(t=>`<article>${cardInfo(t,null,null)}</article>`).join('')}
- <article><h3>Streets and distances</h3><p>${ref('https://openfreemap.org/','OpenFreeMap')} · © ${ref('https://openmaptiles.org/','OpenMapTiles')} · © ${ref(osmLink,'OpenStreetMap contributors')}. Vector tiles dated 14 Dec 2026. The adapted street database is available under ${ref('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}. Map updates vary by contributor. The map is bounded and some symbols are simplified or hidden when crowded.</p>
- <p>Distances use local map scale and are rounded to roughly 10 m. They omit entrances, crossings, fences and accessible routes. The radius affects nearby results only. Flood shading is independent of radius.</p>${btn('download','Save adapted map data','link')}</article>
- <p>All listings, photos and simulated examples were made for this demo. No MLS data is included. ${ref('./privacy.html','Privacy and terms')}</p></div>`);modal.dataset.view='sources';modal.scrollTop=last
+ const shown=typeof keys==='undefined'?[]:keys.filter(t=>t!=='park'&&(typeof shownLayers==='undefined'||shownLayers.includes(t)));
+ const cards=shown.map(t=>'<article><h3>'+escapeHTML(config[t].label)+'</h3><p>'+(typeof statusBadge==='function'?statusBadge(t):'')+'</p></article>').join('');
+ modal.className='';
+ dialog('Map sources',`<div class="sources">
+ <p>Live means a recent check. Snapshot is a saved copy. Mock and Simulated are examples. Stale needs another look.</p>
+ ${document.documentElement.dataset.localDrive?'<p class="info">Offline copy. Public refresh is off.</p>':btn('refresh','Refresh public sources','outline')}
+ ${cards}
+ <article><h3>Streets</h3><p>${ref('https://openfreemap.org/','OpenFreeMap')} · © ${ref('https://openmaptiles.org/','OpenMapTiles')} · © ${ref(osmLink,'OpenStreetMap contributors')}. Tiles dated 14 Dec 2026. Street data is under ${ref('https://opendatacommons.org/licenses/odbl/1-0/','ODbL 1.0')}.</p>${btn('download','Save map data','link')}</article>
+ <p>Every listing and photo was made for this demo. ${ref('./privacy.html','Privacy and terms')}</p></div>`);
+ modal.dataset.view='sources';modal.scrollTop=last
 }
 function research(){
- modal.className='';dialog('Why these layers?',`<p class="sub">Research checked 19 Dec 2026 · Toronto pilot</p>
- <h3>Five purchase priorities beyond price</h3><p>${ref('https://www.c21.ca/files/2026/03/CENTURY-21-Canada-Spring-2026-Survey-The-Great-Canadian-Housing-Gap-1.pdf#page=21','Ipsos for Century 21 Canada, February 2026, p. 21')} asked 439 likely buyers to choose five factors. These are selection rates. Price was excluded from that question and was the leading barrier in the ${ref('https://www.c21.ca/2026/03/25/the-great-canadian-housing-gap-55-per-cent-of-canadians-say-theyre-not-living-in-their-ideal-home','broader survey')}.</p>
- <table><thead><tr><th>Rank & factor</th><th>Share</th><th>Product and data choice</th></tr></thead><tbody>
- <tr><td>1. Condition</td><td>40%</td><td>${ref('https://open.toronto.ca/dataset/building-permits-cleared-permits/','Permit records')} can establish a permit history only. No condition score.</td></tr>
- <tr><td>2. Location</td><td>38%</td><td>Map the nearby places buyers select. Use local source dates.</td></tr>
- <tr><td>3. Space for family or pets</td><td>32%</td><td>Keep beds and floor area with the home. Use a licensed listing feed.</td></tr>
- <tr><td>4. Yard</td><td>29%</td><td>Use a declared yard field. A nearby park cannot establish private space.</td></tr>
- <tr><td>5. Ease of upkeep</td><td>28%</td><td>Property type can help narrow a search. No reliable public measure of effort was verified.</td></tr></tbody></table>
- <p class="sub">In the same question, amenities drew 22%, nature 18% and transit 13%. Proximity matters to a subset. Layers stay optional. ${ref('https://support.crea.ca/DDF/Home/reaw','CREA feed terms')} illustrate why listings require a separate agreement.</p>
- <details open><summary>Families and daily routines</summary><p>In a ${ref('https://www.newswire.ca/news-releases/vast-majority-of-canadian-parents-want-access-to-school-information-during-home-search-621124963.html','2017 RE/MAX and Leger survey')}, 84% of Canadian parents wanted school information while looking. This older finding supports a question to test today. It does not establish current demand for this design.</p>
- <p>${ref('https://www.newswire.ca/news-releases/86-per-cent-of-canadians-like-the-quality-of-life-in-their-neighbourhoods-finds-re-max-canada-805011019.html','RE/MAX and Leger in 2024')} also examined access to work, walking, green space, schools and child care. For families, try a school, a care centre and a station under one distance rule. A river layer tests how people interpret uncertainty. It was not among the five surveyed priorities.</p></details>
- <details><summary>Observed, reported and unknown</summary><p><b>Observed in the supplied desktop image</b> · A lease search, filters, teal prices, orange counts, school markers, a school toggle, stacked-layers icon, base transit symbols and OSM attribution. That image establishes appearance only.</p>
- <p><b>Published evidence</b> · ${ref('https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256','HouseSigma’s iOS notes')} describe school-score filtering, amenities and map preview cards. The brief also reports climate information on listings. ${ref('https://www.realtor.com/homemade/map-view/','Realtor.com')} documented combining transit, schools and local amenities. ${ref('https://www.zillow.com/news/school-information-home-search/','Zillow')} puts school details in the search experience.</p>
- <p><b>Unknown</b> · HouseSigma’s ${ref('https://housesigma.com/blog-en/terms-of-use/','terms')} restrict collection and reuse. The robots file was inaccessible in the initial review. No live product session, account or agent workflow was tested. Desktop control behaviour, current layer choices, saved state and existing comparison tools remain unverified.</p>
- <p><b>Inference to test</b> · Buyers might ask agents to repeat local lookups during shortlisting. Before claiming a gap, open the desktop stack, inspect its layers, select two properties, and check whether distances, caveats and sources already carry into a reusable comparison.</p></details>
- <details><summary>API checks, limits and operations</summary><p>On 20 Dec 2026 a local browser retrieved 101 school locations, 105 child care locations, 661 TTC stops, four subway points, 142 recreation locations and 21 library or EarlyON points from the City. Thirty-six of 46 older child care IDs matched within 100 m. Missing matches may reflect changes or coverage. Stop times lack a service date.</p>
- <p>The planning query grouped 88 files from four wards. One address row failed location checks. All 244 accepted address rows reported inconsistent edit dates. The page flags those dates and links to the City. Source checks do not validate approval or construction. TRCA returned 12 polygons and 124 line records. These counts describe one query, not property risk.</p>
- <p>Local browser reads succeeded against the City GIS and TRCA endpoints. The older catalogue refresh had failed on the public host. Retest on the target origin. Validate dates, geometry, row counts, service licences and attribution before publication. Quarantine abrupt changes and flag stale or unavailable coverage. Route feed issues to the data owner. Never open an agent task automatically.</p>
- <p>Defer national coverage, traffic, guaranteed commute times, school rankings and parcel-level risk. A ${ref('https://open.toronto.ca/dataset/king-st-transit-pilot-bluetooth-travel-time-summary/','corridor travel-time summary')} cannot predict a household’s commute. Each municipality and board needs separate coverage and rights checks.</p></details>
- <details><summary>How to test the impact</summary><p>First audit a sample of anonymized local questions. If routine lookups are rare or already solved, drop the feature. Otherwise randomize eligible Midtown buyers between the current map and the added comparison. Compare agent minutes on repetitive location questions per 100 buyers within seven days. Include those who never contact an agent.</p>
- <p>Track time to a two-home shortlist and watch for lower viewing intent, bad data, and false confidence in school or flood answers. Stop if understanding worsens. Only then test real pedestrian routes to verified entrances.</p></details>${btn('sources','Map sources and live checks','outline spaced')}`);modal.dataset.view='research'
+ modal.className='';
+ dialog('Evidence',`<p class="sub">The note uses only these sources.</p>
+ <ul>
+ <li>${ref('https://itunes.apple.com/ca/rss/customerreviews/page=1/id=1255490256/sortby=mostrecent/json','App Store reviews')}: eight reviews with no agent reply, five since 2024 and three from renters. Rental complaints went 0, 2 and 4 a year from 2024. On 15 April 2026 one renter sent about 8 requests, heard nothing, and lost at least 4 places.</li>
+ <li>${ref('https://www.trustpilot.com/review/housesigma.com?stars=1&stars=2&stars=3','Trustpilot, low stars')}: most of the 17 reviews are about brokerage service, agent replies, or rentals.</li>
+ <li>${ref('https://www.urbanation.ca/news/rental-recovery-begins-gtha-vacancy-and-incentives-fall','Urbanation, Q3 2026')}: Toronto condo listings fell 25% to 0.7 months of supply.</li>
+ <li>${ref('https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256','HouseSigma on the App Store')}: more than 2 million users.</li>
+ <li>HouseSigma's site: tours are where the brokerage gains clients, and Premium data is free for clients who book a tour. Request volume and reply times are not published.</li>
+ <li>${ref('https://www.ontario.ca/laws/statute/06r17','Residential Tenancies Act s. 26(3)')}: the 8 am to 8 pm showing line. Not legal advice.</li>
+ </ul>`);
+ modal.dataset.view='research'
 }
-

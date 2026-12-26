@@ -7,7 +7,9 @@ let prefs=newPrefs(),pickPoint=-1;
 const layersData={},generation={};
 const calendar='Next weekday · Toronto';
 const timeSummary=()=>prefs.dests.map((d,i)=>(prefs.dests.length>1?letters[i]+' ':'')+(d.custom?'custom point':d.name)+' · '+modes[d.mode]+' '+d.minutes+' min').join(' / ');
-const placeTypes={library:'Libraries',family:'EarlyON',...retail};
+// The parser recognises older POIs, but only these four categories are offered.
+const placeTypes={library:'Libraries',family:'EarlyON',supermarket:retail.supermarket,pharmacy:retail.pharmacy};
+const placeColors={library:'#08776c',family:'#36712f',supermarket:'#854473',pharmacy:'#41639c'};
 const cityNotice='Contains information licensed under the Open Government Licence – Toronto.';
 const trcaLicense='https://trca.ca/about/open-data-licence/';
 const ttLink='https://docs.traveltime.com/api/reference/isochrones';
@@ -17,8 +19,8 @@ function setSimulation(){
 }
 Object.assign(paths,{clock:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 6v6l4 2',build:'M3 21h18M5 21V4h9v17m0-12h5v12M8 8h3M8 12h3M8 16h3',book:'M4 20V4h5v16H4Zm8 0V4h3l5 15-4 1-4-16',family:'M3 12l9-9 9 9M5 11v10h14V11M12 17s-5-3-3-5q2-2 3 0 1-2 3 0 2 2-3 5Z'});
 Object.assign(config,{
- reach:{label:'Travel time',icon:'clock',color:'#5744c5',get short(){return 'Reach · '+stateText('reach')},get src(){return sourceInfo('reach')},gap:'Street estimates omit turn penalties, closures, traffic, timetable and accessibility constraints. Simulation uses illustrative speeds only. No journey or arrival is guaranteed.',url:ttLink,link:'TravelTime assumptions'},
- places:{label:'Services & shops',icon:'pin',color:'#087d74',get short(){return 'Places · '+stateText('places')},get items(){return [...(layersData.places.items||[]),...shopData.items].filter(r=>prefs.categories.includes(r.category))},get src(){return sourceInfo('places')},gap:'Selected categories only. Business points use a smaller Midtown area, so nearer options may be missing. Check access, programs and opening hours before visiting.',url:libs,link:'City library locations'},
+ reach:{label:'Directions',icon:'clock',color:'#5744c5',get short(){return 'Directions · '+stateText('reach')},get src(){return sourceInfo('reach')},gap:'Street estimates omit turn penalties, closures and traffic. Drive is 30 km/h with no traffic, plus 5 minutes to park. Bike adds 2 minutes to lock up. No arrival is guaranteed.',url:ttLink,link:'TravelTime assumptions'},
+ places:{label:'Services & shops',icon:'pin',color:'#087d74',get short(){return 'Places · '+stateText('places')},get items(){return [...(layersData.places.items||[]),...shopData.items].filter(r=>prefs.categories.includes(r.category))},get src(){return sourceInfo('places')},gap:'Partial coverage. Check hours and services before visiting.',url:libs,link:'City library locations'},
  flood:{label:'River flooding',icon:'water',color:'#1464a4',get short(){return 'TRCA · '+stateText('flood')},get src(){return sourceInfo('flood')},gap:'Generalized river limits only. Unshaded land can flood. Excludes urban drainage, sewer backups and basement flooding. Verify with TRCA before relying on a boundary. No safety or insurance conclusion.',url:floodLink,link:'TRCA flood map'},
  dev:{label:'Development proposals',icon:'build',color:'#a65015',get short(){return 'Proposals · '+stateText('dev')},get items(){return planningPoints(home())},get src(){return sourceInfo('dev')},gap:'A proposal is not necessarily approved or built. Approval and file closure do not establish completion. Each file counts once. Distance uses the nearest mapped address in this window. The site boundary, other addresses and older proposals may be missing. Check the City file.',url:devLink,link:'City applications'}
 });
@@ -26,6 +28,13 @@ function featureMeasure(h,t){
  const data=layersData[t],unknown=(name,note='No conclusion')=>({name,value:'Unknown',note});
  if(t!=='reach'&&!inWindow(h))return unknown('Out of coverage','Outside Midtown excerpt');
  if(t==='reach'){
+  if(typeof travelZoneShown==='function'&&!travelZoneShown()){
+   const rec=typeof workRoute==='function'&&directionsOn()?workRoute(h):null;
+   if(!rec)return {name:'Checking streets',value:'…',note:'Street estimate'};
+   if(rec.minutes==null)return {name:rec.label,value:'—',note:rec.label};
+   const km=typeof formatKm==='function'?formatKm(rec.metres):'';
+   return {name:commuteLine(true,rec,directions.mode).text,value:km||rec.minutes+' min',note:rec.label}
+  }
   if(!data.shapes?.length)return unknown(stateText(t));
   const flags=outcomes(h);
   if(flags.includes(null))return unknown(flags.map((v,i)=>letters[i]+(v===null?' access unknown':v?' inside':' outside')).join(' / '),'Street extent or access gap');
@@ -66,24 +75,25 @@ function planningDetail(p,h,fromList=false){
 function featureInfo(t,p,h){
  const d=config[t],r=layersData[t];
  let html=p?pointQuality(t,p):qualityCard(t);
- if(t==='reach'&&r.network)html+='<p>'+ref('./network.bin'+releaseTag,'Download street graph')+'</p>';
+ if(t==='reach'&&r.network)html+='<p>'+ref('./network.bin'+releaseTag,'Download street data')+'</p>';
  if(h&&!p)html+=`<p><b>${h.addr}</b> · ${escapeHTML(p?.name||measure(h,t).name)} · ${p?Math.round(len(p,h)*units)+' m straight line':measure(h,t).value}</p>`;
  if(p){
   html+=pointTrip(t,p,h);
-  if(Object.hasOwn(retail,p.category)){const [lng,lat]=lonLat(p);html+=`<p>${retail[p.category]} · ${shopSummary()}</p>${ref('https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=18/'+lat+'/'+lng,'Check location in OpenStreetMap')}`}
+  if(Object.hasOwn(retail,p.category)){const [lng,lat]=lonLat(p);html+=`<p>${retail[p.category]} · Check hours before visiting.</p>${ref('https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=18/'+lat+'/'+lng,'Check location in OpenStreetMap')}`}
   else if(t==='dev')html+=planningDetail(p,h,directoryReturn?.t==='dev');
   else html+=`<p>${escapeHTML(placeTypes[p.category])} · ${escapeHTML(p.address||'Address unavailable')}</p>${p.languages?'<p>Listed languages · '+escapeHTML(p.languages)+'</p>':''}${p.url?ref(p.url,'Branch details'):p.category==='library'?ref(libs,'City libraries'):ref(families,'City EarlyON locations')}`;
  }
  if(t==='places'||t==='dev'){
-  if(h&&inWindow(h)){
+  if((showExtras||!p)&&h&&inWindow(h)){
    const other=nearbyPoints(h,t).filter(row=>t==='dev'?row.p.id!==p?.id:row.p!==p);
    if(other.length)html+='<h3>Also within '+radiusLabel(h)+'</h3>'+other.map(({p,d:dist})=>btn('point:'+t+':'+(t==='dev'?layersData.dev.items.findIndex(o=>o.id===p.id):d.items.indexOf(p)),escapeHTML(p.name)+' · '+Math.round(dist)+' m','otherPoint')).join('');
   }
 
-  if(t==='places'&&wantsShops())html+='<p>'+shopSummary()+'. Twelve fixed OpenFreeMap tiles. Some names, locations and categories may be missing or outdated.</p>'+(shopData.items.length?btn('shopFile','Save adapted place data','link'):'');
+  if(t==='places'&&wantsShops()&&!p)html+='<p>'+shopSummary()+'. Twelve fixed OpenFreeMap tiles. Some names, locations and categories may be missing or outdated.</p>'+(shopData.items.length?btn('shopFile','Save adapted place data','link'):'');
   if(t==='dev')html+='<p>City files include open and closed applications. If the viewer opens on the search screen, enter the file number above. Some closed files may be absent. The source has conflicting dates. A recent check does not verify how current any status is. Live queries cover two years across the Midtown window. The feed separates status group from description. Dates are shown in Toronto time. The public viewer may differ. Each marker uses the file address nearest the selected home or, with no selection, the map centre. The saved GIS excerpt covers the same window at capture. If unavailable, the small emergency sample covers three wards. Zoom in or open the directory to see files hidden by other markers. GIS points are checked against City longitude and latitude. Only the emergency sample uses approximate coordinates.</p>';
  }
- if(t==='reach')html+=`<p>Each colour shows one travel area. Dark violet marks where all selected areas overlap. The optional filter requires every active destination. A close miss is within 250 m of one boundary, with no other failure.</p><p>Simulation uses walking at 4.8, cycling at 14, transit at 18 or driving at 25 km/h, reduced by a variable distance factor. It ignores roads, schedules, barriers and traffic. Street estimates follow an adapted OpenStreetMap network. Costs reverse for arrival searches. About 41 m cells and access links up to 75 m can miss barriers and crossings. Homes beyond mapped street access are unknown and excluded from the travel filter and close misses. Connections, one-way rules and accessible paths may be incomplete. Times affect live searches only.</p><p>${gateway?'Live routing requires a configured service.':'TravelTime unavailable on this host. No private key is stored in this page.'} Mapbox outbound contours require a Mapbox map.</p>`;
+ if(t==='reach'&&typeof travelZoneShown==='function'&&!travelZoneShown())html+='<p>Directions follow mapped streets. Walk assumes 4.8 km/h. Bike assumes 14 km/h plus 2 minutes to lock up. Drive assumes 30 km/h with no traffic, plus 5 minutes to park. If a walking route is missing, its estimate is marked Mock.</p>';
+ if(t==='reach'&&(typeof travelZoneShown!=='function'||travelZoneShown()))html+=`<p>Each colour shows one travel area. Dark violet marks where all selected areas overlap. The optional filter requires every active destination. A close miss is within 250 m of one boundary, with no other failure.</p><p>Simulation uses walking at 4.8, cycling at 14, transit at 18 or driving at 25 km/h, reduced by a variable distance factor. It ignores roads, schedules, barriers and traffic. Street estimates follow an adapted OpenStreetMap network. Costs reverse for arrival searches. About 41 m cells and access links up to 75 m can miss barriers and crossings. Homes beyond mapped street access are unknown and excluded from the travel filter and close misses. Connections, one-way rules and accessible paths may be incomplete. Times affect live searches only.</p><p>${gateway?'Live routing requires a configured service.':'TravelTime unavailable on this host. No private key is stored in this page.'} Mapbox outbound contours require a Mapbox map.</p>`;
  if(t==='flood')html+=`<p>Blue shading shows generalized river polygons. Solid lines are engineered and dashed lines estimated. Amber marks other annotations, including unmapped spills. Study dates vary. A dataset edit does not date a particular study. Boundaries are simplified and clipped.</p>`;
  return html+`<div class="warning spaced">${d.gap}</div><p>${referenceLinks(t)}</p>`
 }
@@ -118,11 +128,13 @@ function paintPolygon(ctx,parts,fill,stroke){
   if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=2.1;ctx.stroke()}
  }
 }
+// Shaded travel areas stay in the code. They draw only when `zone` is listed.
+function travelZoneShown(){return typeof shownLayers==='undefined'||shownLayers.includes('zone')}
 const reachColors=['#166abe','#8c39aa','#087568','#ac4d16'];
 const buffers=[document.createElement('canvas'),document.createElement('canvas')];
 function drawFeatures(){
  if(!over.width||!over.height)return;
- if(active('reach')){
+ if(travelZoneShown()&&s.left!=='trip'){
   const r=layersData.reach;
   if(r.shapes.length>1){
    // Intersect every destination with the accumulated mask, including holes.
@@ -151,8 +163,8 @@ function drawFeatures(){
  }
  C.restore()
 }
-function featurePins(put){
- if(active('reach'))prefs.dests.forEach((d,i)=>{
+function featurePins(put,grouped=new Set()){
+ if(travelZoneShown()&&s.left!=='trip')prefs.dests.forEach((d,i)=>{
   const p=travelSpot(d),saved=spotFor('reach',p);
   const glyph=prefs.dests.length>1?letters[i]:ic('pin',17);
   put('travelPoint:'+i,glyph+(saved?'<span class="miniLock">'+ic('lock',12)+'</span>':''),
@@ -170,20 +182,23 @@ function featurePins(put){
   const spacing=k<.16?85:k<.27?65:k<.5?44:32,shown=[];
   indices.forEach(i=>{
    const p=items[i];
-   if(shown.some(q=>len(p,q)*k<spacing))return;
+   if(grouped.has(p)||shown.some(q=>len(p,q)*k<spacing))return;
    const icon=t==='dev'?'build':placeGlyph(p.category);
-   if(put('point:'+t+':'+i,ic(icon,17),p.name+' · '+(t==='dev'?planningStatus(p)+' · '+stateText(t):placeTypes[p.category]+' · '+quality(t,placeData(p.category))),cx(p.x),cy(p.y),'poi symbol '+(t==='places'?'serviceIcon ':'')+icon+' '+(p.category||''),16,16,false,p))shown.push(p)
+   if(put('point:'+t+':'+i,ic(icon,17),p.name+' · '+(t==='dev'?planningStatus(p)+' · '+stateText(t):placeTypes[p.category]+' · '+placeStatusLabel(quality(t,placeData(p.category)))),cx(p.x),cy(p.y),'poi symbol '+(t==='places'?'serviceIcon ':'')+icon+' '+(p.category||''),16,16,false,p))shown.push(p)
   })
  }
 }
 function mapKey(){
+ if(s.left==='trip')return '';
+ if(typeof directionBanner==='function'){const banner=directionBanner();if(banner)return banner}
  if(pickPoint>=0)return '<div class="comparebar">Tap map for '+letters[pickPoint]+btn('cancelPin','Cancel','link')+'</div>';
  let pieces=[];
- if(active('reach')){
+ if(travelZoneShown()){
   pieces.push(...prefs.dests.map((d,i)=>`<span><i class="swatch c${i}"></i>${prefs.dests.length>1?letters[i]+' · ':''}${modes[d.mode]} ${d.minutes} min</span>`));
   if(layersData.reach.shapes?.length>1)pieces.push('<span><i class="swatch overlap"></i>'+(prefs.dests.length===2?'Both':'All')+'</span>');
   pieces.push('<strong>'+(layersData.reach.network?'Street · ':'')+stateText('reach')+(reachOn()?' · Filter on'+(missingReach()?' · '+missingReach()+' unknown':''):prefs.limit?' · Filter pending':'')+'</strong>');
  }
+ if(!travelZoneShown()&&active('reach')&&typeof directionKey==='function'){const bit=directionKey();if(bit)pieces.push(bit)}
  if(active('flood'))pieces.push('<span><i class="swatch river"></i>TRCA · '+stateText('flood')+' · River only</span>');
  return pieces.length?btn('editLayers',pieces.join(''),'mapKey','Edit active layers'):''
 }
@@ -196,6 +211,7 @@ function updateCredit(){
 }
 function endPicking(){pickPoint=-1;map.classList.remove('picking')}
 function choosePoint(e){
+ if(typeof takeDirectionPoint==='function'&&takeDirectionPoint(e))return true;
  if(pickPoint<0||e.type!=='pointerup')return false;
  const rect=map.getBoundingClientRect(),point=lonLat({x:s.x+(e.clientX-rect.left-W/2)/k,y:s.y+(e.clientY-rect.top-H/2)/k});
  Object.assign(prefs.dests[pickPoint],{point,name:point[1].toFixed(4)+', '+point[0].toFixed(4),custom:true});
@@ -257,7 +273,7 @@ function featureAction(a,b){
  if(a==='copyLink'){copyLink();return true}
  if(a==='shopFile'){saveShopData();return true}
  if(a==='reset'){if(location.hash)history.replaceState(null,'',location.pathname);shopVersion++;shopData={status:'Off',items:[]};prefs=newPrefs();endPicking();s.layers=[];sharedDates={};return false}
- if(a==='misses'){s.left='misses';s.focus=null;render();return true}
+ if(a==='misses'){if(typeof showExtras!=='undefined'&&!showExtras)return true;s.left='misses';s.focus=null;render();return true}
  if(a==='second'||a==='removeDest'){
   const stops=prefs.dests;
   if(a==='second'&&stops.length<letters.length){

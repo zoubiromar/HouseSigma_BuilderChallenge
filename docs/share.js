@@ -39,7 +39,7 @@ function packDest(d){
 function decodePrefs(obj){
  const fresh=newPrefs();
  if(!obj)return fresh;
- fresh.schoolFilters=validSchoolFilters(obj.schoolFilters);fresh.closest=obj.closest===true;
+ fresh.schoolFilters=validSchoolFilters(obj.schoolFilters);fresh.closest=obj.closest===true&&(typeof showExtras==='undefined'||showExtras);
  const {dests,limit,categories,direction,date,time,engine}=obj;
  if(!Array.isArray(dests)||dests.length>4)throw Error('Bad destinations');
  if(dests.length)fresh.dests=dests.map(cleanDest);
@@ -58,7 +58,9 @@ function restorePrefs(obj){
 function viewData(consent=false){
  const {x,y,z,mode,status,days,kind,min,max,beds,bath,yard,layers,radius,budgets}=s;
  const omit=prefs.dests.some(d=>d.custom)&&consent!==true;
- const activeLayers=omit?layers.filter(t=>t!=='reach'):layers.slice();
+ // Point-to-point routes and dropped Directions pins belong to this session.
+ const omitRoute=omit||(typeof travelZoneShown==='function'&&!travelZoneShown());
+ const activeLayers=layers.filter(t=>(!omitRoute||t!=='reach')&&(typeof shownLayers==='undefined'||shownLayers.includes(t)));
  const {direction,date,time,categories,engine}=prefs;
  const options={categories,closest:!!prefs.closest,schoolFilters:validSchoolFilters(prefs.schoolFilters),dests:[],limit:false,engine:'street'};
  if(!omit)Object.assign(options,{dests:prefs.dests.map(packDest),direction,date,time,engine,limit:prefs.limit});
@@ -72,9 +74,9 @@ function linkText(consent){
 function shareView(){
  modal.className='';modal.dataset.view='share';
  const custom=prefs.dests.some(d=>d.custom);
- dialog('Share map view',`<p>Anyone with the link can see your filters, enabled layers, radii and ${picks.length} comparison picks. Locked spots, chosen TTC stops, watches and search text are omitted.</p>
- ${custom?'<label class="filterLine"><input id="pinConsent" type="checkbox"> Include precise custom destinations</label><p class="warning" id="consentText">Travel settings, pins and map centre are omitted. Comparison homes can still suggest a neighbourhood.</p>':'<p>Includes map centre, travel settings and selected public destinations.</p>'}
- <p>Source dates travel with the link. Results are checked again and may differ. Live routes require a new search.</p>
+ dialog('Share map view',`<p>Anyone with the link can see your filters, Nearby places and ${picks.length} comparison picks. Your viewing trip, notes, Directions pins, Watched list and search text stay private.</p>
+ ${custom?'<label class="filterLine"><input id="pinConsent" type="checkbox"> Include precise custom destinations</label><p class="warning" id="consentText">Travel settings, pins and map centre are omitted. Comparison homes can still suggest a neighbourhood.</p>':'<p>The link includes the map centre.</p>'}
+ <p>Results may change when the map opens again.</p>
  <label>Map link<input readonly id="shareLink" value="${escapeHTML(linkText(false))}"></label><div class="between spaced"><small id="copyStatus" role="status">Nothing is sent automatically.</small>${btn('copyLink','Copy link','primary')}</div>`);
  const consent=$('#pinConsent');
  if(consent)consent.onchange=()=>{
@@ -89,7 +91,7 @@ async function copyLink(){
 }
 function unpackView(d){
  if(!viewFields.every(k=>Number.isSafeInteger(d[k]))||!['sale','lease'].includes(d.mode)||typeof d.yard!=='boolean'||d.status<0||d.status>2||d.kind< -1||d.kind>3||d.z< minZoom||d.z>5||![400,800,1500].includes(d.radius)||![0,1,7,14,30].includes(d.days)||[d.beds,d.bath].some(n=>n<0||n>4)||[d.min,d.max].some(n=>n<0||n>3000000)||d.max&&d.min>d.max||!Array.isArray(d.layers)||!d.layers.every(t=>keys.includes(t))||!Array.isArray(d.picks)||d.picks.length>2||!d.picks.every(i=>Number.isSafeInteger(i)&&homes[i]))throw Error('Invalid filters');
- const fresh={...start(),mode:d.mode,yard:d.yard,watch:s.watch,layers:[...new Set(d.layers)].filter(t=>t!=='park'),budgets:{}};
+ const fresh={...start(),mode:d.mode,yard:d.yard,watch:s.watch,layers:[...new Set(d.layers)].filter(t=>t!=='park'&&(typeof shownLayers==='undefined'||shownLayers.includes(t))),budgets:{}};
  for(const k of viewFields)fresh[k]=d[k];
  if(d.radii!==undefined){
   if(!d.radii||typeof d.radii!=='object'||Array.isArray(d.radii)||Object.entries(d.radii).some(([id,value])=>!d.picks.some(i=>String(i)===id)||!validRadius(value)))throw Error('Invalid home radius');
@@ -106,6 +108,8 @@ function unpackView(d){
 let openComparisonDemo=false;
 function readView(){
  const demo=new URLSearchParams(location.search).get('demo');
+ if(typeof openTripDemo==='function'&&openTripDemo(demo))return;
+ if(typeof openTeamDemo==='function'&&openTeamDemo(demo))return;
  if(['layers','transit','compare','overlap','family'].includes(demo)||location.hash==='#family'||location.hash.startsWith('#view=')){
   resetNavigation();clearSelectionReview()
  }
@@ -114,14 +118,14 @@ function readView(){
   // Public Eglinton station area, no search terms or shared destinations.
   // On phones, leave room to the right of the train for its name and map controls.
   const small=main.clientWidth<600;
-  const view=demo==='transit'?{x:small?1100:989,y:small?72:195,z:small?3:4,layers:['rail','bus']}:{layerPanel:true};
+  const view=demo==='transit'?{x:small?1100:989,y:small?72:195,z:small?3:4,layers:['rail','bus'].filter(t=>typeof shownLayers==='undefined'||shownLayers.includes(t))}:{layerPanel:true};
   prefs=newPrefs();s={...start(),watch:s.watch,...view};picks=[];sharedDates={};clearText();history.replaceState(null,'',location.pathname);return
  }
  const overlap=demo==='overlap';
  if(openComparisonDemo||overlap||location.hash==='#family'||demo==='family'){
   prefs=newPrefs();if(overlap)prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
-  s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:['reach','places','dev','flood']};
-  picks=[0,4];if(openComparisonDemo){s.layers=['places','school','dev'];prefs.limit=false}sharedDates={};clearText();history.replaceState(null,'',location.pathname);return;
+  s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:[]};
+  picks=[0,4];if(openComparisonDemo)prefs.limit=false;sharedDates={};clearText();history.replaceState(null,'',location.pathname);return;
  }
  if(!location.hash.startsWith('#view='))return;
  try{

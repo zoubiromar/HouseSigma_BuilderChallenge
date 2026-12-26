@@ -117,14 +117,14 @@ function recoveryFilter(filters){
  })
 }
 function emptyMatches(inPanel=false){
- if(s.left==='misses'&&inPanel)return '<p class="padded">No close misses in this view. '+btn('list','See matches','link')+'</p>';
+ if(s.left==='misses'&&inPanel&&(typeof showExtras==='undefined'||showExtras))return '<p class="padded">No close misses in this view. '+btn('list','See matches','link')+'</p>';
  if(s.left==='cluster'&&inPanel)return '<p class="padded">No matches in this group. '+btn('list','See map results','link')+'</p>';
  const choice=recoveryFilter(restrictions());
  const canUndo=choice&&choice[0]===lastRestriction&&undoRestriction&&Object.entries(undoRestriction).some(([key,value])=>s[key]!==value);
  const action=choice?btn((canUndo?'undo:':'unfilter:')+choice[0],canUndo?'Undo '+escapeHTML(choice[1]):choice[0]==='status'?'Show Active':'Remove '+escapeHTML(choice[1]),'link undoFilter'):'';
  return '<div class="emptyMatches"><b>No homes here</b>'+action+
   (!choice&&restrictions().length?'<small>Try removing multiple filters.</small>':'')+
-  (inPanel&&nearMisses().length?btn('misses','See '+nearMisses().length+' close misses','link'):'')+
+  (inPanel&&nearMisses().length&&(typeof showExtras==='undefined'||showExtras)?btn('misses','See '+nearMisses().length+' close misses','link'):'')+
   btn('centre','Recenter','link')+'</div>'
 }
 function removeRestriction(field,undo=false){
