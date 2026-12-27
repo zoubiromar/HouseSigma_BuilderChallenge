@@ -1,19 +1,51 @@
 const money=n=>'$'+n.toLocaleString('en-CA'),compact=p=>p>=1e6?+(p/1e6).toFixed(2)+'M':+(p/1000).toFixed(2)+'K',statusNames=()=>['Active',s.mode==='lease'?'Leased':'Sold','De-listed'],choice=(a,value,title,selected=false)=>btn(a+':'+value,title,'option '+(selected?'selected':''));
+// The narrow filter disclosure sits before the controls in tab order. The
+// existing grid and active chips keep the same actions, labels and shortcuts.
+const quickFilters=document.createElement('button');
+quickFilters.id='quickFilters';
+quickFilters.setAttribute('aria-controls','filters');
+quickFilters.setAttribute('aria-expanded','false');
+$('#filters').before(quickFilters);
+function setFilterPanel(open){
+ quickFilters.setAttribute('aria-expanded',String(open));
+ if(!open&&$('#filters').contains(document.activeElement))quickFilters.focus({preventScroll:true})
+}
+quickFilters.onclick=()=>setFilterPanel(quickFilters.getAttribute('aria-expanded')!=='true');
 function filters(){
  const arr=(a,text,cl='')=>btn(a,text+'<i></i>',cl);
  $('#filters').innerHTML=arr('mode',s.mode==='sale'?'For Sale':'For Lease','on wide')+arr('kind',types[s.kind]||'All property types','type '+(s.kind>=0?'on':''))+arr('budget',money(s.min)+' – '+(s.max?money(s.max):'Max'),'wide '+(s.min||s.max?'on':''))+'<div class="group">'+btn('status:0','Active',s.status===0?'active':'')+arr('days',s.days?s.days+'d':'All')+'</div>'+statusNames().slice(1).map((n,i)=>btn('status:'+(i+1),n,s.status===i+1?'active':'')).join('')+arr('more','More'+(s.beds+s.bath+s.yard?' •':''),'slim')+btn('clear','Clear all','clear slim')+arr('areas',ic('box',16)+'Watched Areas','regionChoice');
- $('#watch').innerHTML=ic('heart',17)+'Watched'+(s.watch.length?' ('+s.watch.length+')':'')+' <i></i>';
+ quickFilters.innerHTML='<span>'+(s.mode==='sale'?'For Sale':'For Lease')+' · '+statusNames()[s.status]+'</span><b>Filters <i></i></b>';
+ $('#watch').innerHTML=ic('heart',17)+'<span>Watched</span>'+(s.watch.length?' ('+s.watch.length+')':'')+' <i></i>';
+ $('#watch').setAttribute('aria-label','Watched'+(s.watch.length?' ('+s.watch.length+')':''));
 }
 function photo(h,cls=''){let pic=h.pic;return `<div role="img" aria-label="Illustrative AI home photo" class="photo ${cls} pic${Math.floor(pic/4)}" style="background-position:${pic%2*100}% ${Math.floor(pic%4/2)*100}%">`}
 function heart(h){let on=s.watch.includes(h.id);return btn('save:'+h.id,ic('heart',20),'heart '+(on?'saved':''),(on?'Unwatch ':'Watch ')+h.addr)}
 function rentalLeased(h){
  return h.mode==='lease'&&(h.status===1||(typeof trip!=='undefined'&&trip.leased&&h.id===tripHomes.leased))
 }
+// Filter membership is independent of viewport membership. A retained home
+// that is merely off screen still matches the active search.
+function inTrip(h){
+ return !!h&&typeof trip!=='undefined'&&trip.planning&&trip.ids.includes(h.id)
+}
+function tripFilterHint(h){
+ if(!inTrip(h)||filtered.includes(h))return '';
+ return '<small class="tripFilterHint">Outside current filters</small>'
+}
+function tripListNotice(){
+ if(typeof trip==='undefined'||!trip.planning)return '';
+ const full=(!trip.sent||trip.revising)&&trip.ids.length>=4;
+ const outside=trip.ids.filter(id=>homes[id]&&!filtered.includes(homes[id])).length;
+ if(!full&&!outside)return '';
+ return '<div class="tripListNotice" role="status">'+
+   (full?'<b>Trip full · 4 homes maximum.</b> Remove a home to add another. ':'')+
+   (outside?outside+' trip home'+(outside===1?' is':'s are')+' outside current filters and still selected.':'')+'</div>'
+}
 function entry(h){
  const plan=typeof tripListButton==='function'?tripListButton(h):'';
  const work=typeof directionsOn==='function'&&directionsOn()&&workRoute(h)?commuteText(h):'';
  const note=[rentalLeased(h)?'Leased':h.occupied?'Occupied':'',work].filter(Boolean).join(' · ');
- const description=photo(h)+'</div><div class="fill"><b>'+money(h.price)+(h.mode==='lease'?' /mo':'')+'</b><div class="addr">'+h.addr+'</div><small>'+types[h.kind]+'</small>'+listingSpecs(h)+missLabel(h)+(note?'<small class="rentalNote">'+escapeHTML(note)+'</small>':'')+'</div>';
+ const description=photo(h)+'</div><div class="fill"><b>'+money(h.price)+(h.mode==='lease'?' /mo':'')+'</b><div class="addr">'+h.addr+'</div><small>'+types[h.kind]+'</small>'+listingSpecs(h)+missLabel(h)+tripFilterHint(h)+(note?'<small class="rentalNote">'+escapeHTML(note)+'</small>':'')+'</div>';
  const actions=baseline?'':'<div class="listCompare">'+plan+pickButton(h,true)+'</div>';
  return '<div class="home" data-ref="'+h.id+'">'+btn('home:'+h.id,description,'entry')+actions+heart(h)+'</div>'
 }
@@ -51,7 +83,8 @@ queryInput.onkeydown=e=>{
  const options=[...menu.querySelectorAll('[role=option]')];if(!options.length)return;
  if(e.key==='Enter'){
   const choice=options[Math.max(optionIndex,0)],listing=choice.dataset.act.startsWith('find:');
-  choice.click();(listing?$('#left [data-act=hide]'):null)?.focus({preventScroll:true});
+  choice.click();if(gridActive())return;
+  (listing?$('#left [data-act=hide]'):null)?.focus({preventScroll:true});
   if(!listing)map.focus({preventScroll:true});return
  }
  optionIndex=optionIndex<0?(e.key==='ArrowUp'?options.length-1:0):clamp(optionIndex+(e.key==='ArrowUp'?-1:1),0,options.length-1);
@@ -166,40 +199,59 @@ function filter(){
  }
  viewportHomes();
  if(s.left==='cluster')s.group=s.group.filter(i=>filtered.includes(homes[i]));
- if(home()&&!filtered.includes(home())&&!misses.has(home().id)&&!s.savedView&&!picks.includes(s.focus)){s.focus=null;s.left=''}
+ if(home()&&!filtered.includes(home())&&!misses.has(home().id)&&!s.savedView&&!picks.includes(s.focus)&&!inTrip(home())){s.focus=null;s.left=''}
 }
 function detail(h){
  const status=rentalLeased(h)?'Leased':['Active','Sold','De-listed'][h.status];
  const photoBlock=photo(h,'hero')+'<span class="tag">'+status+' · '+h.days+'d</span>'+(paired()?'':btn('hide',ic('close'),'round','Close listing'))+'<span class="ai">AI illustration</span></div>';
  const planning=typeof trip!=='undefined'&&trip.planning;
  const action=typeof tripCardLine==='function'?tripCardLine(h):'';
- const back=planning?btn('tripOpen',trip.sent?'View request':'Back to trip','link'):'';
+ const back=planning?btn('tripOpen',trip.sent&&!trip.revising&&!trip.returnStop?'View request':'Back to trip','link'):'';
  const tripTools=action||back?'<div class="rentalActions">'+action+back+'</div>':'';
  const watch=btn('save:'+h.id,ic('heart')+(s.watch.includes(h.id)?'Watched':'Watch'),s.watch.includes(h.id)?'saved':'outline');
  const price='<div class="between"><span class="priceBig">'+money(h.price)+(h.mode==='lease'?'<small style="display:inline"> /mo</small>':'')+'</span>'+watch+'</div>';
- const address='<h3>'+h.addr+'</h3>'+missLabel(h)+'<div class="sub">'+h.area+', Toronto · #'+h.id+'</div>';
+ const address='<h3>'+h.addr+'</h3>'+missLabel(h)+tripFilterHint(h)+'<div class="sub">'+h.area+', Toronto · #'+h.id+'</div>';
  const directionsBlock=typeof directionsCard==='function'?directionsCard(h):'';
  const specs=listingSpecs(h)+'<small>'+types[h.kind]+' · '+(h.yard?'Private yard':'No private yard listed')+' · Fictional listing</small>';
  return '<section class="panel side detail" data-home="'+h.id+'">'+backLink()+pairSwitches(true)+photoBlock+'<div class="padded">'+price+address+tripTools+directionsBlock+specs+'</div>'+(env.detail?env.detail(h):'')+'</section>'
 }
+// Expanding the sheet leaves the map camera and route untouched. CSS removes
+// the covered map controls from focus order while the full sheet is visible.
+function expandTripSheet(expand){
+ main.classList.toggle('tripExpanded',expand);
+ const button=$('#tripExpand');
+ if(!button)return;
+ button.setAttribute('aria-expanded',String(expand));
+ button.textContent=expand?'Show map':'Expand'
+}
 function left(){
+ if(s.left!=='trip'||W>=900||s.layerPanel)main.classList.remove('tripExpanded');
  if(s.left==='misses'&&typeof showExtras!=='undefined'&&!showExtras)s.left='list';
  const close=typeof showExtras!=='undefined'&&!showExtras?0:nearMisses().length;
  let a=$('#left'),prev=a.querySelector('.scroll')?.scrollTop||0;
  let group=s.left==='watch'?s.watch.map(i=>homes[i]):s.left==='cluster'?s.group.map(i=>homes[i]):visible;
+ const sorted=s.left==='list'&&typeof browseOrder==='function';
+ if(sorted)group=browseOrder(group);
  let title=s.left==='watch'?'Watched homes':s.left==='cluster'?'At this location':'Map results';
  if(s.left==='misses')group=nearMisses();
  if(!s.left)a.innerHTML=btn('list',ic('list',17)+'<b>Results</b><span>'+visible.length+'</span>'+(close?'<span class="missTag">'+close+' close</span>':'')+ic('arrow',14),'floating listTab','Show results · '+visible.length+' listings'+(close?' and '+close+' close misses':''))+backLink()+pairSwitches();
- else if(s.left==='trip'&&typeof tripPanel==='function')a.innerHTML=tripPanel();
+ else if(s.left==='trip'&&typeof tripPanel==='function'){
+  a.innerHTML=tripPanel();
+  if(W<900){
+   a.querySelector('.tripPanel .scroll').id='tripSheetBody';
+   a.querySelector('.panelHead h2').insertAdjacentHTML('afterend','<button id="tripExpand" data-act="expandSheet" aria-controls="tripSheetBody" class="link"></button>');
+   expandTripSheet(main.classList.contains('tripExpanded'))
+  }
+ }
  else if(s.left==='detail'&&home()){
   const before=a.querySelector('.detail'),position=before?.dataset.home===String(home().id)?before.scrollTop:0;
   a.innerHTML=detail(home());
   if(position)a.querySelector('.detail').scrollTop=position
  }
  else {
-  const needsRentals=typeof trip!=='undefined'&&trip.planning&&!trip.sent&&trip.ids.length<4&&(s.left==='watch'||s.mode!=='lease'||s.status!==0)&&!group.some(h=>typeof availableForTrip==='function'&&availableForTrip(h));
+  const needsRentals=typeof trip!=='undefined'&&trip.planning&&(!trip.sent||trip.revising)&&trip.ids.length<4&&(s.left==='watch'||s.mode!=='lease'||s.status!==0)&&!group.some(h=>typeof availableForTrip==='function'&&availableForTrip(h));
   const rentalLink=needsRentals?'<div class="rentalPrompt">Choose active rentals for this trip. '+btn('tripResults','Show rentals','link')+'</div>':'';
-  a.innerHTML=`<section class="panel side">${backLink()}${pairSwitches()}${head(s.left==='misses'?'Map results':title+' ('+group.length+')','hide')}${typeof tripReturn==='function'?tripReturn():''}${rentalLink}${listComparison()}${listTabs()}${s.left==='watch'&&env.watch?env.watch():''}<div class="scroll">${group.map(entry).join('')||(s.left==='watch'?'<div class="padded">Choose a home and tap Watch to save it here.</div>':emptyMatches(true))}</div></section>`;a.querySelector('.scroll').scrollTop=prev}
+  a.innerHTML=`<section class="panel side">${backLink()}${pairSwitches()}${head(s.left==='misses'?'Map results':title+' ('+group.length+')','hide')}${sorted?railSort():''}${typeof tripReturn==='function'?tripReturn():''}${tripListNotice()}${rentalLink}${listComparison()}${listTabs()}${s.left==='watch'&&env.watch?env.watch():''}<div class="scroll">${group.map(entry).join('')||(s.left==='watch'?'<div class="padded">Choose a home and tap Watch to save it here.</div>':emptyMatches(true))}</div></section>`;a.querySelector('.scroll').scrollTop=prev}
 }
 function tools(){
  const show=t=>typeof shownLayers==='undefined'||shownLayers.includes(t);
@@ -212,6 +264,7 @@ function tools(){
 function render(full=false,panOnly=false){
  if(!main.clientWidth||!main.clientHeight)return;
  focused=rememberFocus(document.activeElement);
+ if(s.left==='trip'&&!$('#left .tripPanel'))setFilterPanel(false);
  drawRestrictions();restoreSelections();
  const resized=W!==main.clientWidth||H!==main.clientHeight||dpr!==Math.min(2,window.devicePixelRatio||1);
  dimensions();
@@ -226,7 +279,7 @@ function render(full=false,panOnly=false){
   if(pinScene.panels.length)pinScene.panels=panelBoxes();
   projectPins()
  }else coreMarkers();
- env.persist?.();afterRender()
+ syncBrowse();env.persist?.();afterRender()
 }
 function zoom(u,x=W/2,y=H/2){let old=k,oldZoom=s.z;s.z=clamp(s.z+u,minZoom,5);dimensions();if(u<0&&old===k){s.z=oldZoom;return}s.x+=(x-W/2)*(1/old-1/k);s.y+=(y-H/2)*(1/old-1/k);render(true)}
 function deselect(){s.savedView=false;s.focus=null;s.left=''}
@@ -293,17 +346,29 @@ map.onpointerup=map.onpointercancel=e=>{
 map.addEventListener('wheel',e=>{e.preventDefault();if(timer)return;let r=main.getBoundingClientRect();zoom(e.deltaY<0?1:-1,e.clientX,e.clientY-r.top);timer=setTimeout(()=>timer=null,140)},{passive:false});
 map.onkeydown=e=>{if(e.target!==map)return;let a=e.key;if(a==='+'||a==='='||a==='-')zoom(a==='-'?-1:1);else if(a.startsWith('Arrow')){e.preventDefault();s.x+=((a==='ArrowRight')-(a==='ArrowLeft'))*130/k;s.y+=((a==='ArrowDown')-(a==='ArrowUp'))*130/k;render(true,true)}};
 function clearText(){commitQuery('')}
-document.addEventListener('keydown',e=>{if(e.key!=='Escape'||modal.open)return;if(drop)dismiss();else if(s.layerPanel){updateLayers(false);return}else if(priorView()){returnToMap();return}else deselect();render()});
+document.addEventListener('keydown',e=>{
+ if(e.key!=='Escape'||modal.open||drop||$('#demoPop')||document.body.classList.contains('teamOn'))return;
+ if(quickFilters.getAttribute('aria-expanded')==='true'&&quickFilters.getClientRects().length){
+  setFilterPanel(false);quickFilters.focus()
+ }else if(main.classList.contains('tripExpanded')&&$('#tripExpand')){
+  expandTripSheet(false);$('#tripExpand').focus()
+ }else return;
+ e.preventDefault();e.stopImmediatePropagation()
+},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Escape'||modal.open)return;if(drop)dismiss();else if(gridActive())return;else if(s.layerPanel){updateLayers(false);return}else if(priorView()){returnToMap();return}else deselect();render()});
 document.addEventListener('click',e=>{
  let el=e.target.closest('button[data-act]');if(!el){if(!e.target.closest('#dropdown,.searchbox'))dismiss();return}
  let [a,b,c]=el.dataset.act.split(':'),i=Number(b);
+ if(a==='expandSheet'){dismiss();expandTripSheet(!main.classList.contains('tripExpanded'));return}
+ if(a==='reset'){setFilterPanel(false);expandTripSheet(false)}
  if(dropAction(a,el))return;
  if(a==='applyBudget'){let min=+$('#min').value,max=+$('#max').value;if(max&&min>max){$('#err').textContent='Maximum must be at least the minimum.';return}rememberRestriction(max&&max!==s.max?'max':min?'min':'max');s.min=min;s.max=max}
  dismiss();let full=false;
+ if(browseAction(a,b,el))return;
  if(a==='returnMap'||a==='hide'&&priorView()){returnToMap();return}
  if(a==='unfilter'||a==='undo'){removeRestriction(b,a==='undo');return}
  if(['go','centre','reset','clear','map','baseline','setMode'].includes(a))resetNavigation();
- if(['home','find','switchHome'].includes(a)||a==='pick'&&picks.length===1&&!picks.includes(i))rememberList(el.dataset.act);
+ if(!gridActive()&&(['home','find','switchHome'].includes(a)||a==='pick'&&picks.length===1&&!picks.includes(i)))rememberList(el.dataset.act);
  if(a==='cluster')rememberView('group',el.dataset.act);
  if(a==='moreSet')rememberRestriction(b);
  if(a==='type')rememberRestriction('kind');
@@ -316,7 +381,7 @@ document.addEventListener('click',e=>{
  if(a==='go'){deselect();let [name,x,y]=areas[i];commitQuery(name);moveView(x,y,i?1:0);return}
  if(a==='home'||a==='find'){if(a==='find'){commitQuery(homes[i].addr)}selectHome(i,a==='find');return}
  if(a==='clear')prefs.limit=false;
- if(a==='setMode'){changeMode(s,b);if(s.left==='cluster'||home())deselect();announce('Mode changed. Price ranges are saved separately.')}
+ if(a==='setMode'){changeMode(s,b);if(s.left==='cluster'||home()&&!inTrip(home()))deselect();announce('Mode changed. Price ranges are saved separately.')}
  if(a==='clear'){Object.assign(s,{min:0,max:0,budgets:{},status:0,kind:-1,days:0,beds:0,bath:0,yard:false});deselect();clearText()}
  if(a==='status')s.status=i;if(a==='type')s.kind=i-1;if(a==='time'){s.days=i;s.status=0}
  if(a==='moreSet'){if(s.left==='cluster')deselect();s[b]=b==='yard'?!s[b]:Number(c);render();dropAction('more',$('[data-act=more]'));menu.querySelector(actSelector(el.dataset.act))?.focus();return}
@@ -350,5 +415,5 @@ document.addEventListener('click',e=>{
 });
 $('#left').onmouseover=e=>{let h=e.target.closest('[data-ref]');if(h)pins.querySelector('[data-act="home:'+h.dataset.ref+'"]')?.classList.add('highlight')};
 $('#left').onmouseout=()=>$$('.highlight').forEach(el=>el.classList.remove('highlight'));
-window.addEventListener('resize',()=>{if(!$('#startup')){dismiss();render(true);if(!baseline&&reading()&&!s.layerPanel)frameHomes()}});
+window.addEventListener('resize',()=>{if(!$('#startup')){dismiss();render(true);if(!gridActive()&&!baseline&&reading()&&!s.layerPanel)frameHomes()}});
 

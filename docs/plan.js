@@ -152,3 +152,61 @@ function confirmStop(ids,confirmed){
 function stopState(id,confirmed){
  return (confirmed||[]).includes(id)?'Confirmed':'Waiting on the listing agent'
 }
+
+// All dates are civil dates in the fictional Toronto scenario. UTC arithmetic
+// keeps a browser's own time zone from shifting the chosen calendar day.
+const tripCalendarStart='2027-01-07';
+function tripDateValid(value){
+ if(!/^\d{4}-\d\d-\d\d$/.test(value)||value<tripCalendarStart||value>'2099-12-31')return false;
+ const d=new Date(value+'T12:00:00Z');
+ return Number.isFinite(+d)&&d.toISOString().slice(0,10)===value
+}
+function tripDayLabel(value){
+ return new Date(value+'T12:00:00Z').toLocaleDateString('en-CA',{weekday:'short',day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})
+}
+function tripDayPlus(value,n){
+ const date=new Date(value+'T12:00:00Z');
+ date.setUTCDate(date.getUTCDate()+n);
+ return date.toISOString().slice(0,10)
+}
+function sampleWindow(id,phrase=''){
+ const match=phrase.toLowerCase().match(/\b(mon|tue|wed|thu|fri)(?:day|sday|nesday|rsday)?\b/);
+ const days={fri:1,mon:4,tue:5,wed:6,thu:7};
+ const offset=id==='sat'?2:id==='sun'?3:days[match?.[1]]||1;
+ const w=tripWindows[id];
+ return w&&{date:tripDayPlus(tripCalendarStart,offset),start:w.start,end:w.end}
+}
+function clockField(n){
+ return Number.isInteger(n)?String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0'):''
+}
+function fieldMinutes(text){
+ if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(text))return null;
+ const [h,m]=text.split(':').map(Number);return h*60+m
+}
+function validTripWindow(w){
+ return !!w&&tripDateValid(w.date)&&Number.isInteger(w.start)&&Number.isInteger(w.end)&&w.start>=0&&w.end<1440&&w.end-w.start>=viewingMinutes
+}
+function conflictingWindows(a,b){
+ return !!(a&&b&&a.date===b.date&&a.start<b.end&&b.start<a.end)
+}
+function namedTripHomes(text,homes,known=[]){
+ // Match number + street, including a shortened street suffix. Without
+ // a number, only resolve a unique street in the current trip's history.
+ const words=value=>' '+String(value).toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()+' ';
+ const name=words(text),hits=new Set(),aliases=new Map(),pool=new Set(known);
+ const numbered=/\d/.test(name);
+ for(const h of numbered?Object.values(homes):[...pool].map(id=>homes[id])){
+  if(h?.mode!=='lease')continue;
+  const tokens=words(h.addr).trim().split(' ');
+  if(!/^\d+$/.test(tokens[0])||!tokens[1])continue;
+  const end=tokens.length>2&&/^(?:rd|way|cres|lane|mews|st|gate|ave|vale|walk|row)$/.test(tokens.at(-1))?-1:tokens.length;
+  const street=tokens.slice(1,end).join(' ');
+  if(name.includes(' '+tokens[0]+' '+street+' '))hits.add(h.id);
+  if(!pool.has(h.id)||street.length<5||!name.includes(' '+street+' '))continue;
+  // A different house number on the same street is not this home.
+  if(/\d$/.test(name.slice(0,name.indexOf(' '+street+' '))))continue;
+  aliases.set(street,aliases.has(street)?null:h.id)
+ }
+ for(const id of aliases.values())if(id!==null)hits.add(id);
+ return [...hits]
+}

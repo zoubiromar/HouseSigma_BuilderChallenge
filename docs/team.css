@@ -55,12 +55,31 @@ body.teamOn nav .current:after{display:none}
 .previousDraft summary:before{content:'+'}
 .previousDraft[open] summary:before{content:'−'}
 .previousDraft[open]{padding-bottom:4px}
+#teamScreen .teamBack{display:none}
+.teamQuestions{border-radius:9px;border:1px solid #d5e5e6;padding:10px 12px;margin-top:10px;color:#193e42;background:#f4f9f9;line-height:1.45;font-size:14px}
+.teamQuestions ol{padding-left:20px;margin:4px 0 0}
+.teamQuestions li+li{margin-top:7px}
+.teamQuestions p{font-size:13px;color:#3e5a61}
+.teamQuestions .tripWarn{color:#643908}
+.teamLead>div{min-width:0}
+.teamDeadline,.teamLead{overflow-wrap:anywhere}
+.teamDetail button{white-space:normal}
+.teamDetail label:has(input[type="checkbox"]){display:flex;align-items:center;gap:8px;min-height:40px;cursor:pointer}
+.teamDetail input[type="checkbox"]{width:19px;height:19px;flex:none;accent-color:#076975}
 @media(max-width:800px){
  .teamLayout{grid-template-columns:minmax(0,1fr);gap:8px;padding:8px 10px 18px}
- .teamQueue{padding:8px 8px 4px}
+ .teamQueue{padding:9px}
  .teamQueue h3{margin:0 3px}
- .teamRows{flex-direction:row;overflow-x:auto;padding:5px;scroll-padding:5px;scroll-snap-type:x proximity}
- .teamRow{flex:0 0 min(88%,286px);scroll-snap-align:center;padding:8px 10px}
+ /* Keep every request in the main reading order, including overdue rows. */
+ .teamRows{gap:4px;padding-top:6px}
+ .teamRow{gap:1px 6px;padding:6px 9px}
+ .teamRow .teamTags{gap:3px}
+ .teamRow :is(.teamMode,.teamFlag){padding:1px 5px}
+ #teamScreen .teamBack{display:inline-flex;color:#06606b;margin:-6px 0 4px;padding:4px 2px;font-weight:650;font-size:13px}
+ .teamLead{align-items:flex-start;flex-wrap:wrap}
+ .teamLead>div{flex:1 1 170px}
+ .teamDetail h3{scroll-margin-top:48px}
+ .teamLead button{min-width:84px}
  .teamDetail{padding:12px}
  .teamDetail textarea{font-size:16px}
  .teamBar,.teamToday{padding:6px 10px}

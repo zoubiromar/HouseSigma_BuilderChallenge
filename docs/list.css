@@ -1,0 +1,163 @@
+/* Browse is part of the map chrome. Its height stays the same in either view. */
+#browseBar{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:12px;padding:0 16px;background:#fff;flex:none;box-shadow:0 1px 5px #17353824;z-index:5
+}
+.teamOn #browseBar{display:none}
+#browseBar:has(#viewSwitch[hidden]){display:block}
+#viewSwitch{display:flex;padding:3px;gap:2px;background:#edf3f4;border-radius:8px}
+#viewSwitch button,#tripEntry{font-weight:650;font-size:14px;gap:6px;color:#23535c;min-height:34px;padding:5px 12px}
+#viewSwitch [aria-pressed=true]{background:#0a707b;color:white;box-shadow:0 1px 3px #16434b20}
+#viewSwitch button:hover[aria-pressed=false]{background:#dbe9eb}
+#viewSwitch [data-icon]{display:flex}
+#tripEntry{min-height:39px;border-radius:8px;background:#e6f4f3;color:#045965;border:1px solid #bddcd9}
+#tripEntry:hover{background:#d4ebeb}
+#tripEntry b{font-variant-numeric:tabular-nums}
+#tripEntry.hasTrip{background:#086a75;color:white;border-color:#086a75}
+#tripEntry.hasTrip:hover{background:#06555e}
+#tripEntry [data-icon] svg{width:14px}
+#browseBar #filters{box-shadow:none;padding-inline:0}
+#listView{
+ position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;overflow-anchor:none;
+ background:#f6f8f9;color:#1c343e;z-index:10;scroll-padding-block:12px
+}
+main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-events:none}
+.gridWrap{width:100%;padding:24px clamp(18px,2.65vw,64px) 32px}
+.gridHead,.gridTools,.gridTools>div,.gridActions,.cardTop,.gridAdded,.gridAdded>span,.railSort{
+ display:flex;align-items:center
+}
+.gridHead,.cardTop,.gridAdded,.railSort{justify-content:space-between;gap:10px}
+.gridHead{flex-wrap:wrap}
+#listTitle{font-size:clamp(22px,1.96vw,32px);letter-spacing:-.72px;line-height:1.18;margin:0 0 5px}
+#gridScope,#gridGuide,.gridArea,.cardTop>span{font-size:14px;color:#52666d;font-weight:450}
+.gridTools{gap:9px;font-size:14px;flex-wrap:wrap}
+.gridTools label{color:#49616a}
+.gridTools select,.railSort select{background:#fff;border:1px solid #bdd0d3;border-radius:7px;padding:8px 26px 8px 12px;min-height:40px;color:#0c5963;font-weight:600}
+#gridCompare:not(:empty){color:#155561;gap:6px;margin-right:10px}
+#gridCompare button{min-height:40px}
+#gridGuide{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:32px;margin:2px 0 14px;color:#2c535d}
+#gridGuide .link{font-weight:650;min-height:32px;padding:2px}
+#gridHomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,306px),1fr));gap:22px 18px}
+.gridCard{
+ position:relative;min-width:0;background:#fff;overflow:hidden;
+ border-radius:12px;border:1px solid #dce5e7;box-shadow:0 2px 5px #203b450a;
+ display:flex;flex-direction:column
+}
+.gridCard:hover{border-color:#aac5ca;box-shadow:0 4px 14px #1e46521a}
+.gridCard.onTrip{border-color:#72acae}
+.gridCard.gridSelected{outline:2px solid #06707a;outline-offset:2px}
+.gridCard button:focus-visible{outline-offset:-3px}
+.gridCard button{min-height:42px}
+.gridCard .openListing,.gridCard .openListing:hover{
+ padding:0;display:block;white-space:normal;text-align:left;width:100%;background:white;color:#162f37;
+ border-radius:10px 10px 0 0
+}
+.gridCard .openListing:focus-visible{outline-offset:2px;box-shadow:inset 0 0 0 3px #155bb2}
+.gridPhoto{display:block;width:100%;aspect-ratio:1.65;overflow:hidden;position:relative;background:#e6efef}
+.gridPhoto img{width:201%;max-width:none;height:auto;display:block;position:absolute;left:0;top:50%;transform:translateY(-25%)}
+.gridPhoto :is(.quadrant1,.quadrant3){left:-101%}
+.gridPhoto :is(.quadrant2,.quadrant3){transform:translateY(-75%)}
+.photoFallback{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;color:#4c6066}
+.listingBadge,.aiCredit{position:absolute;bottom:10px;line-height:1.3}
+.listingBadge{left:12px;border-radius:5px;background:#fffffff5;color:#076774;font-weight:700;box-shadow:0 1px 4px #0002;padding:5px 9px;font-size:13px}
+.aiCredit{right:10px;background:#0d252bc9;color:white;font-size:11px;padding:3px 6px;border-radius:4px}
+.watchHost{position:absolute;top:10px;right:10px}
+.gridCard button.gridWatch{border:1px solid #fff8;border-radius:24px;min-height:38px;background:#fffffff5;color:#1e4046;box-shadow:0 2px 6px #0002;font-size:13px;font-weight:650;padding-inline:12px}
+.gridCard button.gridWatch:hover{background:#ebf7f6}
+.gridCard button.gridWatch[aria-pressed=true]{color:#95283d;background:white}
+.gridWatch[aria-pressed=true] svg{fill:currentColor}
+.cardCopy{display:block;padding:13px 15px 0}
+.cardTop strong{font-size:24px;line-height:1.3;font-weight:720;letter-spacing:-.65px;color:#066774}
+.cardTop small{display:inline;font-size:14px;margin-left:3px;letter-spacing:0;color:#42626a}
+.cardTop>span{white-space:nowrap;font-size:13px}
+.gridAddress,.gridArea{display:block;overflow-wrap:anywhere}
+.gridAddress{margin:5px 0 3px;font-size:17px;letter-spacing:-.18px;font-weight:650}
+.openListing:hover .gridAddress{text-decoration:underline;text-underline-offset:3px}
+.gridCard .specs{display:flex;align-items:center;flex-wrap:wrap;gap:7px 15px;padding:0;margin:12px 15px 14px;font-size:14px}
+.gridCard .specs>span{display:inline-flex;gap:5px;align-items:center;border:0;padding:0;flex-basis:auto}
+.gridCard .specs svg{color:#1b7680;width:19px;height:19px}
+.gridTrip{margin:auto 14px 0;font-size:15px;font-weight:650}
+.gridTrip>button,.gridAdded,.gridTrip>span{min-height:42px;width:100%;border-radius:7px}
+.gridTrip>.primary{background:#0a6d79}
+.gridTrip>.primary:hover{background:#04525e}
+.gridTrip>span,.gridTrip button.gridFull:disabled{display:flex;justify-content:center;align-items:center;font-size:14px;color:#50646b;background:#eef2f3;opacity:1;text-align:center}
+.gridAdded{background:#e1f3ee;color:#115e50;gap:2px;font-size:14px;justify-content:space-evenly}
+.gridAdded>span{gap:4px}
+.gridAdded .gridRemove{color:#23535a;font-weight:550;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding-inline:4px}
+.gridActions{padding:4px 8px 5px;justify-content:space-around}
+.gridActions button{font-size:13px;font-weight:600;color:#0a6470;padding:5px 8px}
+.gridActions .gridPick[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
+.gridActions:before{content:"";height:16px;border-left:1px solid #dae5e6;order:1}
+.compareHost{order:2}
+.gridEmpty{grid-column:1/-1;background:white;text-align:center;padding:45px 16px;border-radius:12px;border:1px solid #d4e1e4}
+.gridEmpty .emptyMatches{display:flex;gap:8px;align-items:center;flex-direction:column;padding:12px}
+.gridEmpty .emptyMatches b{font-size:18px}
+.gridEmpty button{min-height:42px}
+.railSort{padding:5px 13px 8px;font-size:13px;color:#48646d}
+.railSort select{font-size:13px;padding:4px 7px;min-height:34px;max-width:60%}
+.tripHomeRow .shortlistHome{display:flex;justify-content:flex-start;white-space:normal;text-align:left;min-height:34px;font-size:15px;font-weight:650;padding:0;color:#075e68;text-decoration:underline;text-underline-offset:3px}
+@media(min-width:1061px) and (max-width:1550px){
+ #browseBar{gap:8px;padding-inline:10px}
+ #browseBar #filters{gap:6px}
+ #filters button,#filters .group button{min-width:0;padding:4px 8px;gap:6px;font-size:13px}
+ #filters .wide{min-width:95px;width:128px}
+ #filters .type{min-width:143px;width:174px}
+ #filters .group{min-width:max-content}
+ #filters .group button{min-width:44px}
+ #filters :is(.clear,.slim,.regionChoice){min-width:max-content}
+ #viewSwitch button,#tripEntry{padding-inline:9px;font-size:13px}
+}
+@media(min-width:900px) and (max-width:1210px){
+ #viewSwitch button,#tripEntry{padding-inline:6px;gap:4px;font-size:13px}
+ #tripEntry>svg,#tripEntry [data-icon],#viewSwitch svg,#filters .regionChoice svg{display:none}
+ #filters button,#filters .group button{padding-inline:6px;font-size:12px;gap:4px}
+ #filters .wide{min-width:76px;width:105px}
+ #filters .type{min-width:122px;width:136px}
+}
+@media(max-width:899px){
+ #browseBar{grid-template-columns:auto 1fr auto;gap:0 8px;padding:0 9px}
+ #viewSwitch{grid-column:1;grid-row:1;margin-block:3px}
+ #viewSwitch button,#tripEntry{min-height:40px;font-size:13px;padding:6px 10px}
+ #tripEntry{grid-row:1;grid-column:3}
+ #browseBar #quickFilters{grid-column:2;grid-row:1;gap:4px;border:0;min-width:0;border-radius:6px;padding-inline:8px}
+ #browseBar #filters{grid-column:1/-1;grid-row:2;padding:6px 0;border-top:1px solid var(--edge)}
+ .gridWrap{padding:20px 16px}
+ .gridHead{gap:12px}
+ #gridGuide{margin-bottom:10px}
+ .gridCard button.gridWatch{min-height:42px}
+ .gridTrip>button,.gridAdded,.gridAdded .gridRemove,.gridActions button{min-height:44px}
+}
+@media(max-width:675px){
+ #gridHomes{grid-template-columns:1fr;gap:18px}
+ #listTitle{font-size:20px;letter-spacing:-.55px}
+ .gridWrap{padding:17px 13px 24px}
+ #browseBar #quickFilters>span,#tripEntry [data-icon]{display:none}
+ #browseBar #quickFilters{justify-content:center}
+ #gridCompare:not(:empty){margin:0 auto 0 0}
+ .gridTools{width:100%;justify-content:space-between;font-size:13px}
+ .gridTools select{max-width:54%;font-size:14px;padding:6px}
+ .gridTools:has(#gridCompare:not(:empty)) label{position:absolute;clip-path:inset(50%)}
+ #gridCompare:empty{display:none}
+ #gridCompare button{padding-inline:6px;font-size:13px}
+ #gridGuide{font-size:13px;line-height:1.3;margin-top:6px;margin-bottom:7px}
+ #gridScope{font-size:13px}
+ .gridCard .specs{column-gap:12px}
+}
+@media(max-width:490px){
+ #viewSwitch svg,#tripEntry>svg{display:none}
+ #viewSwitch button,#tripEntry{padding-inline:9px;gap:3px}
+ #browseBar{gap:0 4px;padding-inline:6px}
+ #browseBar #quickFilters{padding-inline:2px;font-size:12px}
+}
+@media(max-width:360px){
+ #tripEntry,#viewSwitch button{font-size:12px;padding-inline:6px}
+ .gridCard .specs{column-gap:9px}
+ .gridActions button,.gridAdded,.gridAdded .gridRemove{font-size:12px;padding-inline:3px}
+ #gridCompare button,.gridTools select{font-size:12px}
+}
+
+@media(min-width:360px) and (max-width:475px){
+ header .searchbox:not(:focus-within):has(input:placeholder-shown)::after{
+  content:"Search";position:absolute;margin-left:24px;pointer-events:none;color:#465e64;font-size:13px
+ }
+}

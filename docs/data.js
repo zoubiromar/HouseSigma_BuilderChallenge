@@ -66,6 +66,27 @@ let modalContext;function showInfo(t,p=null,h=home()){
  if(p&&h)showPointTrip(t)
 }
 function compareHeader(h,withButton=true){return `<div>${photo(h,'comparepic')+'</div>'}<h3 class="pairHead">${homeNumber(picks.indexOf(h.id))}${h.addr}</h3>${typeof showExtras!=='undefined'&&!showExtras?'':'<small class="comparisonRadius">'+radiusLabel(h)+' radius</small>'}${missLabel(h)}<b>${money(h.price)}${h.mode==='lease'?' /mo':''}</b>${listingSpecs(h)}${withButton?btn('view:'+h.id,'View on map','link'):''}</div>`}
+function comparedTravel(h){
+ const v=measure(h,'reach');
+ return '<b>'+escapeHTML(v.value)+'</b><p>'+escapeHTML(v.name)+'</p><small>'+escapeHTML(v.note)+'</small>'
+}
+function refreshCompareTravel(){
+ if(!modal.open||modal.dataset.view!=='compare'||!directionsOn())return;
+ const block=modal.querySelector('[data-compare-travel]');
+ if(!block)return;
+ for(const cell of modal.querySelectorAll('[data-commute]')){
+  const id=Number(cell.dataset.commute);
+  if(!picks.includes(id))continue;
+  const html=comparedTravel(homes[id]);
+  if(cell.innerHTML!==html)cell.innerHTML=html
+ }
+ const next=travelNotice('compare');
+ if(block.innerHTML!==next){
+  const focused=block.contains(document.activeElement);
+  block.innerHTML=next;
+  if(focused)(block.querySelector('button')||block.closest('section').querySelector('summary'))?.focus({preventScroll:true})
+ }
+}
 function compare(){
  const group=picks.map(i=>homes[i]);if(group.length!==2)return;
  markComparison();stopPicker=null;directoryReturn=null;
@@ -82,15 +103,17 @@ function compare(){
     const r=points[i].find(row=>row.category===category);
     return '<b>'+escapeHTML(r.p?r.distance:'Unknown')+'</b><p>'+escapeHTML(r.p?.name||r.gap)+'</p>'
    }
+   if(t==='reach')return '<div data-commute="'+h.id+'" aria-live="polite">'+comparedTravel(h)+'</div>';
    const v=measure(h,t);
    const file=t==='dev'&&v.p?'<small>'+ref(escapeHTML(v.p.url||aic),'City file '+escapeHTML(v.p.id))+'</small>':'';
-   return (t==='bus'&&v.value==='Choose stop'?'<b>No stop selected</b>'+(chosenStops.has(h.id)?'<p>'+escapeHTML(v.name)+'</p>':''):'<b>'+escapeHTML(v.value)+'</b><p>'+escapeHTML(v.name)+'</p>')+(t==='reach'?'<small>'+escapeHTML(v.note)+'</small>':'')+file+
+   return (t==='bus'&&v.value==='Choose stop'?'<b>No stop selected</b>'+(chosenStops.has(h.id)?'<p>'+escapeHTML(v.name)+'</p>':''):'<b>'+escapeHTML(v.value)+'</b><p>'+escapeHTML(v.name)+'</p>')+file+
     (t==='bus'?compareStopButton(h):'')
   };
   const results=categories.map(c=>(t==='places'?'<h4>'+escapeHTML(placeTypes[c])+'</h4>':'')+
    '<div class="duo">'+group.map((h,i)=>'<div class="'+pairStyle(i)+'">'+byHome(h,i,c)+'</div>').join('')+'</div>').join('');
   const note={school:(schoolFilterName()?schoolFilterName()+' · Unverified types excluded. ':'')+'Confirm catchment and enrolment with the board.',care:'Confirm ages, space and waitlists.',rail:'Entrances and service unconfirmed.',bus:'Stop proximity does not confirm service.',park:'Facilities may be far from entrances.',places:'Selected categories only. Check hours and access.',dev:'Proposal addresses only. Approval and construction unconfirmed.',flood:'River only. Unshaded homes can still flood.',reach:'Estimates to work. Drive includes 5 minutes to park, with no traffic.'}[t];
   html+='<section class="line versus" data-layer="'+t+'"><div class="row">'+symbolForLayer(t)+'<b>'+d.label+'</b>'+nearbyBadge(t)+'</div>'+results+
+   (t==='reach'&&typeof directionsOn==='function'&&directionsOn()?'<div data-compare-travel>'+travelNotice('compare')+'</div>':'')+
    '<small class="limitLine">'+note+'</small><details><summary>Sources & dates</summary>'+statusBadge(t)+
    '<small>'+escapeHTML(sourceInfo(t))+'</small><small>'+escapeHTML(d.gap)+'</small><small>'+referenceLinks(t)+'</small></details>'+dateChange(t)+'</section>'
  }
@@ -276,7 +299,7 @@ function doAction(a,b,c,button){
  }
  if(a==='example'){let shortlist=visible.slice(0,2);if(shortlist.length===2){picks=shortlist.map(h=>h.id);s.radii=pickedRadii(s.radii,picks);s.layerPanel=false;render();compare()}return true}
  if(a==='pick'){
-  const inList=!reading()&&!!s.left;
+  const inList=!gridActive()&&!reading()&&!!s.left;
   const selected=picks.includes(i);
   if(selected){picks=picks.filter(id=>id!==i);s.radii=pickedRadii(s.radii,picks)}
   else if(paired()){requestReplacement(i);return true}
@@ -286,7 +309,8 @@ function doAction(a,b,c,button){
   s.savedView=reading();
   render();
   if(paired()){
-   $('#left .quick [data-act="compare"]')?.focus({preventScroll:true});compare();
+   if(!gridActive())$('#left .quick [data-act="compare"]')?.focus({preventScroll:true});
+   compare();
   }else {
    if(!selected)animateBasket();
    if(inList)$('#left '+actSelector('pick:'+i))?.focus({preventScroll:true});
@@ -300,7 +324,7 @@ function doAction(a,b,c,button){
  }
  if(a==='compareWatched'){picks=s.watch.slice(-2);s.radii=pickedRadii(s.radii,picks);s.layerPanel=false;deselect();render();compare();return true}
  if(a==='compare'){
-  if(!modal.open&&priorView()?.kind==='comparison'){returnToMap();return true}
+  if(!gridActive()&&!modal.open&&priorView()?.kind==='comparison'){returnToMap();return true}
   backToCompare=false;compare();return true
  }
  if(a==='view'){rememberView('comparison','compare');modal.close();s.layerPanel=false;selectHome(i,true);return true}

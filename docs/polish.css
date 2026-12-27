@@ -35,12 +35,12 @@ body.teamOn #map{visibility:hidden}
  footer .independent{flex:1 0 100%;text-align:center;font-size:11px;padding:1px 0 5px}
 }
 @media(max-width:760px){
- header{height:46px}
+ header{height:46px;position:relative}
  #nav button{min-width:40px;min-height:40px;padding:4px 6px}
  header .searchbox{height:40px;min-width:54px}
  .searchbox input{font-size:16px}
- header:has(#q:focus) :is(.brand,#nav){display:none}
- header:has(#q:focus) .searchbox{max-width:none}
+ /* Enlarge search without removing the next header controls from tab order. */
+ header .searchbox:focus-within{position:absolute;inset-inline:7px;z-index:1;max-width:none}
  footer{font-size:11px;padding:0 6px}
  #fnav button{min-height:40px;padding:3px 6px}
  #fnav button[data-act="research"]{display:none}
@@ -84,4 +84,29 @@ body.teamOn #map{visibility:hidden}
  main.detailOpen #right:has(.tripLayerKey){display:block;left:8px;right:auto;top:7px;max-width:calc(100% - 242px)}
  #right .tripLayerKey{max-width:100%;font-size:12px;padding:4px 7px;white-space:normal;text-align:left}
  #right .tripLayerKey span{font-size:11px}
+}
+
+/* Keep the same filter controls directly after their disclosure in tab order.
+   Active chips stay visible even while the chooser is folded. */
+#quickFilters{display:none}
+@media(max-width:899px){
+ body:not(.teamOn) #quickFilters{display:flex;flex:none;justify-content:space-between;align-items:center;min-height:40px;border-radius:0;background:#fff;color:#18565e;border-bottom:1px solid #d5e3e4;padding:6px 15px;font-size:13px}
+ #quickFilters b{display:flex;align-items:center;gap:8px;color:#07626c}
+ #quickFilters[aria-expanded=true] i{transform:translateY(2px) rotate(225deg)}
+ #quickFilters[aria-expanded=false]+#filters{display:none}
+ #quickFilters:focus-visible{outline-offset:-4px}
+ #filters{max-height:36dvh;overflow-y:auto;scroll-padding-block:5px}
+}
+@media(max-width:475px){
+ #watch span{display:none}
+ #nav #watch{gap:3px;font-size:12px}
+ .searchbox:not(:focus-within) input::placeholder{color:transparent}
+ .searchbox:not(:focus-within) [data-act=erase]{display:none}
+ header .searchbox:not(:focus-within){min-width:42px}
+ .searchbox:not(:focus-within)>[data-icon]{pointer-events:none}
+ .searchbox:not(:focus-within) input{margin-left:-21px;padding-left:23px}
+ header:has(#demoMenuBtn) .brand svg{display:none}
+}
+@media(max-width:365px){
+ header:has(#demoMenuBtn) .brand{display:none}
 }

@@ -119,3 +119,58 @@ main.dirDrop #left{visibility:hidden}
  .tripPanel .tripSend{padding:3px 8px}
  .tripPanel .panelHead{padding-block:0}
 }
+
+/* Trip choices that no longer match the map stay visible and actionable. */
+.tripListNotice,.tripFilterHint{font-size:13px;color:#754207;background:#fff3dd;line-height:1.4}
+.tripListNotice{padding:7px 12px}
+.tripFilterHint{display:block;width:fit-content;border-radius:5px;padding:1px 5px;margin-top:3px;font-weight:650}
+.tripPanel :is(button,.chip,.outline,.primary){max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.tripPanel .tripInput button{flex:none}
+.tripPanel .tripActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:9px 0}
+.tripActions :is(.outline,.primary){flex:1 1 auto}
+.tripStopLinks{display:flex;gap:10px;align-items:center;margin-left:44px}
+.tripPanel .tripStopLinks button{font-size:13px;min-height:40px;padding:5px 6px;text-decoration:underline;text-underline-offset:3px}
+.tripStopLinks button:focus-visible{outline-offset:-2px}
+#teamScreen .tripActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tripPanel .tripDateFields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:9px 0}
+.tripPanel .tripDateFields label{margin:0;min-width:0}
+.tripPanel .tripDateFields label:first-child{grid-column:1/-1}
+.tripPanel .tripDateFields input{display:block;min-width:0;max-width:100%;margin-top:3px;color:var(--ink);background:#fff}
+.tripReview,.tripHistory{border:1px solid #d3e2e4;border-radius:9px;padding:9px 11px;margin:10px 0;line-height:1.45;font-size:14px;overflow-wrap:anywhere}
+.tripReview{background:#f0f8f8;color:#204a4f}
+.tripReview.tripWarn{background:#fff8ed;border-color:#ebd2ac;color:#683c08}
+.tripReview>p{margin-top:4px}
+.tripReview>.outline{margin-top:8px}
+.tripHistory{background:#f7fafa;color:#35545b}
+.tripHistory :is(p,li){font-size:13px}
+.tripHistory :is(ol,ul),.tripReview :is(ol,ul){padding-left:20px;margin:5px 0}
+.tripHistory summary,.tripReview summary{color:#075d65;font-weight:650;min-height:40px;padding-block:9px;cursor:pointer;line-height:1.4}
+.tripPanel :is(.tripReview,.tripHistory) :is(summary,button,input,textarea):focus-visible{outline-offset:-2px}
+.tripPanel textarea{display:block;resize:vertical;font:inherit;color:inherit;width:100%;border:1px solid #a7bbbf;border-radius:9px;padding:8px 10px}
+.tripPanel label:has(input[type="checkbox"]){display:flex;align-items:center;gap:8px;min-height:40px;font-size:14px;cursor:pointer}
+.tripPanel input[type="checkbox"]{flex:none;width:19px;min-height:19px;height:19px;accent-color:#076975}
+
+@media(max-width:899px){
+ #tripExpand{margin-left:auto;color:#06616a;white-space:nowrap;font-size:13px;gap:5px}
+ #tripExpand:before{content:"";border:solid;border-width:2px 2px 0 0;width:7px;height:7px;transform:translateY(2px) rotate(-45deg)}
+ #tripExpand[aria-expanded="true"]:before{transform:translateY(-2px) rotate(135deg)}
+ main.tripExpanded:has(.tripPanel) #left{top:6px;height:auto}
+ main.tripExpanded :is(#map,#tools,#right,#status,#sourceTray,#legend,#lineTip){visibility:hidden}
+ .tripPanel h2{font-size:17px;gap:6px;flex-wrap:wrap}
+ .tripPanel .panelHead{padding:2px 6px 2px 13px}
+ .tripPanel .tripModes{margin-bottom:4px;padding:2px}
+ .tripPanel .tripModes .chip{padding:4px}
+ .tripPanel .tripSummary{margin-top:6px}
+ .tripPanel .tripSummary+.tripMeta{margin-bottom:5px}
+ .tripPanel .tripSelect{padding:6px;gap:8px}
+ .tripPanel .tripHeld{margin:3px 0 2px 43px}
+ .tripPanel .tripNext{padding-block:2px;margin-left:20px}
+ .tripPanel .tripInfo summary{line-height:1.4;min-height:36px;max-width:100%;padding:8px 0}
+ .tripPanel .tripSend{padding:5px 12px}
+ .tripPanel textarea{font-size:16px}
+}
+@media(max-width:365px){
+ .tripPanel .tripDateFields{grid-template-columns:minmax(0,1fr)}
+ .tripPanel h2{font-size:16px}
+ .tripPanel .tripModeTag svg{display:none}
+}

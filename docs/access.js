@@ -3,7 +3,7 @@ let trigger=null,focused=null,previousCount='',noticeTimer,opener=null;
 const actSelector=a=>'[data-act="'+CSS.escape(a)+'"]';
 function rememberFocus(el){
  if(!el||el===document.body)return null;
- const region=el.closest('#map,#left,#right,#filters,#refinements,#tools,#legend,#dropdown,#modal,#nav,#sourceTray,#teamScreen,#welcome,#demoPop');
+ const region=el.closest('#map,#left,#right,#filters,#refinements,#tools,#legend,#dropdown,#modal,#nav,#sourceTray,#teamScreen,#welcome,#demoPop,#listView,#browseBar');
  const selector=el.dataset.act?actSelector(el.dataset.act):el.dataset.choice?'[data-choice="'+CSS.escape(el.dataset.choice)+'"]'+(el.dataset.index?'[data-index="'+el.dataset.index+'"]':''):el.id?'#'+CSS.escape(el.id):null;
  return {el,selector,region}
 }
@@ -92,6 +92,7 @@ document.addEventListener('keydown',e=>{
   $('#demoMenuBtn')?.focus();return
  }
  if(e.key==='Escape'&&drop){e.preventDefault();e.stopImmediatePropagation();const origin=drop;dismiss();if(origin==='query'){queryInput.focus();dismiss()}else $(actSelector(origin))?.focus();return}
+ if(e.key==='Escape'&&!team.open&&typeof gridActive==='function'&&gridActive())return;
  if(e.key==='Escape'&&!team.open&&!s.layerPanel&&s.left==='trip'){
   e.preventDefault();e.stopImmediatePropagation();tripAction('tripClose');$('#legend [data-act="tripOpen"]')?.focus();return
  }
@@ -136,7 +137,8 @@ document.addEventListener('click',e=>{
   trigger.setAttribute('aria-expanded',String(!!$('#demoPop')));
   if(e.target.closest('#demoPop')&&!$('#demoPop'))trigger.focus()
  }
- if(['tripOpen','tripWhen','tripBackWhen','tripShort','tripShow','tripSend','tripReplan','tripSolo'].includes(action)&&s.left==='trip'){
+ if(action==='tripOpen'&&document.activeElement?.dataset.act?.startsWith('tripSelect:'))return;
+ if(['tripRevise','tripCancelNow','tripApply','tripDiscard','tripPartner','tripRemaining','tripOpen','tripWhen','tripBackWhen','tripShort','tripShow','tripSend','tripReplan','tripSolo'].includes(action)&&s.left==='trip'){
   $('.tripPanel h2')?.focus({preventScroll:true})
  }
  if(action==='layers'&&s.layerPanel&&document.activeElement===document.body)$('#right [data-act="layers"]')?.focus()

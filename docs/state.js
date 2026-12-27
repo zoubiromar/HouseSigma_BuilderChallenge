@@ -4,8 +4,9 @@ const secureGateway=()=>!!gateway&&/^https:\/\/[a-z0-9.-]+(?::\d+)?$/i.test(gate
 function streetCompatible(){return prefs.dests.every(d=>['walking','cycling'].includes(d.mode))}
 function ensureNetwork(){
   if(!networkWorker){
-   networkWorker=new Worker('./network.js'+releaseTag);
-   networkWorker.onmessage=({data})=>{
+   const worker=networkWorker=new Worker('./network.js'+releaseTag);
+   worker.onmessage=({data})=>{
+    if(worker!==networkWorker)return;
     if(data.kind==='walkLine'){receiveWalk(data);return}
     if(data.kind==='route'){if(typeof receiveRoute==='function')receiveRoute(data);return}
     if(data.id!==generation.reach)return;
@@ -15,9 +16,22 @@ function ensureNetwork(){
     layersData.reach={status:'Snapshot',network:true,shapes,zones:data.zones,date:'2026-12-14',detail:'Street estimate · '+data.zones.map((z,i)=>letters[i]+' '+z.speed+' km/h, '+z.snap+' m to network').join(' · ')};
     reachCache.clear();syncResult('reach')
    };
-   networkWorker.onerror=()=>{networkWorker?.terminate();networkWorker=null;failWalks();if(typeof failRoutes==='function')failRoutes();if(layersData.reach.status==='Checking'&&prefs.engine==='street')stopRouting(generation.reach,'Unavailable')}
+   worker.onerror=worker.onmessageerror=()=>{
+    if(worker!==networkWorker)return;
+    worker.terminate();networkWorker=null;
+    failWalks();
+    if(typeof failRoutes==='function')failRoutes();
+    if(layersData.reach?.status==='Checking'&&prefs.engine==='street')stopRouting(generation.reach,'Unavailable')
+   }
   }
   return networkWorker
+}
+// Retry a stalled worker without cancelling unrelated place/area lookups.
+// The caller resubmits outstanding directions with fresh job IDs.
+function releaseStalledWorker(){
+ if(!networkWorker||layersData.reach?.status==='Checking'||(typeof pendingWalks!=='undefined'&&pendingWalks.size))return false;
+ networkWorker.terminate();networkWorker=null;
+ return true
 }
 function setNetwork(){
  if(!streetCompatible()){setSimulation();return}

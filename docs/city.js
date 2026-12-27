@@ -134,8 +134,11 @@ function pointTrip(t,p,h){
  if(!showExtras&&!paired()&&(t!=='bus'||!h)){
   const distance=h?'<p>From '+escapeHTML(h.addr)+' · '+Math.round(len(h,p)*units)+' m direct</p>':'';
   const nearest=nearestTripHome(t,p);
-  if(nearest)return distance+'<div class="tripDirections">'+btn('directionsFromTrip','Directions from nearest stop','primary')+
-   '<small>From '+escapeHTML(nearest.addr)+' · Closest by direct distance</small></div>';
+  if(nearest){
+   const anchored=!!anchoredTripStop();
+   return distance+'<div class="tripDirections">'+btn('directionsFromTrip',anchored?'Directions from this stop':'Directions from nearest stop','primary')+
+    '<small>From '+escapeHTML(nearest.addr)+(anchored?' · Selected stop':' · Closest by direct distance')+'</small></div>'
+  }
   return distance||'<p>Select a home to see the distance.</p>'
  }
  const group=originHomes();

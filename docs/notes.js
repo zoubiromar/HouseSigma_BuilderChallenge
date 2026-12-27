@@ -19,7 +19,7 @@ function about(){
  <li>Every home, person, price, and photo is invented. Photos are labelled AI images.</li>
  <li>SigmaAI here is simulated. It does not call a model.</li>
  <li>Walk, Bike and Drive times are estimates. Drive includes 5 minutes to park at each home. Mock times are examples.</li>
- <li>The reply promise and the team counts are mock.</li>
+ <li>The 30-minute target is proposed. The team, clock and counts are simulated.</li>
  <li>Viewing requests and agent replies stay in this tab. Nearby layers can check public map data for Midtown Toronto.</li>
  </ul>
  <div class="row spaced">${btn('research','Evidence','outline')}${btn('sources','Map sources','outline')}</div>`);
@@ -41,9 +41,9 @@ function sources(){
 }
 function research(){
  modal.className='';
- dialog('Evidence',`<p class="sub">The note uses only these sources.</p>
+ dialog('Evidence',`<p class="sub">These self-selected reviews illustrate individual experiences. This small sample cannot establish how often requests go unanswered. The 30-minute reply target is a proposal. No real staffing or response data was tested.</p>
  <ul>
- <li>${ref('https://itunes.apple.com/ca/rss/customerreviews/page=1/id=1255490256/sortby=mostrecent/json','App Store reviews')}: eight reviews with no agent reply, five since 2024 and three from renters. Rental complaints went 0, 2 and 4 a year from 2024. On 15 April 2026 one renter sent about 8 requests, heard nothing, and lost at least 4 places.</li>
+ <li>Eight reviews in the App Store and Google Play sample described missing agent replies. In one ${ref('https://itunes.apple.com/ca/rss/customerreviews/page=1/id=1255490256/sortby=mostrecent/json','App Store review')} on 15 April 2026, a renter reported sending about eight requests, hearing nothing and losing at least four places.</li>
  <li>${ref('https://www.trustpilot.com/review/housesigma.com?stars=1&stars=2&stars=3','Trustpilot, low stars')}: most of the 17 reviews are about brokerage service, agent replies, or rentals.</li>
  <li>${ref('https://www.urbanation.ca/news/rental-recovery-begins-gtha-vacancy-and-incentives-fall','Urbanation, Q3 2026')}: Toronto condo listings fell 25% to 0.7 months of supply.</li>
  <li>${ref('https://apps.apple.com/ca/app/housesigma-canada-real-estate/id1255490256','HouseSigma on the App Store')}: more than 2 million users.</li>

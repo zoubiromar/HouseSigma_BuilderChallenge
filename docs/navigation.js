@@ -29,6 +29,8 @@ function backLink(){
  return btn('returnMap','<span aria-hidden="true">‹</span> Back to '+item.kind,'backView')
 }
 function comparisonReturn(){
+ if(typeof gridActive==='function'&&gridActive())return btn('closeDialog','‹ Back to list','backView');
+ if(priorView()?.kind==='list')return backLink();
  if(['list','misses','watch','cluster'].includes(s.left)){
   const label=s.left==='cluster'?'group':s.left==='watch'?'watched homes':'results';
   return btn('closeDialog','‹ Back to '+label,'backView')
@@ -43,6 +45,10 @@ function returnToMap(){
  const {x,y,z,left,focus,savedView,layerPanel,group,action,kind}=item;
  Object.assign(s,{left,focus,savedView,layerPanel,group});
  commitQuery(item.query);
+ if(kind==='list'){
+  restoreGrid(item);
+  return
+ }
  moveView(x,y,z);
  const list=$('#left .scroll'),card=$('#left .detail');
  if(list)list.scrollTop=item.scroll;

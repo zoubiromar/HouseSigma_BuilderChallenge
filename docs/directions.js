@@ -18,7 +18,7 @@ function commuteLine(on,route,mode){
 }
 function pinNote(on,route){
  if(!on||!route||route.minutes==null)return '';
- return ' · '+route.minutes+' min'
+ return ' · '+route.minutes+' min'+(route.label==='Mock'?' Mock':'')
 }
 function formatKm(metres){
  if(!Number.isFinite(metres)||metres<=0)return '';
@@ -139,7 +139,59 @@ function directionNote(){
  const rec=directions.from&&directions.to?stored(directions.from,directions.to,directions.mode):null;
  if(!rec)return 'Checking streets';
  if(rec.minutes==null)return rec.label;
- return durationText(rec.minutes,directions.mode)
+ return durationText(rec.minutes,directions.mode)+(rec.label==='Mock'?' · Mock':'')
+}
+// Match notices to their exact coordinates and mode. The two directions of
+// a leg can have different outcomes, even in a single itinerary.
+function travelRequests(scope){
+ const rows=[];
+ function add(from,to,mode){
+  if(from&&to)rows.push({from,to,mode,key:routeKey(from,to,mode)})
+ }
+ if(scope==='trip'){
+  if(typeof trip==='undefined'||trip.cancelled||!['trip','sent'].includes(trip.step)||!trip.ids.length)return rows;
+  const list=(typeof tripSelection==='function'?tripSelection():trip.ids).map(id=>homes[id]).filter(Boolean);
+  for(const h of list){
+   add(h,endWork(),trip.mode);
+   for(const other of list)if(h!==other)add(h,other,trip.mode)
+  }
+ }else if(scope==='compare'){
+  for(const id of picks)add(homes[id],endWork(),directions.mode)
+ }else add(directions.from,directions.to,directions.mode);
+ return rows
+}
+function travelNotice(scope){
+ const requests=travelRequests(scope);
+ if(!requests.length)return '';
+ const pending=requests.filter(r=>!directions.routes.has(r.key));
+ const keys=new Set(pending.map(r=>r.key));
+ const slow=[...dirJobs.values()].some(j=>j.slow&&keys.has(j.key));
+ const failed=requests.some(r=>directions.routes.get(r.key)?.failure);
+ const mock=requests.some(r=>directions.routes.get(r.key)?.label==='Mock');
+ if(!slow&&!failed&&!mock)return pending.length&&scope==='trip'?'<p role="status">Checking travel times…</p>':'';
+ const message=[
+  slow?'Travel times are taking longer than usual.':pending.length?'Checking travel times…':'',
+  failed?'Some street estimates are unavailable.':'',
+  mock?'Mock walks use 1.2 × direct distance at 4.8 km/h, without street routing.':'',
+  scope==='trip'?'Travel estimates do not confirm a visit.':''
+ ].filter(Boolean).join(' ');
+ return '<div class="tripWarn" role="status">'+message+
+  (slow||failed?' '+btn('retryTravel:'+scope,'Retry travel times','link'):'')+'</div>'
+}
+function tripTravelNotice(){return travelNotice('trip')}
+let routePaintQueued=false;
+function updateTravel(){
+ // A 4-home trip can return 16 replies in one frame. Repaint once, including
+ // an already open comparison, rather than remounting its sources/dialog.
+ if(routePaintQueued||typeof render!=='function'||typeof document==='undefined'||document.querySelector('#startup'))return;
+ routePaintQueued=true;
+ const draw=()=>{
+  routePaintQueued=false;
+  render(true);
+  if(typeof refreshCompareTravel==='function')refreshCompareTravel()
+ };
+ if(typeof requestAnimationFrame==='function')requestAnimationFrame(draw);
+ else draw()
 }
 function askRoute(from,to,mode){
  if(!from||!to||![from.x,from.y,to.x,to.y].every(Number.isFinite))return;
@@ -147,19 +199,59 @@ function askRoute(from,to,mode){
  if(directions.routes.has(key))return;
  for(const job of dirJobs.values())if(job.key===key)return;
  const id=++dirSeq;
- dirJobs.set(id,{key,mode,from,to,timer:setTimeout(()=>receiveRoute({id,error:true}),12000)});
+ const job={key,mode,from,to,slow:false};
+ dirJobs.set(id,job);
+ job.delay=setTimeout(()=>{if(dirJobs.has(id)){job.slow=true;updateTravel()}},2000);
+ job.timer=setTimeout(()=>receiveRoute({id,error:'timeout'}),8000);
  try{ensureNetwork().postMessage({kind:'route',id,mode,from:{x:from.x,y:from.y},to:{x:to.x,y:to.y}})}
  catch{receiveRoute({id,error:true})}
 }
-function failRoutes(){for(const id of [...dirJobs.keys()])receiveRoute({id,error:true})}
-function receiveRoute({id,route,error}){
+function clearRouteJob(id){
  const job=dirJobs.get(id);
  if(!job)return;
- clearTimeout(job.timer);dirJobs.delete(id);
- directions.routes.set(job.key,describeRoute(job.mode,!error&&route?route:null,job.from,job.to));
- if(directions.routes.size>80)directions.routes.delete(directions.routes.keys().next().value);
+ clearTimeout(job.timer);clearTimeout(job.delay);dirJobs.delete(id);
+ return job
+}
+function failRoutes(){for(const id of [...dirJobs.keys()])receiveRoute({id,error:true})}
+function receiveRoute({id,route,error}){
+ const job=clearRouteJob(id);
+ if(!job)return;
+ // A null path is a real coverage gap. A worker error/invalid response is
+ // retryable. Never show a fabricated drive/cycle duration for either.
+ const invalid=route!==null&&(!Number.isFinite(route?.metres)||route.metres<=0||!Number.isInteger(route.minutes)||route.minutes<=0||route.mode&&route.mode!==job.mode);
+ const result=describeRoute(job.mode,error||invalid?null:route,job.from,job.to);
+ if(error||invalid)result.failure=error==='timeout'?'timeout':'error';
+ directions.routes.set(job.key,result);
+ // A large watched list requests a commute per home. Evicting a route
+ // still on screen would cause an endless cycle of eviction and reloading.
+ const capacity=Math.max(80,(typeof s!=='undefined'?s.watch?.length||0:0)+32);
+ if(directions.routes.size>capacity){
+  const keep=new Set(travelRequests('trip').map(r=>r.key));
+  for(const key of directions.routes.keys())if(!keep.has(key)){directions.routes.delete(key);break}
+ }
  if(job.mode===directions.mode&&directions.from&&directions.to&&job.key===routeKey(directions.from,directions.to,job.mode))directions.framed=false;
- if(typeof render==='function'&&!document.querySelector('#startup'))render(true)
+ updateTravel()
+}
+function retryTravel(scope){
+ const requests=travelRequests(scope);
+ const failed=requests.filter(r=>directions.routes.get(r.key)?.failure);
+ const redo=new Map(failed.map(r=>[r.key,r]));
+ const keys=new Set(requests.map(r=>r.key));
+ const stalled=[...dirJobs.values()].some(job=>job.slow&&keys.has(job.key))||
+  failed.some(r=>directions.routes.get(r.key).failure==='timeout');
+ const restart=stalled&&typeof releaseStalledWorker==='function'&&releaseStalledWorker();
+ for(const [id,job] of dirJobs){
+  if(!restart&&!(job.slow&&keys.has(job.key)))continue;
+  clearRouteJob(id);redo.set(job.key,job)
+ }
+ if(!redo.size)return;
+ if(travelRequests('trip').some(r=>redo.has(r.key)))trip.built=null;
+ for(const {key,from,to,mode} of redo.values()){
+  directions.routes.delete(key);
+  askRoute(from,to,mode)
+ }
+ updateTravel();
+ if(typeof announce==='function')announce('Retrying travel estimates.')
 }
 function frameDirections(){
  if(!(typeof W==='number'&&W>0&&H>0)||typeof fitView!=='function'||!directions.from||!directions.to)return false;
@@ -224,20 +316,20 @@ function refreshDirections(){
 function modeChips(){
  return '<div class="dirModes">'+dirModes.map(mode=>{
   const rec=directions.from&&directions.to?stored(directions.from,directions.to,mode.id):null;
-  const mins=!rec?'…':rec.minutes==null?'—':rec.minutes+' min';
+  const mins=!rec?'…':rec.minutes==null?'—':rec.minutes+' min'+(rec.label==='Mock'?' Mock':'');
   const on=directions.mode===mode.id;
   return btn('dirMode:'+mode.id,mode.chip+'<b>'+mins+'</b>','chip'+(on?' on':''),mode.chip+' · '+mins+(mode.id==='driving'?' · includes 5 min to park, no traffic':''),'aria-pressed="'+on+'"')
  }).join('')+'</div>'
 }
 function routeSummaryLine(){
  const rec=directions.from&&directions.to?stored(directions.from,directions.to,directions.mode):null;
- if(!rec)return '<small>Checking streets…</small>';
+ if(!rec)return travelNotice('directions')||'<small>Checking streets…</small>';
  if(rec.minutes==null){
   const offer=rec.offer==='walking'?btn('dirMode:walking','Walk instead','link'):'';
-  return '<p class="dirFail">'+escapeHTML(rec.label)+'</p>'+(offer?'<div class="row">'+offer+'</div>':'')
+  return travelNotice('directions')+'<p class="dirFail">'+escapeHTML(rec.label)+'</p>'+(offer?'<div class="row">'+offer+'</div>':'')
  }
  const detail=directions.mode==='driving'?durationText(rec.minutes,'driving')+' · no traffic':rec.label;
- return '<small class="dirSummary">'+[formatKm(rec.metres),detail].filter(Boolean).join(' · ')+'</small>'
+ return '<small class="dirSummary">'+[formatKm(rec.metres),detail].filter(Boolean).join(' · ')+'</small>'+travelNotice('directions')
 }
 function endSelect(which,choices){
  const current=directions[which],key=endKey(current),other=endKey(directions[which==='to'?'from':'to']);
@@ -328,12 +420,17 @@ function takeDirectionPoint(e){
  map.classList.remove('picking');s.layerPanel=true;expandedLayer='reach';
  refreshDirections();render(true);drawerFocus('expand:reach',true);return true
 }
-// The nearest *accepted* stop is chosen by direct distance, not by
-// driving time. This is a detour preview, never a change to the request.
+// Keep a stop's Nearby view anchored even when another stop is closer.
+// On the whole trip, choose the nearest accepted stop by direct distance.
+// Both are detour previews and leave the request alone.
+function anchoredTripStop(){
+ return trip.returnStop && s.left==='detail' && s.focus===trip.returnStop.id &&
+  trip.built?.order.includes(s.focus) ? homes[s.focus] : null
+}
 function nearestTripHome(t,p){
  if(!p||!active(t)||!trip.planning||!['trip','sent'].includes(trip.step))return null;
  const accepted=(trip.built?.order||[]).map(id=>homes[id]).filter(Boolean);
- return nearestEnds(accepted,p,1)[0]||null
+ return anchoredTripStop()||nearestEnds(accepted,p,1)[0]||null
 }
 function previewTripPlace(){
  const t=modal.dataset.view,p=modalContext?.p,h=nearestTripHome(t,p);
@@ -357,6 +454,7 @@ function endTripPreview(back){
  }
 }
 function directionAction(a,b){
+ if(a==='retryTravel'){retryTravel(b);return true}
  if(a==='directionsFromTrip'){previewTripPlace();return true}
  if(directions.returnTrip&&(a==='tripOpen'||a==='reset'||a==='dirOff'||a==='off'||a==='toggle'&&b==='reach'))endTripPreview(a==='tripOpen');
  if(a==='reset'){
