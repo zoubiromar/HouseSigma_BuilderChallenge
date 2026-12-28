@@ -115,7 +115,6 @@ body.teamOn #welcome{display:none}
  .teamBar .outline{font-size:12px;padding:5px}
 }
 
-.tripPanel .replyProgress{color:#24535b;font-size:14px;margin-top:4px}
 .tripPanel .renterReply summary{cursor:pointer;padding:8px 0 2px;font-weight:650;color:#075965}
 .tripPanel .renterReply[open] summary{padding-bottom:6px}
 #teamScreen .deskReview label{scroll-margin-top:10px}
@@ -136,3 +135,48 @@ body.teamOn #welcome{display:none}
 .teamDraft .originalReply{border-top:1px solid #c5e1de;margin-top:10px}
 .teamDraft .originalReply p,.renterReply .replyContext{padding:9px 11px;background:white;border-radius:6px;color:#324f54;margin:0 0 8px}
 .teamDraft .originalReply summary{padding-block:7px}
+
+/* One status for both roles, with the original reply kept in context. */
+.visitBanner{padding:14px;margin:10px 0 4px;border-radius:12px;border:1px solid #e7d4ae;background:#fff9ee;color:#674510;font-size:14px;line-height:1.45}
+.visitBanner.settled{background:#e7f7f0;border-color:#abdcca;color:#0b5643}
+.visitHeadline{display:flex;align-items:center;gap:11px}
+.visitHeadline>span{display:grid;place-items:center;flex:none;border-radius:50%;width:35px;height:35px;font-size:16px;font-weight:750;background:#f8e4bf}
+.settled .visitHeadline>span{background:#087453;color:white;font-size:22px}
+.visitHeadline strong{display:block;font-size:18px;line-height:1.25;letter-spacing:-.3px}
+.settledTime{display:grid;gap:1px;margin-top:9px;color:#123e39;font-variant-numeric:tabular-nums}
+.settledTime b{font-size:16px}
+.visitBanner .settledTime small{margin:0}
+.visitOwner{border-top:1px solid #19373121;padding-top:8px;margin-top:9px;color:#25464a}
+.visitBanner small{font-size:13px;display:block;margin-top:4px}
+.finishVisits>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+#teamScreen .finishVisits button,#teamScreen .statusReturn{min-height:44px;font-size:14px;border-radius:8px;white-space:normal}
+.teamDetail .statusReturn{margin-top:6px}
+.originalWindow summary,.tripPanel .renterReply summary{padding:9px 0;cursor:pointer;font-size:14px;font-weight:650;color:#075965}
+.tripPanel .tripWindowCard.confirmedWindow .tripPending{color:#0b664e}
+.tripPanel .tripSelect .tripConfirmation.confirmed,.savedStops li .isConfirmed{display:block;width:fit-content;color:#065c46;font-weight:650;background:#ddf5ea;padding:2px 7px;border-radius:6px;margin-top:4px}
+.tripConfirmation.confirmed:before,.savedStops li .isConfirmed:before{content:'✓ ';font-weight:800}
+@media(min-width:1050px){
+ #visitStatus{display:grid;grid-template-columns:1fr auto;column-gap:14px;align-items:center}
+ #visitStatus .visitOwner{grid-column:1;border:0;padding:0;margin-top:5px}
+ #visitStatus .settledTime{grid-column:2;grid-row:1/4;padding:4px 18px;border-left:1px solid #a0cfbe;margin:0 0 0 4px}
+ #visitStatus .finishVisits{grid-column:2;grid-row:1/3}
+ #visitStatus .finishVisits small{max-width:340px}
+ #visitStatus>small{grid-column:1}
+}
+@media(max-width:600px){
+ .visitBanner{padding:11px}
+ .finishVisits button{flex:1 1 130px;padding:8px}
+ #teamScreen #visitStatus{scroll-margin-top:25px}
+}
+
+.visitOwner span{display:inline-block}
+.visitOwner span:before{content:'·';padding-inline:5px}
+.tripPanel .visitOwner{font-size:13px}
+.tripPanel .visitOwner span{display:block}
+.tripPanel .visitOwner span:before{content:none}
+.tripPanel .visitLinks+.tripSection:has(+.settled){border:0;margin:0;padding:0}
+.tripPanel .scroll:has(.settled) .tripSection{margin-top:7px;padding-top:7px}
+@media(max-width:800px){
+ .visitOwner span{display:block}
+ .visitOwner span:before{content:none}
+}

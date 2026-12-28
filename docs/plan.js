@@ -34,26 +34,14 @@ function mockMinutes(a,b){
  const distance=Math.ceil(metres*1.2/10)*10;
  return Math.max(1,Math.ceil(distance*60/4800))
 }
-// This is a small, deliberate whitelist. An unsupported alternative,
-// negation or extra time must never turn into a different appointment.
-function readWhen(text){
- const parts=String(text||'').toLowerCase()
-  .replace(/([ap])\.m\.?/g,'$1m').replace(/[–—-]/g,' to ')
-  .replace(/[,.!?]/g,' ').replace(/\s+/g,' ').trim().split(/\bor\b/);
- const unsupported={ok:false,line:"SigmaAI couldn't read that. Try another time or choose one above."};
- const ids=[];
- for(const raw of parts){
-  const part=raw.trim().replace(/^on /,'').replace(/(\d)(am|pm)\b/g,'$1 $2');
-  let id;
-  if(/^sat(?:urday)?(?: morning| before noon| 10(?::00)? am to (?:noon|12(?::00)? pm))?$/.test(part))id='sat';
-  else if(/^sun(?:day)?(?: afternoon| 1(?::00)?(?: pm)? to 4(?::00)? pm)?$/.test(part))id='sun';
-  else if(/^(?:(?:weekdays?|mon(?:day)?|tue(?:sday)?|wed(?:nesday)?|thu(?:rsday)?|fri(?:day)?) )?(?:after work|evening|6:30(?: pm)? to 8:30 pm)$/.test(part))id='eve';
-  else return unsupported;
-  if(!ids.includes(id))ids.push(id)
- }
- const [id,...also]=ids;
- const line='Read as '+tripWindows[id].label+'.'+(also.length?' Also matches '+also.map(i=>tripWindows[i].label).join(', ')+'.':'');
- return {ok:true,id,also,line}
+// These shortcuts set hours only. The renter always chooses the date.
+const visitSlots={
+ morning:{label:'Morning',hours:'9 am – noon',start:540,end:720},
+ afternoon:{label:'Afternoon',hours:'1 – 5 pm',start:780,end:1020},
+ evening:{label:'Evening',hours:'5 – 7 pm',start:1020,end:1140}
+};
+function slotMatches(w,slot){
+ return w?.start===slot.start&&w.end===slot.end
 }
 function noteForAgent(text){
  const t=String(text||'').trim().toLowerCase();

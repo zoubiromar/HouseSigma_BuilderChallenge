@@ -302,7 +302,8 @@ function savedMenu(){
 }
 function showSaved(){
  const items=allVisits().filter(hasVisit).map(({trip:t,team:q,draft})=>{
-  const state=t.cancelled?'Cancelled':!t.sent?'Draft':q.approved?'Reply approved':t.claimed?'Claimed':t.ownAgent?'Your agent':'Waiting for agent';
+  const status=q.approved&&typeof visitProgress==='function'&&visitProgress(t);
+  const state=t.cancelled?'Cancelled':!t.sent?'Draft':status?.complete?'✓ '+status.title:q.approved?'Reply approved':t.claimed?'Claimed':t.ownAgent?'Your agent':'Waiting for agent';
   const label=t.sent?recordTitle(t):'Draft '+t.requestId.slice(1);
   const title=label+(t.requestId===trip.requestId?' · Current':'');
   const details=escapeHTML(t.ids.map(id=>homes[id].addr).join(' · ')||'No homes yet');

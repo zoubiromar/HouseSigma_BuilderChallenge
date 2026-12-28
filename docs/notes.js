@@ -7,7 +7,7 @@ function about(){
  dialog('Viewing trip',productParagraphs.map(p=>'<p>'+escapeHTML(p)+'</p>').join('')+`
  <p class="independent">Independent candidate prototype. Not affiliated with HouseSigma.</p>
  <h3>Try both roles</h3>
- <p class="helpRoles">As a renter, add rentals to a viewing trip, choose a time and select No for an existing agent to try the handoff. Switch to Agent to review the request, or try a fictional example in the queue. Switch back to Renter to continue where you left off.</p>
+ <p class="helpRoles">As a renter, add rentals to a viewing trip, choose a time and select No for an existing agent to try the handoff. Switch to Agent to review the request, or try a fictional example in the queue. After approving a reply, simulate confirmation of the visit times. Switch back to Renter to check the same request.</p>
  <h3>What this prototype doesn't do</h3>
  <ul>
  <li>It does not send a request or book a showing.</li>

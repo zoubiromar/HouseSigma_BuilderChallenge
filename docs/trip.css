@@ -342,3 +342,21 @@ main.dirDrop #left{visibility:hidden}
  main:not(.tripExpanded) .tripPanel{overflow:auto;overscroll-behavior:contain}
  main:not(.tripExpanded) .tripPanel .scroll{overflow:visible;flex:none}
 }
+
+/* The calendar and shortcuts edit a single Toronto window. */
+.tripPanel .tripDates,.tripPanel .tripPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tripPanel .tripDates .chip,.tripPanel .tripPresets .chip{min-height:42px;padding:6px 2px;border-radius:9px;font-size:14px;white-space:normal}
+.tripPanel .tripPresets .chip{display:grid;gap:2px;justify-items:center;line-height:1.3}
+.tripPresets .chip small{font-size:12px;font-weight:500}
+.tripPanel .tripPresets .chip:disabled{opacity:1;color:#52686e;background:#f3f6f6;border-color:#dde6e7;cursor:default}
+.tripPanel label.visitDate{display:flex;align-items:center;gap:12px;margin:7px 0;font-size:14px}
+.tripPanel .visitDate input{flex:1;min-width:0;width:auto;margin:0;color:var(--ink);background:white}
+.tripPanel .tripDateFields.visitHours{grid-template-columns:repeat(2,minmax(0,1fr));margin:7px 0 0}
+.tripPanel .visitHours label:first-child{grid-column:auto}
+.tripPanel .visitHours input:disabled{background:#f3f6f6}
+.tripPanel .timeLimit{min-height:36px}
+.tripPanel #timeHelp{margin:0;font-size:13px}
+.timingNote summary{color:#065e68;font-weight:650;font-size:14px;cursor:pointer;padding:10px 0}
+.tripPanel .timingNote label{font-size:13px;margin:0 0 4px;font-weight:500}
+.tripPanel .agentChoice{margin-top:10px}
+@media(max-width:360px){.tripPanel .tripDates .chip,.tripPanel .tripPresets .chip{font-size:13px}}

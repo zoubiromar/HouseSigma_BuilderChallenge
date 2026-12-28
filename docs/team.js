@@ -54,7 +54,7 @@ function approvalUpdate(t,q){
  const later=t.confirmed.slice(atApproval),pending=total-done;
  const summary=done+' of '+total+(total===1?' visit':' visits')+' confirmed'+(pending?' · '+pending+' pending':'');
  const before=atApproval?atApproval+' of '+total+' visits were confirmed':
-  total===1?'the visit was pending':'all '+total+' visits were pending';
+  total===1?'the visit was pending':total===2?'both visits were pending':'all '+total+' visits were pending';
  const when=currentClock().minutes;
  const first=t.profile?.firstConfirmation;
  const time=later.length===1&&first?.id===later[0]&&first.at>q.approvedAt&&first.at<=when?
@@ -63,6 +63,40 @@ function approvalUpdate(t,q){
  const change='When the reply was approved at '+deskTime(q.approvedAt,when)+', '+before+'. '+
   time+(later.length===1?'the listing agent confirmed ':'listing agents confirmed ')+names.join(', ')+'.';
  return {summary,change}
+}
+// Only settle a current, dated plan. A reply alone never changes a stop.
+function visitProgress(t){
+ const stops=t.built?.stops||[];
+ const valid=typeof validPlanSnapshot==='function'&&t.sent&&!t.revising&&!t.cancelled&&t.built?.sendable&&stops.length&&
+  validPlanSnapshot(t.submission,t)&&t.submission.stops.length===stops.length&&
+  stops.every(({id,arrive,depart},i)=>{
+   const saved=t.submission.stops[i];
+   return saved.id===id&&saved.arrive===arrive&&saved.depart===depart
+  });
+ if(!valid)return null;
+ const pending=stops.filter(st=>!t.confirmed.includes(st.id));
+ const total=stops.length,done=total-pending.length;
+ return {pending,total,done,complete:!pending.length,title:total===1?'Visit confirmed':'Trip confirmed'}
+}
+function visitBanner(t,q,progress,agent=false){
+ const {total,done,complete,pending,title}=progress;
+ const owner=escapeHTML(agentName(q.agent));
+ const count=done+' of '+total+' confirmed';
+ const headline=complete?title:done?'Partially confirmed':'Awaiting '+(total===1?'visit confirmation':'visit confirmations');
+ const mark=complete?'✓':done?done+'/'+total:'…';
+ const detail=complete?count:done?count+' · '+pending.length+' pending':total===1?'1 visit pending':total+' visits pending';
+ const plan=t.built;
+ const schedule=complete?'<div class="settledTime"><b>'+tripDayLabel(t.submission.date)+'</b>'+
+  '<span>'+formatMinutes(plan.start)+' – '+formatMinutes(plan.end)+' · Toronto</span>'+
+  '<small>'+plan.total+' min · '+tripModes[plan.mode].name+(total>1?' · Travel estimated':'')+'</small></div>':'';
+ const next=agent&&!complete?'<div class="finishVisits"><small>Simulate listing-agent approval for the remaining '+(pending.length===1?'visit':'visits')+'.</small><div>'+
+  btn('confirmVisits:'+t.requestId,pending.length===1?'Confirm visit':done?'Confirm remaining visits':'Confirm all visits','primary')+
+  (pending.length>1?btn('confirmNextVisit:'+t.requestId,'Confirm next only','outline','Confirm only '+homes[pending[0].id].addr):'')+'</div></div>':'';
+ return '<div class="visitBanner'+(complete?' settled':'')+'" '+(agent?'id="visitStatus" tabindex="-1"':'')+'>'+
+  '<div class="visitHeadline"><span aria-hidden="true">'+mark+'</span><div><strong>'+headline+'</strong>'+
+  '<div>'+detail+' · Simulation</div></div></div>'+schedule+
+  '<div class="visitOwner">Claimed by <b>'+owner+'</b><span>Reply approved '+deskTime(q.approvedAt,currentClock().minutes)+'</span></div>'+
+  (complete?'<small>Nothing was sent or booked.</small>':next)+'</div>'
 }
 function replyStatus(){
  syncTeamClock();
@@ -73,15 +107,14 @@ function replyStatus(){
  if(trip.ownAgent)return '<p class="tripOk"><b>Mock request for your agent</b><br>Your agent would check the '+(trip.ids.length===1?'time':'times')+'.</p>'+label;
  const owner=trip.claimed?who+' claimed your trip.':'Waiting for an agent to claim your trip.';
  const pending=owner+(team.prior.length?' The revised trip needs a fresh review.':'');
- const total=trip.ids.length,confirmed=trip.confirmed.length;
- const progress=total?'<div class="replyProgress">'+(confirmed?confirmed+' of '+total+' visits confirmed in the demo':total===1?'Visit still awaiting confirmation':'All '+total+' visits still awaiting confirmation')+'</div>':'';
- const update=approvalUpdate(trip,team);
- const status=team.approved?'<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b>'+progress+
-  '<details class="renterReply"'+(team.reply.length<140?' open':'')+'><summary>'+(update?'Read original reply':'Read reply')+'</summary>'+
+ if(!team.approved)return '<p class="tripOk"><b>'+pending+'</b></p>'+label;
+ const stage=visitProgress(trip),update=approvalUpdate(trip,team);
+ const reply='<details class="renterReply"'+(!stage?.complete&&team.reply.length<140?' open':'')+'><summary>'+(update?'Read original reply':'Read reply')+'</summary>'+
   (update?'<div class="replyContext">Simulated update · '+escapeHTML(update.change)+'</div>':'')+
-  '<p class="mockReply">'+escapeHTML(team.reply)+'</p></details></div>':
-  '<p class="tripOk"><b>'+pending+'</b></p>';
- return status+label
+  '<p class="mockReply">'+escapeHTML(team.reply)+'</p></details>';
+ if(stage)return visitBanner(trip,team,stage)+reply+
+  '<p class="tripMeta">'+requestActivity(row,now)+(stage.complete?'':' · Nothing was sent.')+'</p>';
+ return '<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b>'+reply+'</div>'+label
 }
 function canApprove(state){return !!(state&&state.claimed&&!state.approved&&!state.blocked)}
 function questionPending(t=trip){return typeof tripReviewNeeded==='function'&&tripReviewNeeded(t)}
@@ -309,6 +342,8 @@ function samDraft(t=trip){
 }
 function requestStatus(row){
  if(row.cancelled)return 'Cancelled';
+ if(row.approved&&row.progress?.complete)return '✓ '+row.progress.title;
+ if(row.approved&&row.progress)return 'Reply approved · '+row.progress.done+'/'+row.progress.total+' confirmed';
  if(row.approved)return 'Reply approved';
  if(row.firstReplyAt!=null)return 'Review needed';
  return row.claimed?'Claimed':'Unclaimed'
@@ -415,7 +450,7 @@ function deskRecord(id=team.selected){
 }
 function deskRow(record,id){
  const t=record.trip;
- return {...samClockRow(record),id,name:record.profile?.name||(t.requestId?'Sam · #'+t.requestId.slice(1):'Sam'),
+ return {...samClockRow(record),progress:visitProgress(t),id,name:record.profile?.name||(t.requestId?'Sam · #'+t.requestId.slice(1):'Sam'),
   kind:'Rent',mode:t.mode,homes:t.ids.length,flags:samFlags(t),mock:true,
   area:record.profile?.area||(t.splitIndex?'Trip '+t.splitIndex+' of 2 · ':'')+(t.window?.date?tripDayLabel(t.window.date):'Toronto'),
   first:homes[t.submission?.stops[0]?.id??t.ids[0]]?.addr}
@@ -451,21 +486,27 @@ function samDetail(now,record=deskRecord('sam'),row){
  const history=typeof tripHistory==='function'?tripHistory(trip):'';
  const editing=trip.revising||record.draft;
  const draft=editing?null:samDraft(trip);
- const owner=trip.cancelled?'Cancelled':team.approved?'Reply approved':row.claimed?'Claimed by '+agentName(row.agent):'Unclaimed';
+ const stage=!editing&&team.approved&&row.progress;
+ const banner=stage?visitBanner(trip,team,stage,true)+
+  (stage.complete&&row.id==='sam'?btn('deskStatus','View renter status','outline statusReturn'):''):'';
+ const owner=trip.cancelled?'Cancelled':stage?.complete?'Confirmed itinerary':team.approved?'Reply approved':row.claimed?'Claimed by '+agentName(row.agent):'Unclaimed';
  const travel=row.id==='sam'&&trip.ids.length>1&&typeof tripTravelNotice==='function'?tripTravelNotice():'';
  const activity='<div class="teamActivity">'+requestActivity(row,now)+'</div>';
  const action=!draft?'':!trip.claimed?btn('teamClaim','Claim','primary'):
   team.approved?btn('deskReply','See reply','outline'):btn('deskReply',questionPending(trip)?'Check question':'Go to reply','primary');
  const lead='<div class="teamLead"><div>'+heading+'<p class="tripMeta">'+owner+' · '+tripModes[row.mode].name+' · '+row.homes+' home'+(row.homes===1?'':'s')+'</p></div>'+action+'</div>';
- const plan=teamTiming(trip)+travel+deskItinerary(trip,name,draft,travel);
+ const plan=(stage?.complete?'<details class="originalWindow"><summary>Original availability</summary>'+teamTiming(trip)+'</details>':teamTiming(trip))+travel+deskItinerary(trip,name,draft,travel);
  if(trip.cancelled)return lead+activity+'<p class="tripWarn">Cancelled · mock request closed. No further action. Nothing was sent.</p>'+history+(trip.submission?plan:'');
  if(editing)return lead+activity+'<p class="tripWarn">Sam is editing this request. The map shows the submitted plan. Finish or discard the draft before review. Nothing was sent.</p>'+btn(row.id==='sam'?'team':'deskEdit:'+trip.requestId,'Return to edit','outline')+history+plan;
  const approve=draft&&canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked(trip)})?btn('teamApprove','Approve','primary'):'';
  const label=draft&&!team.approved?'<p class="sigmai">'+escapeHTML(draft.label)+' · Simulated</p>':'';
  const next=team.approved?'':trip.claimed?'Review the questions, then edit the draft before approval.':'Claim to review and edit the simulated reply.';
- const end=approve?'<div class="teamApprove"><span>Simulated reply only. Approval does not change visit status.</span>'+approve+'</div>':
-  team.approved?'<div class="teamApprove">'+(row.id==='sam'?btn('deskStatus','View renter status','primary'):btn('teamBack','Back to queue','outline'))+'</div>':'';
- return lead+activity+(draft&&next?'<p class="deskHint">'+next+'</p>':'')+revisions(record)+plan+history+
+ const finish=stage&&!stage.complete?btn('deskProgress','Review confirmations','primary'):'';
+ const end=approve?'<div class="teamApprove"><span>Simulated reply only. Approval does not change visit status.'+(row.progress&&!row.progress.complete?' Next, confirm visit times.':'')+'</span>'+approve+'</div>':
+  team.approved?'<div class="teamApprove">'+finish+(row.id==='sam'?btn('deskStatus','View renter status',finish?'outline':'primary'):btn('teamBack','Back to queue','outline'))+'</div>':'';
+ const prior=revisions(record);
+ const changes=prior&&stage?.complete?'<details class="originalWindow"><summary>Earlier changes</summary>'+prior+'</details>':prior;
+ return lead+banner+activity+(draft&&next?'<p class="deskHint">'+next+'</p>':'')+changes+plan+history+
   teamQuestions(trip)+(draft?'<section class="deskReview"><div class="between"><h4>'+(team.approved?'Approved reply':'Agent review')+'</h4>'+btn('deskTop','Back to plan','link')+'</div>'+label+draftFields(draft,record)+end+'</section>':'')
 }
 function otherDetail(row){
@@ -511,7 +552,7 @@ function focusTeam(selector){
  const el=document.querySelector('#teamScreen '+selector);
  if(!el)return;
  el.focus({preventScroll:true});
- const jump=selector==='.teamDetail h3'&&typeof window!=='undefined'&&window.innerWidth<=800;
+ const jump=(selector==='.teamDetail h3'||selector==='#visitStatus')&&typeof window!=='undefined'&&window.innerWidth<=800;
  if(jump){
   const screen=document.querySelector('#teamScreen');
   screen.scrollTop+=el.closest('.teamDetail').getBoundingClientRect().top-screen.getBoundingClientRect().top
@@ -568,6 +609,9 @@ function paintTeam(){
  if(opened)focusTeam('.teamRow.on')
 }
 function teamAction(a,b,c,el){
+ if(a==='deskProgress'){
+  focusTeam('#visitStatus');return true
+ }
  if(a==='deskTop'){
   document.querySelector('.teamDetail').scrollTop=0;focusTeam('.teamDetail h3');return true
  }
@@ -599,7 +643,7 @@ function teamAction(a,b,c,el){
    if(review)team.selected='sam'
   }
   render();
-  if(review)focusTeam('.teamDetail h3');
+  if(review)focusTeam(team.approved&&visitProgress(trip)?'#visitStatus':'.teamDetail h3');
   return true
  }
  if(a==='teamBack'){
@@ -622,6 +666,21 @@ function teamAction(a,b,c,el){
   if(team.open&&t?.requestId===b&&t.submission)showPlanMap(t.submission,t,t.profile?.name||'Sam · '+recordTitle(t));
   return true
  }
+ if(a==='confirmVisits'||a==='confirmNextVisit'){
+  const record=deskRecord(),t=record?.trip;
+  if(!team.open||!t||t.requestId!==b||record.draft||!t.claimed||!record.team.approved||teamBlocked(t))return true;
+  const stage=visitProgress(t);
+  if(!stage||stage.complete)return true;
+  const stops=a==='confirmVisits'?stage.pending:stage.pending.slice(0,1);
+  for(const st of stops){
+   t.confirmed.push(st.id);
+   teamEvent('Mock confirmation · '+tripDayLabel(t.window.date)+' · '+homes[st.id].addr+' · '+formatMinutes(st.arrive),t)
+  }
+  if(record.profile)record.changed=true;
+  render();focusTeam('#visitStatus');
+  announce((stops.length===stage.pending.length?stage.title:homes[stops[0].id].addr+' confirmed')+' in the simulation. Nothing was sent or booked.');
+  return true
+ }
  if(a==='deskConfirm'){
   closeDemo();
   const record=deskRecord(),t=record?.trip;
@@ -631,7 +690,7 @@ function teamAction(a,b,c,el){
   if(record.profile)record.changed=true;
   t.confirmed=next;
   const st=t.built.stops.find(st=>st.id===next.at(-1));
-  tripRecord('Mock confirmation · '+tripDayLabel(t.window.date)+' · '+homes[st.id].addr+' · '+formatMinutes(st.arrive),t);
+  teamEvent('Mock confirmation · '+tripDayLabel(t.window.date)+' · '+homes[st.id].addr+' · '+formatMinutes(st.arrive),t);
   confirmationChanged(record.team);render();announce('Mock stop confirmation saved.');return true
  }
  if(a==='tripRetainTeam'&&team.selected!=='sam'){
@@ -675,8 +734,10 @@ function teamAction(a,b,c,el){
   team.dirty=true;team.approved=true;team.approvedAt=currentClock().minutes;
   team.firstReplyAt??=team.approvedAt;team.confirmedAtApproval=trip.confirmed.length;
   teamEvent(agentName(team.agent)+' approved a simulated reply. Visit confirmation'+(trip.ids.length===1?'':'s')+' unchanged.',trip);
-  syncTeamClock();render();focusTeam('#teamApproved');
-  announce('Approved. Nothing was sent.');return true
+  syncTeamClock();render();
+  const stage=visitProgress(trip);
+  focusTeam(stage?'#visitStatus':'#teamApproved');
+  announce('Reply approved. Nothing was sent.'+(stage&&!stage.complete?' Next, simulate visit confirmations.':''));return true
  }
  return false
 }

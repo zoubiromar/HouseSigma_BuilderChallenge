@@ -6,7 +6,7 @@ function tripDefaults(){return {
 let beforeRevision=null;
 const trip={
  ...tripDefaults(),
- planning:false,step:'shortlist',mode:'walking',ids:[],windowId:null,whenDraft:'',timeNote:'',read:null,
+ planning:false,step:'shortlist',mode:'walking',ids:[],windowId:null,whenDraft:'',timeNote:'',
  ownAgent:null,note:'',noteSaved:false,forAgent:false,selectedStop:null,notSent:0,excluded:[],sent:false,sentOrder:null,split:null,
  activeSplit:0,built:null,framed:false,leased:false,offer:null,notice:'',
  clock:null,presenter:false,confirmed:[],claimed:false,sentAt:null
@@ -16,7 +16,7 @@ function resetTrip(){
  waitingView=null;beforeRevision=null;
  const presenter=trip.presenter||presenterOn();
  Object.assign(trip,tripDefaults(),{
-  planning:false,step:'shortlist',mode:'walking',ids:[],windowId:null,whenDraft:'',timeNote:'',read:null,
+  planning:false,step:'shortlist',mode:'walking',ids:[],windowId:null,whenDraft:'',timeNote:'',
   ownAgent:null,note:'',noteSaved:false,forAgent:false,selectedStop:null,notSent:0,excluded:[],sent:false,sentOrder:null,split:null,
   activeSplit:0,built:null,framed:false,leased:false,offer:null,notice:'',
   clock:null,presenter,confirmed:[],claimed:false,sentAt:null
@@ -318,9 +318,15 @@ function tripModeChoices(question=false){
   (hint?'<p class="tripMeta">'+hint+'</p>':'')
 }
 function whenBody(withNext=true){
- const chips=Object.values(tripWindows).map(w=>{
-  const on=trip.windowId===w.id;
-  return btn('tripChip:'+w.id,w.label,'chip'+(on?' on':''),'','aria-pressed="'+on+'"')
+ const w=trip.window||{},ready=tripDateValid(w.date);
+ const days=[1,2,3].map(offset=>{
+  const date=tripDayPlus(tripCalendarStart,offset),on=date===w.date;
+  const label=tripDayLabel(date).replace(', 2027','');
+  return btn('tripDay:'+date,label,'chip'+(on?' on':''),'','aria-pressed="'+on+'"')
+ }).join('');
+ const chips=Object.entries(visitSlots).map(([id,slot])=>{
+  const on=slotMatches(w,slot);
+  return btn('tripSlot:'+id,'<b>'+slot.label+'</b><small>'+slot.hours+'</small>','chip'+(on?' on':''),'','aria-pressed="'+on+'"'+(ready?'':' disabled'))
  }).join('');
  const agent=['yes','no'].map(value=>{
   const on=trip.ownAgent===(value==='yes');
@@ -329,47 +335,53 @@ function whenBody(withNext=true){
  const ask=trip.revising?'<p class="tripMeta">Same request · '+(trip.ownAgent?'Your agent':'Local team')+'</p>':
   '<div class="agentChoice"><h3>Already working with an agent?</h3><div role="group" aria-label="Already working with an agent?">'+agent+'</div></div>'+
   '<p class="tripMeta agentHint">'+(trip.ownAgent===true?'Your own agent · No local team queue':trip.ownAgent===false?'The demo team will review your request.':'Choose No to try the local team handoff.')+'</p>';
- const field='<label for="tripWhen">Or type a time</label><div class="tripInput"><input id="tripWhen" value="'+escapeHTML(trip.whenDraft)+'" placeholder="Friday after work">'+btn('tripRead','Read time','outline')+'</div>'+
-  '<p class="sigmai">SigmaAI · simulated suggestion</p>'+
-  (trip.read?'<p id="tripReading" role="status" tabindex="-1" class="'+(trip.read.ok?'tripMeta':'tripWarn')+'">'+escapeHTML(trip.read.line)+'</p>':'');
- const w=trip.window||{};
- const fields='<div class="tripDateFields">'+[['Date','date',w.date||''],['From','time',clockField(w.start)],['Until','time',clockField(w.end)]].map(([name,type,value])=>
-  '<label><span>'+name+'</span><input type="'+type+'" id="trip'+name+'" value="'+escapeHTML(value)+'" '+(type==='date'?'min="'+tripCalendarStart+'" max="2099-12-31"':'')+'></label>').join('')+'</div>';
- const limit='<label class="timeLimit"><input type="checkbox" id="tripFirm"'+(trip.firm?' checked':'')+' aria-describedby="timeHelp">These are my earliest start and latest finish</label>'+
+ const date='<h3>Choose a date <small>Toronto time</small></h3>'+
+  '<div class="tripDates" role="group" aria-label="Quick dates in January 2027">'+days+'</div>'+
+  '<label class="visitDate">Date<input id="tripDate" type="date" min="'+tripCalendarStart+'" max="2099-12-31" value="'+escapeHTML(w.date||'')+'"></label>';
+ const hours='<h3>Choose a window</h3><div class="tripPresets" role="group" aria-label="Time windows">'+chips+'</div>'+
+  '<div class="tripDateFields visitHours">'+[['From',w.start],['Until',w.end]].map(([label,n])=>
+   '<label>'+label+'<input type="time" id="trip'+label+'" value="'+clockField(n)+'"'+(ready?'':' disabled')+'></label>').join('')+'</div>';
+ const limit='<label class="timeLimit"><input type="checkbox" id="tripFirm"'+(trip.firm?' checked':'')+' aria-describedby="timeHelp">Only within these hours</label>'+
   '<p id="timeHelp" class="tripMeta">'+timeHelp()+'</p>';
+ const note='<details class="timingNote"'+(trip.whenDraft?' open':'')+'><summary>Add a timing note (optional)</summary>'+
+  '<label for="tripWhen">Shared as written. This won’t change your hours.</label><input id="tripWhen" maxlength="500" value="'+escapeHTML(trip.whenDraft)+'" placeholder="e.g. I can start earlier if needed"></details>';
  const sibling=trip.split?'<p class="tripMeta">Editing Trip '+(trip.activeSplit+1)+' · Other proposal '+formatSlot(trip.splitWindow)+'</p>':'';
  return sectionHead('Timing',btn('tripShort','Back to homes','link'))+(trip.partner?noticeBlock():'')+sibling+
-  ask+tripModeChoices(true)+
-  '<h3>When can you go?</h3><div class="chips tripPresets" role="group" aria-label="Suggested time windows">'+chips+'</div>'+field+
-  '<h3>Review window <small>Toronto time</small></h3>'+fields+limit+(withNext?timeFooter():'')
+  date+hours+limit+note+tripModeChoices(true)+ask+(withNext?timeFooter():'')
 }
 function timeHelp(){
- return trip.firm?'The agent should stay within these hours. Visits still need confirmation.':
-  'Flexible by default. The agent can check your availability and suggest other times.'
+ return trip.firm?'These are your earliest start and latest finish.':'Flexible · The agent can suggest other times.'
 }
 function timeFooter(){
  return '<div id="tripNext" aria-live="polite">'+timeNext()+'</div>'
 }
 function timeNext(){
  if(!validTripSelection())return btn('tripShort','Choose 1–4 active rentals to continue','outline block');
- if(trip.ownAgent===null)return btn('tripJump:agent','First, choose Yes or No for an agent','outline block');
- if(!validTripWindow(trip.window)){
-  if(trip.window||trip.read?.ok===false)return btn('tripJump:date','Check your date and hours · Allow 20 min or more from Jan 7, 2027','outline block');
-  if(trip.whenDraft.trim())return btn('tripJump:read','Read your time or choose a preset','outline block');
-  return btn('tripJump:time','Choose a time or enter your own','outline block')
- }
+ if(!tripDateValid(trip.window?.date))return btn('tripJump:date','Choose a date from Jan 7, 2027','outline block');
+ if(!Number.isInteger(trip.window.start)||!Number.isInteger(trip.window.end))return btn('tripJump:time','Choose a window or enter your hours','outline block');
+ if(!validTripWindow(trip.window))return btn('tripJump:hours','Allow at least 20 min from start to finish','outline block');
+ if(trip.ownAgent===null)return btn('tripJump:agent','Choose Yes or No for an agent','outline block');
  if(trip.split&&conflictingWindows(trip.window,trip.splitWindow))return btn('tripJump:date','Trips overlap. Choose another window.','outline block');
  if(trip.partner?.trip.sent&&!trip.partner.trip.cancelled&&conflictingWindows(trip.window,trip.partner.trip.window))return btn('tripJump:date','Overlaps the other request. Choose another window.','outline block');
  return '<small class="tripRecipient">'+formatSlot(trip.window)+'</small>'+btn('tripShow','See the trip','primary block')
 }
-function chooseTripWindow(id,typed,parsed){
- const matches=parsed.ok&&[parsed.id,...parsed.also].includes(id);
- trip.windowId=id;trip.timeNote=matches?typed:'';
- trip.whenDraft=trip.timeNote;trip.firm=false;
- trip.window=sampleWindow(id,trip.timeNote);
- trip.read={ok:true,id,line:'Suggested '+tripWindow().label+'.'+
-  (parsed.also?.length?' Review the first option below.':'')+
-  (!matches&&typed.trim()?' Previous wording excluded.':'')};
+// Keep native inputs mounted so keyboard edits and focus survive.
+function setVisitWindow(w){
+ trip.window=w;trip.windowId='manual';
+ const ready=tripDateValid(w.date);
+ for(const [id,value] of [['Date',w.date],['From',clockField(w.start)],['Until',clockField(w.end)]]){
+  const el=$('#trip'+id);
+  if(!el)continue;
+  if(el.value!==value)el.value=value;
+  if(id!=='Date')el.disabled=!ready
+ }
+ for(const el of document.querySelectorAll?.('#left .tripDates button,#left .tripPresets button')||[]){
+  const [action,value]=el.dataset.act.split(':'),preset=action==='tripSlot';
+  const on=preset?slotMatches(w,visitSlots[value]):w.date===value;
+  el.classList.toggle('on',on);el.setAttribute('aria-pressed',String(on));
+  if(preset)el.disabled=!ready
+ }
+ const next=$('#tripNext');if(next)next.innerHTML=timeNext()
 }
 function formatSlot(w){
  if(!validTripWindow(w))return 'Choose date and hours';
@@ -443,9 +455,10 @@ function tripSummary(plan){
  const single=plan.stops.length===1,extra=tripModes[plan.mode].stop;
  const duration=single?viewingMinutes+' min visit'+(extra?' + '+extra+' min to '+(plan.mode==='driving'?'park':'lock up'):''):
   plan.source+' · '+viewingMinutes+' min at each home';
- const state=trip.confirmed.length&&trip.sent&&!trip.revising?
-  (single?'Mock confirmation below':'Mock confirmations below'):(single?'Proposed time · awaiting confirmation':'Proposed times · awaiting confirmation');
- return '<div class="tripWindowCard"><div class="tripSummary"><b>'+escapeHTML(plan.window.day)+' · '+formatMinutes(plan.start)+' – '+formatMinutes(plan.end)+'</b><strong>'+plan.total+' min</strong></div>'+
+ const confirmed=trip.sent&&!trip.revising&&plan.stops.every(st=>trip.confirmed.includes(st.id));
+ const state=confirmed?'Confirmed in demo':trip.sent&&!trip.revising&&trip.confirmed.length?
+  'Some times still pending':single?'Proposed time · awaiting confirmation':'Proposed times · awaiting confirmation';
+ return '<div class="tripWindowCard'+(confirmed?' confirmedWindow':'')+'"><div class="tripSummary"><b>'+escapeHTML(plan.window.day)+' · '+formatMinutes(plan.start)+' – '+formatMinutes(plan.end)+'</b><strong>'+plan.total+' min</strong></div>'+
   '<p class="tripMeta">'+duration+'</p><p class="tripPending">'+state+' · Toronto</p></div>'
 }
 function splitChoices(){
@@ -480,12 +493,18 @@ function tripBody(withSend=true){
   distanceNotice(plan)+homesHead(rows?plan.stops.length+(plan.stops.length===1?' home fits':' homes fit'):'Homes')+(rows||tripSelection().map(id=>'<p class="tripMeta">'+escapeHTML(homes[id].addr)+'</p>').join(''))+request;
  return top+tripSummary(plan)+problemBlock(plan)+homesHead('Homes')+rows+offerBlock()+request+(withSend?sendBlock():'')
 }
-function timeline(plan){
+function timeline(plan,stage){
  const assigned=trip.ownAgent?'Your agent':trip.claimed?'Done':'Waiting';
  const confirmed=plan.stops.filter(stop=>trip.confirmed.includes(stop.id)).length;
  const rows=[['Mock request','Done'],['Agent assigned',assigned],[plan.stops.length===1?'Listing agent confirmation':'Listing agent confirmations',confirmed?confirmed+' of '+plan.stops.length+' confirmed':'Waiting']];
- return '<ol class="timeline">'+rows.map(([label,state])=>'<li class="'+(state==='Done'?'done':'')+'"><b>'+escapeHTML(label)+'</b> · '+escapeHTML(state)+'</li>').join('')+'</ol>'+
-  sectionHead('Timing')+timingLine()+tripSummary(plan)+homesHead('Homes',false)+plan.stops.map((stop,i)=>stopRow(stop,i,plan,true)).join('')
+ const steps=stage?'':'<ol class="timeline">'+rows.map(([label,state],i)=>'<li class="'+(state==='Done'||i===2&&confirmed===plan.stops.length?'done':'')+'"><b>'+escapeHTML(label)+'</b> · '+escapeHTML(state)+'</li>').join('')+'</ol>';
+ const homes=plan.stops.map((stop,i)=>stopRow(stop,i,plan,true)).join('');
+ if(stage?.complete){
+  const duration=(plan.stops.length===1?'':escapeHTML(plan.source)+' · ')+viewingMinutes+' min per visit';
+  return homesHead('Itinerary',false)+'<p class="tripMeta">'+duration+'</p>'+homes+
+   '<details class="originalWindow"><summary>Original availability</summary>'+timingLine()+'</details>'
+ }
+ return steps+sectionHead('Timing')+timingLine()+tripSummary(plan)+homesHead('Homes',false)+homes
 }
 function describeRequest(){
  const stops=trip.built?.stops||[];
@@ -537,7 +556,10 @@ function sentBody(){
    '<h3>Update this request</h3><p class="tripMeta">Changing travel mode keeps the same request and requires a new review.</p>'+
    '<div class="row">'+modes+'</div>'+offerBlock()+tail
  }
- return noticeBlock()+status+actions+offerBlock()+timeline(plan)+tail
+ const stage=typeof team!=='undefined'&&team.approved&&typeof visitProgress==='function'&&visitProgress(trip);
+ // Revision notices are already in the request history once the new times are settled.
+ if(stage?.complete&&!trip.cancelPending)return status+noticeForTravel()+timeline(plan,stage)+customerTools()+offerBlock()+tail;
+ return (stage?.complete?'':noticeBlock())+status+actions+offerBlock()+timeline(plan,stage)+tail
 }
 function requestSnapshot(){
  // The submitted snapshot stays with this request. Rebuild transient planner and queue state.
@@ -623,7 +645,7 @@ function swapDraftTime(){
  const current=timingPrefs();
  [trip.window,trip.splitWindow]=[trip.splitWindow,trip.window];
  Object.assign(trip,trip.splitPrefs||{firm:false,windowId:'manual'});
- trip.splitPrefs=current;trip.read=null
+ trip.splitPrefs=current
 }
 function rememberAlternative(parts){
  if(!parts?.[0]?.length||!parts[1]?.length||trip.partner||trip.sent)return;
@@ -689,7 +711,8 @@ function plannerAction(){
  if(trip.step==='shortlist')return shortlistNext();
  if(trip.sent&&!trip.ownAgent&&!trip.cancelled&&!trip.cancelPending&&trip.ids.length){
   const approved=typeof team!=='undefined'&&team.approved;
-  return btn('reviewRequest',approved?'View as agent':'Review as agent','outline block reviewRequest')
+  const pending=approved&&typeof visitProgress==='function'&&visitProgress(trip)?.pending.length;
+  return btn('reviewRequest',pending?'Confirm as agent':approved?'View as agent':'Review as agent','outline block reviewRequest')
  }
  return ''
 }
@@ -747,7 +770,7 @@ function tripAction(a,b){
   openPlanner();return true
  }
  if(a==='tripJump'){
-  const target={agent:'.agentChoice button',time:'.tripPresets button',date:'#tripDate',read:'[data-act="tripRead"]',note:'#tripNote, #left .tripOk [data-act="tripEditNote"]'}[b];
+  const target={agent:'.agentChoice button',time:'.tripPresets button',date:'#tripDate',hours:'#tripUntil',note:'#tripNote, #left .tripOk [data-act="tripEditNote"]'}[b];
   const control=target&&$('#left '+target);
   if(control){
    control.focus({preventScroll:true});
@@ -859,7 +882,7 @@ function tripAction(a,b){
   closeDemo();
   if(trip.partner||trip.sent||trip.ids.length!==3||trip.ids.includes(tripHomes.far))return true;
   trip.ids.push(tripHomes.far);trip.built=null;clearAlternatives();trip.planning=true;
-  if(trip.windowId&&trip.ownAgent!==null)showBuilt();
+  if(tripWindow()&&trip.ownAgent!==null)showBuilt();
   else openPlanner();
   announce(homes[tripHomes.far].addr+' added.');return true
  }
@@ -877,31 +900,22 @@ function tripAction(a,b){
   announce(trip.notice);return true
  }
  if(a==='tripWhen'){if(trip.sent&&!trip.revising||!validTripSelection())return true;trip.step='when';s.left='trip';render();return true}
- if(a==='tripChip'){
-  if(!Object.hasOwn(tripWindows,b))return true;
-  // A chip may be clicked directly after typing, without pressing Read.
-  // Keep the exact request only if it actually matches this window.
-  const typed=$('#tripWhen')?.value??trip.whenDraft;
-  chooseTripWindow(b,typed,readWhen(typed));
-  render();return true
- }
- if(a==='tripRead'){
-  trip.whenDraft=$('#tripWhen')?.value??trip.whenDraft;
-  trip.read=readWhen(trip.whenDraft);
-  if(trip.read.ok)chooseTripWindow(trip.read.id,trip.whenDraft,trip.read);
-  else{trip.windowId=null;trip.window=null;trip.timeNote='';trip.firm=false;trip.read.line+=' Enter a date and hours below to include your wording.'}
-  render();
-  const suggestion=$('#tripReading');
-  if(suggestion){
-   suggestion.focus({preventScroll:true});suggestion.scrollIntoView({block:'start'})
-  }
-  announce(trip.read.line);return true
+ if(a==='tripDay'||a==='tripSlot'){
+  if(trip.step!=='when'||trip.sent&&!trip.revising)return true;
+  if(a==='tripDay'&&tripDateValid(b)){
+   setVisitWindow({start:null,end:null,...trip.window,date:b});
+  }else if(a==='tripSlot'&&Object.hasOwn(visitSlots,b)&&tripDateValid(trip.window?.date)){
+   const {start,end}=visitSlots[b];
+   setVisitWindow({date:trip.window.date,start,end})
+  }else return true;
+  announce(validTripWindow(trip.window)?formatSlot(trip.window):tripDayLabel(trip.window.date)+'. Choose your hours.');
+  return true
  }
  if(a==='tripAgent'){if(trip.revising)return true;trip.ownAgent=b==='yes';render();return true}
  if(a==='tripShow'){
   if(validTripSelection()&&tripWindow()&&trip.ownAgent!==null){
    if(trip.split&&conflictingWindows(trip.window,trip.splitWindow)){
-    trip.read={ok:false,line:'Trips overlap. Choose another date or window.'};render();return true
+    announce('Trips overlap. Choose another date or window.');return true
    }
    if(trip.partner?.trip.sent&&!trip.partner.trip.cancelled&&conflictingWindows(trip.window,trip.partner.trip.window))return true;
    if(trip.partner&&!trip.sent)trip.notice='';
@@ -924,7 +938,7 @@ function tripAction(a,b){
   if(trip.note)tripRecord('Original note · '+trip.note);trip.noteSaved=false;render();$('#tripNote')?.focus();return true}
  if(a==='tripExtend'){
   if(trip.step!=='trip'||trip.sent&&!trip.revising||!canExtend(trip.built))return true;
-  trip.window={...trip.window,end:trip.built.end};trip.windowId='manual';trip.read=null;
+  trip.window={...trip.window,end:trip.built.end};trip.windowId='manual';
   showBuilt();announce('Proposed finish updated. Review the new window.');return true
  }
  if(a==='tripDrop'){
@@ -1204,25 +1218,11 @@ function openTripDemo(demo){
 document.addEventListener('input',e=>{
  if(e.target?.id==='tripWhen'){
   trip.whenDraft=e.target.value;
-  trip.read=null;trip.timeNote='';trip.windowId=null;trip.window=null;trip.firm=false;
-  const limit=$('#tripFirm');if(limit)limit.checked=false;
-  const help=$('#timeHelp');if(help)help.textContent=timeHelp();
-  for(const name of ['Date','From','Until']){const input=$('#trip'+name);if(input)input.value=''}
-  // Leave the input mounted. Rebuilding the panel here loses the caret.
-  $('#tripReading')?.remove();
-  const selected=$('#left [data-act^="tripChip:"].on');
-  selected?.classList.remove('on');selected?.setAttribute('aria-pressed','false');
-  const next=$('#tripNext');
-  if(next)next.innerHTML=timeNext()
+  trip.timeNote=trip.whenDraft.trim()?trip.whenDraft:''
  }
  if(['tripDate','tripFrom','tripUntil'].includes(e.target?.id)){
-  trip.window={date:$('#tripDate').value,start:fieldMinutes($('#tripFrom').value),end:fieldMinutes($('#tripUntil').value)};
-  trip.windowId='manual';trip.timeNote=trip.whenDraft.trim()?trip.whenDraft:'';
-  trip.read=trip.timeNote?{ok:true,line:'Your wording goes to the agent with these edits.'}:null;
-  const reading=$('#tripReading');if(reading)reading.textContent=trip.read?.line||'';
-  const selected=$('#left [data-act^="tripChip:"].on');
-  selected?.classList.remove('on');selected?.setAttribute('aria-pressed','false');
-  $('#tripNext').innerHTML=timeNext()
+  const key={tripDate:'date',tripFrom:'start',tripUntil:'end'}[e.target.id];
+  setVisitWindow({date:'',start:null,end:null,...trip.window,[key]:key==='date'?e.target.value:fieldMinutes(e.target.value)})
  }
  if(e.target?.id==='tripFirm'){
   trip.firm=!!e.target.checked;
@@ -1234,9 +1234,6 @@ document.addEventListener('input',e=>{
   const send=$('#left .tripSend');if(send&&(trip.step==='trip'||trip.clarifying))send.innerHTML=sendBlock();
   const review=$('#questionReview');if(review)review.innerHTML=tripQuestionReview()
  }
-});
-document.addEventListener('keydown',e=>{
- if(!e.isComposing&&e.key==='Enter'&&e.target?.id==='tripWhen'){e.preventDefault();tripAction('tripRead')}
 });
 if(typeof enhanced!=='undefined'){
  const points=enhanced.points,overlay=enhanced.overlay,action=enhanced.action;
