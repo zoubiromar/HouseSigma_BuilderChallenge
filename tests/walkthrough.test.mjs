@@ -56,7 +56,7 @@ function summaries(onCopy){
  run('const paths={},map={addEventListener(){}};');run(js('spots'));run(js('credits'));run(js('data').slice(js('data').indexOf('function summary('),js('data').indexOf('async function copyText')));
  if(onCopy){
   c.navigator={clipboard:{writeText:onCopy}};
-  run('const $=()=>({});'+js('data').slice(js('data').indexOf('async function copyText'),js('data').indexOf('function listed')));
+  run('const $=()=>({});'+js('data').slice(js('data').indexOf('async function copyText'),js('data').indexOf('let oldLayers')));
  }
  return (layers,options={})=>{
   c.layers=layers;c.options=options;
