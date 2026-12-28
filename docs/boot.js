@@ -51,7 +51,7 @@ function loadModule(name,retry=false){
    if(!data?.areas?.length||!data.names||!data.stations)throw Error('Incomplete map');
    return {data,full:false}
   }).catch(async()=>({data:await mapPart('midtown'),full:true}));
-  const files=['sample','main','markers','ui','cityapi','layers','data','notes','geo','fit','quality','feeds','shops','nearby','city','state','credits','share','access','pair','connections','overview','mapedit','spots','navigation','restore','plan','trip','team','directions','session','list'];
+  const files=['sample','main','markers','ui','cityapi','layers','data','notes','geo','fit','quality','feeds','shops','nearby','city','state','credits','share','access','pair','connections','overview','mapedit','spots','navigation','restore','plan','trip','team','directions','plan-map','session','examples','list'];
   // Preload a small sliding window, keeping script execution ordered.
   const preload=name=>{
    const tag=document.createElement('link');tag.rel='preload';tag.as='script';tag.href='./'+name+'.js'+releaseTag;document.head.append(tag)

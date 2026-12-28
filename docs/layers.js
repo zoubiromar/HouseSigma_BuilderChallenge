@@ -309,14 +309,14 @@ function poi(put,putTransit){
  transit('bus')
 }
 function checkState(){
- try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park'&&t!=='reach'&&shownLayers.includes(t));if(!showExtras&&s.left==='misses')s.left='list';picks=a.picks;s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);if(!showExtras)prefs.closest=false;sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');if(showExtras)queueSelections(a.selections)}}catch{}
+ try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&(a.epoch||'0')===visitEpoch&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park'&&t!=='reach'&&shownLayers.includes(t));if(!showExtras&&s.left==='misses')s.left='list';picks=a.picks;s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);if(!showExtras)prefs.closest=false;sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');if(showExtras)queueSelections(a.selections)}}catch{}
 }
 function persist(){
  // Rehearsal links seed a fictional watch list. Never save that seed over
- // a visitor's own map. Same-tab trip reloads are handled in session.js.
+ // a visitor's tab-specific Nearby annotations. Shared demo state is in session.js.
  if(baseline||new URLSearchParams(location.search).has('demo'))return;
  try{
-  sessionStorage.setItem('hs-nearby-2',JSON.stringify({s,picks,prefs,sharedDates,q:appliedQuery,selections:selectionRefs()}));
+  sessionStorage.setItem('hs-nearby-2',JSON.stringify({epoch:visitEpoch,s,picks,prefs,sharedDates,q:appliedQuery,selections:selectionRefs()}));
   storageWarning=false
  }catch{
   if(!storageWarning)toast('Changes may be lost on reload. Tab storage is unavailable.');

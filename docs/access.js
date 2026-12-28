@@ -62,6 +62,7 @@ function flowFallback(action){
  return null
 }
 function afterRender(){
+ $('#renterSwitch')?.setAttribute('aria-pressed',String(!team.open));
  for(const heading of document.querySelectorAll('#left h2,.teamDetail h3'))heading.tabIndex=-1;
 
  const btns=pins.querySelectorAll('button');
@@ -138,7 +139,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#demoPop')&&!$('#demoPop'))trigger.focus()
  }
  if(action==='tripOpen'&&document.activeElement?.dataset.act?.startsWith('tripSelect:'))return;
- if(['tripRevise','tripCancelNow','tripApply','tripDiscard','tripPartner','tripRemaining','tripOpen','tripWhen','tripBackWhen','tripShort','tripShow','tripSend','tripReplan','tripSolo'].includes(action)&&s.left==='trip'){
+ if(['tripRevise','tripCancelNow','tripApply','tripDiscard','tripPartner','tripRemaining','tripOpen','tripWhen','tripBackWhen','tripShort','tripShow','tripSend','tripReplan','tripSolo','tripSplit','tripDrive','tripJoinDrive','tripTogether','tripSeparate','tripExtend'].includes(action)&&s.left==='trip'){
   $('.tripPanel h2')?.focus({preventScroll:true})
  }
  if(action==='layers'&&s.layerPanel&&document.activeElement===document.body)$('#right [data-act="layers"]')?.focus()

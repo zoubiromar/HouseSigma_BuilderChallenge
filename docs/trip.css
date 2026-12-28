@@ -174,3 +174,171 @@ main.dirDrop #left{visibility:hidden}
  .tripPanel h2{font-size:16px}
  .tripPanel .tripModeTag svg{display:none}
 }
+
+/* In the planner, the section action stays next to what it edits. */
+.tripPanel .scroll{padding-top:6px}
+.tripPanel .tripSection,.tripPanel .again,.tripPanel .agentChoice{
+ display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;
+ margin-top:12px;border-top:1px solid #d9e5e6;padding-top:5px;min-height:40px
+}
+.tripPanel .tripSection:first-child,.tripPanel .agentChoice:first-child,.tripPanel .again:first-child{
+ margin:0;border:0;padding:0
+}
+.tripPanel .tripSection h3,.tripPanel .agentChoice h3{margin:0 auto 0 0;font-size:16px;line-height:1.25;font-weight:750;letter-spacing:-.25px}
+.tripPanel .tripSection .link,.tripPanel .again .link,.tripPanel .splitBox .link{
+ padding:2px 0;font-size:13px;font-weight:650;color:#04616c;text-decoration:underline;text-underline-offset:3px;text-decoration-color:#90b7bb
+}
+.tripPanel .agentChoice h3{flex:1 1 144px;font-size:15px}
+.tripPanel .agentChoice>div{display:flex;gap:5px}
+.tripPanel .agentChoice button{min-width:50px}
+.tripPanel .tripPresets{margin:2px 0;gap:5px}
+.tripPanel .tripPresets button{font-size:13px;padding:4px 8px;border-radius:9px}
+.tripPanel .tripModes{margin:5px 0 8px}
+.tripPanel .tripDateFields{margin:8px 0 0}
+.tripPanel .tripDateFields input{margin:2px 0 0;min-height:40px}
+.tripPanel .tripDateFields label,.tripPanel label.timeLimit{color:#344f57;font-size:13px}
+.tripPanel .timeLimit{margin:4px 0 0;line-height:1.35}
+.tripPanel .timeLimit input{margin:0;cursor:pointer}
+.tripPanel h3 small{display:inline;color:#49636b;font-size:12px;font-weight:500;letter-spacing:0;margin-left:5px}
+.tripPanel p.timeQuote{font-size:14px;color:#153c43;font-weight:650;margin:5px 0 2px;white-space:pre-wrap}
+.tripPanel #tripReading.tripMeta{color:#085c63;background:#ecf7f6;border-radius:6px;padding:6px 8px;margin-top:6px}
+.tripPanel .tripSummary{align-items:baseline;gap:4px 8px;margin:10px 0 3px;font-size:15px;line-height:1.35}
+.tripSummary b{font-weight:700;letter-spacing:-.35px}
+.tripSummary strong{color:#035d61;padding:2px 6px;border-radius:6px;background:#e0f3f1}
+.tripSummary+.tripMeta{margin:2px 0}
+.tripPanel .tripPending{font-size:12.5px;color:#815008;font-weight:600;margin:1px 0 4px}
+.tripPanel .tripSection+div+label[for=tripNote]{margin:0 0 6px}
+.tripPanel .tripStop{margin:0}
+.tripPanel .tripSelect{padding:7px 8px;border-radius:9px}
+.tripPanel .tripSelect small{font-size:13px;line-height:1.35;margin-top:2px}
+.tripPanel .stopTools{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;margin-left:47px}
+.tripPanel .stopTools .tripStopLinks{display:flex;gap:6px;margin:0}
+.tripPanel .stopTools .tripStopLinks button{padding:0 3px;min-height:36px;text-decoration:none;font-weight:600}
+.tripPanel .stopTools .tripStopLinks button:hover{text-decoration:underline}
+.tripPanel .tripHeld{margin:0;flex:auto;font-size:12px}
+.tripPanel .tripHeld summary,.tripPanel .tripDistance summary,.tripPanel .tripSession summary{
+ font-size:12px;line-height:1.4;min-height:34px;max-width:100%;padding:8px 0
+}
+.tripPanel .tripHeld summary{color:#704607}
+.tripPanel .tripHeld[open]{flex-basis:100%}
+.tripPanel .tripNext{margin-left:22px;padding:4px 0 4px 23px}
+.tripPanel .tripSession{border-top:1px solid #dce7e8;margin-top:12px;padding-top:3px}
+.tripPanel .tripSession summary{color:#49636b;font-weight:500}
+.tripPanel .tripDistance{margin:8px 0 0;gap:2px;padding:10px 11px 2px}
+.tripPanel .tripDistance p{margin-top:2px}
+.tripPanel .tripAlternatives,.splitDates{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:7px;margin:9px 0 1px}
+.tripPanel .tripAlternatives .outline{
+ width:100%;padding:6px 4px;margin:0;background:#fff;color:#075961;border:1px solid #538d94;
+ min-height:44px;font-weight:650;font-size:13px;line-height:1.3;text-align:center
+}
+.tripPanel .tripAlternatives .outline:hover{background:#e6f6f5;border-color:#056974}
+.tripPanel .splitBox{padding:0 10px;background:#f0f6f6;border-radius:11px;margin:4px 0 8px}
+.tripPanel .splitBox .tripSection{border:0;margin:0;padding:0}
+.tripPanel .splitBox p{color:#495f66;font-size:13px;margin:7px 0 0}
+.tripPanel .splitBox .splitDates{margin-top:0}
+.tripPanel .splitBox .chip{display:flex;flex-direction:column;gap:1px;text-align:left;align-items:flex-start;padding:8px;border-radius:8px;line-height:1.45}
+.tripPanel .splitBox .chip span{font-size:12px;font-weight:500}
+.tripPanel .splitBox .chip span:last-child{color:#4a6267;font-weight:600}
+.tripPanel .splitBox .chip.on{background:#fff;box-shadow:inset 0 0 0 1px #056974}
+.tripPanel .again{background:#eff7f7;border-radius:8px;justify-content:space-between;padding:0 10px!important;font-weight:600;font-size:13px}
+.tripPanel .tripWarn .link{font-size:13px;padding:4px 6px}
+.tripPanel .tripSend{background:white}
+.tripPanel :is(button,summary,input):focus-visible{outline:2px solid #0858ad;outline-offset:1px}
+@media(max-width:380px){
+ .tripPanel .scroll{padding-inline:11px}
+ .tripPanel .tripSection{gap:2px 8px}
+ .tripPanel .tripSection .link{font-size:12px}
+ .tripPanel .tripSummary{font-size:14px}
+ .tripPanel .stopTools{margin-left:20px}
+}
+
+.visitLinks{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.visitLinks .link{padding:2px 0;min-height:36px;font-size:14px;font-weight:650;text-decoration:underline;text-underline-offset:3px}
+.visitLinks .link:last-child{margin-left:auto}
+#gridGuide .visitLinks{display:inline-flex;margin-left:12px}
+#modal .visitChoice{display:grid;text-align:left;gap:4px;width:100%;white-space:normal;justify-content:start;min-height:62px;padding:12px;margin:8px 0;border:1px solid #bed6d9;border-radius:10px;background:#f5fbfa;color:#13494e}
+#modal .visitChoice small{color:#485f66}
+.visitStorageProblem{position:fixed;z-index:501;bottom:30px;left:12px;right:12px;margin:auto;background:#fff4dd;padding:10px;color:#624214;border-radius:6px;width:fit-content}
+
+/* Renter flow. Keep status, scrollable content and the primary action distinct. */
+.tripPanel .panelHead{border-bottom-color:#e1ebeb}
+.tripSteps{
+ display:flex;align-items:center;flex:none;gap:9px;list-style:none;
+ padding:10px 16px;margin:0;background:#f5f9f9;border-bottom:1px solid #e0e9e9
+}
+.tripSteps li{display:flex;align-items:center;gap:6px;color:#526569;font-size:13px;font-weight:550}
+.tripSteps li:not(:first-child){flex:auto}
+.tripSteps li:not(:first-child):before{content:"";height:1px;background:#c5d8d9;flex:1}
+.tripSteps span{font:650 12px/21px system-ui;text-align:center;min-width:21px;border-radius:50%;color:#48636a;background:#e1ebeb}
+.tripSteps .complete,.tripSteps .current{color:#05585f;font-weight:700}
+.tripSteps .current span{color:#fff;background:#046872}
+.tripSteps .complete span{color:#00615a;background:#cef0e7}
+.tripPanel .tripHomeRow .shortlistHome{
+ text-align:left;padding:0;min-height:30px;font-weight:700;justify-content:flex-start;color:#113e47
+}
+.tripPanel .tripHomeRow .shortlistHome:hover{text-decoration:underline;text-underline-offset:3px}
+.tripPanel .shortlistHome+.tripMeta{font-variant-numeric:tabular-nums}
+.tripPanel .tripHomeRow .link{font-weight:550}
+.tripPanel .agentChoice{border:none;margin:3px 0 0;padding:0}
+.tripPanel .agentHint{margin-top:3px;line-height:1.35}
+.tripPanel .tripPresets{gap:6px}
+.tripPanel .tripPresets .chip{flex:1 1 40%;font-size:14px}
+.tripPanel .tripInput input{flex:1 1 0}
+.tripPanel .tripInput button{min-height:42px}
+.tripPanel .tripInput button:hover:not(:disabled){background:#edfaf8}
+.tripPanel #tripNext{margin:0}
+.tripPanel #tripNext .outline{border-style:dashed;min-height:44px;font-size:14px;background:#f5fbfb}
+.tripPanel #tripNext .outline:hover{background:#e5f5f5}
+.tripPanel #tripReading{scroll-margin-block:6px}
+.tripPanel #tripReading:focus-visible{outline:2px solid #0858ad;outline-offset:2px}
+.tripPanel .tripWindowCard{
+ margin:10px 0 5px;padding:10px 11px;border-radius:10px;
+ background:#f1f8f8;border:1px solid #d5e9e8
+}
+.tripPanel .tripWindowCard .tripSummary{margin-top:0;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.tripPanel .tripWindowCard .tripSummary strong{background:#d8efec;white-space:nowrap}
+.tripPanel .tripWindowCard .tripPending{margin:3px 0 0;color:#714510;font-size:13px}
+.tripPanel .tripWindowCard .tripMeta{line-height:1.35}
+.tripPanel .tripSelect b{font-size:15px}
+.tripPanel .tripSelect small,.tripPanel .tripSummary,.tripPanel .tripDateFields{font-variant-numeric:tabular-nums}
+.tripPanel .timeline{display:grid;gap:3px;border-radius:10px;padding:8px 10px;background:#f4f8f8}
+.tripPanel .timeline li{display:block;position:relative;padding:3px 0 3px 18px;border:0;color:#3b535c}
+.tripPanel .timeline li:before{
+ content:"";position:absolute;left:1px;top:8px;height:9px;width:9px;
+ border:1.5px solid #778d93;background:white;border-radius:50%
+}
+.tripPanel .timeline .done:before{background:#09706b;border-color:#09706b}
+.tripPanel .timeline .done{color:#07554f}
+.tripPanel .tripSend{position:relative;box-shadow:0 -4px 12px #133b440b;background:white}
+.tripPanel .tripSend .tripRecipient{font-size:13px;margin-bottom:6px;font-weight:550;line-height:1.3}
+.tripPanel .tripSubmitActions{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px}
+.tripPanel .tripSubmitActions button{min-height:44px;padding:8px 11px}
+.tripPanel .reviewRequest{background:#eaf5f5;border-color:#62a2a5;min-height:44px;font-weight:700;font-size:15px}
+.tripPanel .reviewRequest:hover:not(:disabled){background:#d7eeec}
+.tripPanel .reviewRequest:after{content:"";border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);width:7px;height:7px;margin:0 3px}
+.tripPanel .tripActions button{font-size:13px;padding:6px 8px}
+.tripPanel .tripActions .link{font-weight:550}
+.tripPanel :is(button,summary,input,textarea){scroll-margin-block:5px}
+@media(max-width:899px){
+ .tripSteps{padding:7px 13px}
+ .tripPanel .tripWindowCard{padding:8px 9px}
+ .tripPanel .tripSend .tripRecipient{margin-bottom:4px}
+ .tripPanel .tripActions{gap:5px}
+ .tripPanel .tripActions button{padding:6px;min-height:40px}
+}
+@media(max-width:360px){
+ .tripSteps{padding:7px 10px;gap:6px}
+ .tripSteps li{font-size:12px;gap:4px}
+ .tripPanel .tripSubmitActions{gap:5px}
+ .tripPanel .tripSubmitActions button{padding-inline:6px;font-size:14px}
+ .tripPanel .tripModes .chip{flex-wrap:wrap}
+}
+@media(max-height:540px){
+ .tripSteps{display:none}
+ .tripPanel .tripSend{padding-block:4px}
+ .tripPanel .tripSend .tripRecipient{font-size:12px;margin-bottom:2px}
+ /* In a shallow landscape viewport, scroll the whole sheet rather than
+    letting pinned controls squeeze the itinerary out of the viewport. */
+ main:not(.tripExpanded) .tripPanel{overflow:auto;overscroll-behavior:contain}
+ main:not(.tripExpanded) .tripPanel .scroll{overflow:visible;flex:none}
+}

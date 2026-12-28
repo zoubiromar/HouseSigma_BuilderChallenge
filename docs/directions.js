@@ -16,10 +16,6 @@ function commuteLine(on,route,mode){
  const mock=route.label==='Mock'?' · Mock':'';
  return {showMinutes:true,button:'',text:route.minutes+' min '+dirWord(mode)+' to work'+(mode==='driving'?' · incl. 5 to park':'')+mock}
 }
-function pinNote(on,route){
- if(!on||!route||route.minutes==null)return '';
- return ' · '+route.minutes+' min'+(route.label==='Mock'?' Mock':'')
-}
 function formatKm(metres){
  if(!Number.isFinite(metres)||metres<=0)return '';
  const km=metres/1000;
@@ -129,10 +125,14 @@ function commuteText(h){
  if(!directionsOn()||!h)return '';
  return commuteLine(true,workRoute(h),directions.mode).text
 }
-function workBit(id){
- const text=homes[id]?commuteText(homes[id]):'';
- if(!text)return '';
- return text==='Checking…'?' · checking':' · '+text
+// Comparing commutes is a separate decision from planning visits. Retire
+// the work preview on entering the planner, keeping custom endpoints and
+// the route cache. A work estimate never adds a stop or owns the trip map.
+function enterViewingTrip(){
+ if(!directionsOn()||directions.returnTrip||directions.to&&directions.to.kind!=='work')return;
+ setLayer('reach',false);
+ if(expandedLayer==='reach')expandedLayer='';
+ directions.drop='';directions.framed=false
 }
 function directionNote(){
  if(!directionsOn())return '';
@@ -153,7 +153,6 @@ function travelRequests(scope){
   const list=(typeof tripSelection==='function'?tripSelection():trip.ids).map(id=>homes[id]).filter(Boolean);
   if(list.length<2)return rows;
   for(const h of list){
-   add(h,endWork(),trip.mode);
    for(const other of list)if(h!==other)add(h,other,trip.mode)
   }
  }else if(scope==='compare'){
@@ -162,6 +161,11 @@ function travelRequests(scope){
  return rows
 }
 function travelNotice(scope){
+ if(scope==='trip'&&typeof trip!=='undefined'&&trip.sent&&!trip.revising&&trip.submission){
+  if(!trip.submission.legs.some(leg=>leg.mock))return '';
+  return '<div class="tripWarn" role="status">Mock walks use 1.2 × direct distance at 4.8 km/h, without street routing. Retrying may reopen changed times. '+
+   btn('retryTravel:trip','Retry travel times','link')+'</div>'
+ }
  const requests=travelRequests(scope);
  if(!requests.length)return '';
  const pending=requests.filter(r=>!directions.routes.has(r.key));
@@ -182,7 +186,7 @@ function travelNotice(scope){
 function tripTravelNotice(){return travelNotice('trip')}
 let routePaintQueued=false;
 function updateTravel(){
- // A 4-home trip can return 16 replies in one frame. Repaint once, including
+ // A 4-home trip can return 12 replies in one frame. Repaint once, including
  // an already open comparison, rather than remounting its sources/dialog.
  if(routePaintQueued||typeof render!=='function'||typeof document==='undefined'||document.querySelector('#startup'))return;
  routePaintQueued=true;
@@ -235,6 +239,12 @@ function receiveRoute({id,route,error}){
 }
 function retryTravel(scope){
  const requests=travelRequests(scope);
+ // Only a deliberate retry of the current mock estimate may recalculate a receipt.
+ if(scope==='trip'&&typeof trip!=='undefined'&&!trip.revising&&trip.submission?.legs.some(l=>l.mock)){
+  trip.submission=null;trip.built=null;
+  for(const r of requests)if(directions.routes.get(r.key)?.label==='Mock')directions.routes.delete(r.key);
+  requestTripRoutes();updateTravel();return
+ }
  const failed=requests.filter(r=>directions.routes.get(r.key)?.failure);
  const redo=new Map(failed.map(r=>[r.key,r]));
  const keys=new Set(requests.map(r=>r.key));
@@ -246,7 +256,7 @@ function retryTravel(scope){
   clearRouteJob(id);redo.set(job.key,job)
  }
  if(!redo.size)return;
- if(travelRequests('trip').some(r=>redo.has(r.key)))trip.built=null;
+ if(travelRequests('trip').some(r=>redo.has(r.key))&&(!trip.submission||trip.revising))trip.built=null;
  for(const {key,from,to,mode} of redo.values()){
   directions.routes.delete(key);
   askRoute(from,to,mode)
@@ -294,12 +304,16 @@ function refreshDirections(){
  if(!showDirectionRoute())directions.framed=false;
  else if(prioritiseDirections()&&hasItinerary())trip.framed=false;
  if(!directionsOn())return;
+ // A custom Directions preview can stay configured behind the planner.
+ // Only the explicit preview or comparison may ask for commute estimates.
+ const comparing=typeof modal!=='undefined'&&modal?.open&&modal.dataset?.view==='compare';
+ if(s.left==='trip'&&!showDirectionRoute()&&!comparing)return;
  const h=typeof home==='function'?home():null;
  if(!directions.fromTouched&&h&&!directions.returnTrip&&(!directions.from||directions.from.kind==='home'&&directions.from.id!==h.id)){
   directions.from=endHome(h);directions.framed=false
  }
  if(!directions.from){
-  const id=(s.watch||[])[0]??(typeof trip!=='undefined'?trip.ids?.[0]:undefined);
+  const id=(s.watch||[])[0];
   const fallback=homes[id]||(homes||[]).find(item=>item.mode==='lease'&&!item.status);
   if(fallback)directions.from=endHome(fallback)
  }
@@ -309,7 +323,6 @@ function refreshDirections(){
  if(h)ids.add(h.id);
  (s.watch||[]).forEach(id=>ids.add(id));
  if(typeof picks!=='undefined')picks.forEach(id=>ids.add(id));
- if(typeof trip!=='undefined'){(trip.ids||[]).forEach(id=>ids.add(id));if(trip.offer!=null)ids.add(trip.offer)}
  if(directions.from?.kind==='home')ids.add(directions.from.id);
  for(const id of ids)if(homes[id])askRoute(endHome(homes[id]),work,directions.mode);
  maybeFrame()

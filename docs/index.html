@@ -1,10 +1,16 @@
 <!DOCTYPE html>
 <html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="referrer" content="strict-origin">
-<title>Viewing Trip · Midtown rental map prototype</title><link rel="stylesheet" href="./ui.css?v=viewing3"><link rel="stylesheet" href="./layers.css?v=viewing3"><link rel="stylesheet" href="./nearby.css?v=viewing3"><link rel="stylesheet" href="./review.css?v=viewing3"><link rel="stylesheet" href="./compare.css?v=viewing3"><link rel="stylesheet" href="./overview.css?v=viewing3"><link rel="stylesheet" href="./drawer.css?v=viewing3"><link rel="stylesheet" href="./mapedit.css?v=viewing3"><link rel="stylesheet" href="./clarity.css?v=viewing3"><link rel="stylesheet" href="./trip.css?v=viewing3"><link rel="stylesheet" href="./team.css?v=viewing3"><link rel="stylesheet" href="./polish.css?v=viewing3"><link rel="stylesheet" href="./list.css?v=list1"></head>
+<title>Viewing Trip · Midtown rental map prototype</title><link rel="stylesheet" href="./ui.css?v=visits6"><link rel="stylesheet" href="./layers.css?v=visits6"><link rel="stylesheet" href="./nearby.css?v=visits6"><link rel="stylesheet" href="./review.css?v=visits6"><link rel="stylesheet" href="./compare.css?v=visits6"><link rel="stylesheet" href="./overview.css?v=visits6"><link rel="stylesheet" href="./drawer.css?v=visits6"><link rel="stylesheet" href="./mapedit.css?v=visits6"><link rel="stylesheet" href="./clarity.css?v=visits6"><link rel="stylesheet" href="./trip.css?v=visits6"><link rel="stylesheet" href="./team.css?v=visits6"><link rel="stylesheet" href="./polish.css?v=visits6"><link rel="stylesheet" href="./list.css?v=visits6"><link rel="stylesheet" href="./plan-map.css?v=visits6"><link rel="stylesheet" href="./desk.css?v=visits6"></head>
 <body data-route-preview="mock"><header><div class="brand"><svg width="24" height="25" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M3.5 11 14 2.6 24.5 11v12q0 2-2 2H5.5q-2 0-2-2Z"/><path d="M19 11.5h-9l4 4.7-4 4h9"/></svg>House<strong>Sigma</strong></div>
-<button class="region" data-act="areas">ON <i></i></button>
 <div class="searchbox"><span data-icon="search"></span><input id="q" role="combobox" aria-autocomplete="list" aria-controls="dropdown" aria-expanded="false" placeholder="Midtown demo · Area, address or #" aria-label="Midtown Toronto demo · Search neighbourhoods and fictional homes" autocomplete="off"><button data-act="erase" aria-label="Clear search" hidden data-icon="close"></button></div>
-<nav id="nav"><button data-act="map" class="current">Map Search</button><button data-act="team" id="teamSwitch" aria-pressed="false">Team view</button><button data-act="metrics" class="optional">Market Trends</button><button data-act="tools" class="optional">Tools <i></i></button><button data-act="share">Share</button><button data-act="watch" id="watch"></button><button data-act="about" class="help" aria-label="About this prototype" data-icon="help"></button></nav></header>
+<nav id="nav" aria-label="Views and map actions">
+ <div id="roleSwitch" role="group" aria-label="Switch demo role">
+  <button data-act="renter" id="renterSwitch" aria-pressed="true" title="Renter · Find homes and plan visits"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Renter</button>
+  <button data-act="team" id="teamSwitch" aria-pressed="false" title="Agent · Review simulated requests"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V3h8v4M2 12q10 4 20 0M12 13v3"/></svg>Agent</button>
+ </div>
+ <button data-act="share">Share</button>
+ <button data-act="watch" id="watch"></button>
+</nav></header>
 <div id="browseBar">
  <div id="viewSwitch" role="group" aria-label="Browse homes">
   <button data-act="viewList" aria-pressed="false"><span data-icon="list"></span>List</button>
@@ -34,7 +40,7 @@
   <div id="gridGuide"></div><div id="gridHomes"></div>
  </div>
 </section>
-</main><footer><span class="demo">Fictional listings</span><div id="fnav"><button data-act="about">About</button><button data-act="sources">Sources &amp; dates</button><button data-act="research">Evidence</button><button data-act="reset">Reset demo</button></div><span class="independent">Independent candidate prototype. Not affiliated with HouseSigma.</span></footer>
+</main><footer><span class="demo">Fictional listings</span><div id="fnav" role="group" aria-label="Demo information and reset"><button data-act="about">About</button><button data-act="sources" aria-label="Sources &amp; dates">Sources<span> &amp; dates</span></button><button data-act="research">Evidence</button><button data-act="reset">Reset demo</button></div><span class="independent">Independent candidate prototype. Not affiliated with HouseSigma.</span></footer>
 <div id="liveText" class="sr" role="status" aria-live="polite" aria-atomic="true"></div><dialog id="modal" aria-labelledby="modalTitle"></dialog><div id="toast" role="status" hidden></div>
 <div id="startup" role="status">Opening Midtown Toronto…</div>
-<script src="./boot.js?v=list1"></script></body></html>
+<script src="./boot.js?v=visits6"></script></body></html>

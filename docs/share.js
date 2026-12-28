@@ -108,6 +108,7 @@ function unpackView(d){
 let openComparisonDemo=false;
 function readView(){
  const demo=new URLSearchParams(location.search).get('demo');
+ if(demo&&(demo.startsWith('trip')||demo.startsWith('ops'))&&typeof lastRaw!=='undefined'&&lastRaw)return;
  if(typeof openTripDemo==='function'&&openTripDemo(demo))return;
  if(typeof openTeamDemo==='function'&&openTeamDemo(demo))return;
  if(['layers','transit','compare','overlap','family'].includes(demo)||location.hash==='#family'||location.hash.startsWith('#view=')){

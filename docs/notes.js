@@ -1,15 +1,17 @@
 const productParagraphs=[
  "“Can I see these three homes on Tuesday after work?” Asking about each home separately leaves a renter to piece together the answers, if they come. In an App Store review on 15 April 2026, one HouseSigma renter reported sending about eight requests, hearing nothing and losing at least four places. That account shows what a missed reply can cost. It doesn't tell us how often it happens.",
- "Viewing Trip lets a renter choose one to four active rentals and a time window. For a single home, it proposes a 20-minute visit. For multiple homes, it checks whether the visits fit on foot, by bike or by car before the renter sends one request. In the demo, an occupied home comes first so the visit can finish by 8 pm. Renters without an agent can see who claims their trip and when a reply is due. In Team view, simulated SigmaAI drafts a brief and reply for an agent to review and approve. If nobody claims the request by the deadline, it passes to another agent. I'd measure time to first agent action and the share of renters who get a human reply within 30 minutes during desk hours. That's a proposed target. The listings and handoff are simulated."
+ "Viewing Trip lets a renter choose one to four active rentals and describe when they’re free. For a single home, it proposes a 20-minute visit. For multiple homes, it checks whether the visits fit on foot, by bike or by car. The demo puts the plan, questions and the renter’s original wording in one request. Suggested hours stay flexible unless the renter sets firm limits. In the Agent view, an agent can see how long ago a request arrived, claim it, review the plan, then edit and approve a reply drafted by simulated SigmaAI. The renter can see the first reply and which visits still need confirmation. I’d measure time to first agent action, the share of renters who receive a reply and how many visits get confirmed. The listings and handoff are simulated."
 ];
 function about(){
  modal.className='';
  dialog('Viewing trip',productParagraphs.map(p=>'<p>'+escapeHTML(p)+'</p>').join('')+`
  <p class="independent">Independent candidate prototype. Not affiliated with HouseSigma.</p>
+ <h3>Try both roles</h3>
+ <p class="helpRoles">As a renter, add rentals to a viewing trip, choose a time and select No for an existing agent to try the handoff. Switch to Agent to review the request, or try a fictional example in the queue. Switch back to Renter to continue where you left off.</p>
  <h3>What this prototype doesn't do</h3>
  <ul>
  <li>It does not send a request or book a showing.</li>
- <li>It does not confirm a time. A stop stays waiting until a person records the listing agent's answer.</li>
+ <li>A first reply cannot confirm a visit. Each stop needs its own listing-agent confirmation, simulated here.</li>
  <li>It does not answer a pet, parking, or access question.</li>
  <li>It does not use real listings, real people, or a live lead system.</li>
  <li>It offers no transit routing or live traffic.</li>
@@ -19,8 +21,10 @@ function about(){
  <li>Every home, person, price, and photo is invented. Photos are labelled AI images.</li>
  <li>SigmaAI here is simulated. It does not call a model.</li>
  <li>Walk, Bike and Drive times are estimates. Drive includes 5 minutes to park at each home. Mock times are examples.</li>
- <li>The 30-minute target is proposed. The team, clock and counts are simulated.</li>
- <li>Viewing requests and agent replies stay in this tab. Nearby layers can check public map data for Midtown Toronto.</li>
+ <li>Each trip in a split needs a separate request. Choosing your own agent skips the local team queue.</li>
+ <li>Request age is time since submission on the demo clock. Claiming or replying changes status separately.</li>
+ <li>This browser can remember drafts, requests and replies across tabs on this site until Reset demo. Use fictional details only. Nothing syncs to other devices.</li>
+ <li>Nearby layers can check public map data for Midtown Toronto.</li>
  </ul>
  <div class="row spaced">${btn('research','Evidence','outline')}${btn('sources','Map sources','outline')}</div>`);
  modal.dataset.view='about'
@@ -41,7 +45,8 @@ function sources(){
 }
 function research(){
  modal.className='';
- dialog('Evidence',`<p class="sub">These self-selected reviews illustrate individual experiences. This small sample cannot establish how often requests go unanswered. The 30-minute reply target is a proposal. No real staffing or response data was tested.</p>
+ dialog('Evidence',`<p class="sub">These self-selected reviews illustrate individual experiences. This small sample cannot establish how often requests go unanswered. No real staffing or response data was tested.</p>
+ <p>The Agent view uses a simulated clock to show time since submission. To evaluate the idea, measure first agent action, replies and confirmed visits separately. The demo provides no performance results.</p>
  <ul>
  <li>Eight reviews in the App Store and Google Play sample described missing agent replies. In one ${ref('https://itunes.apple.com/ca/rss/customerreviews/page=1/id=1255490256/sortby=mostrecent/json','App Store review')} on 15 April 2026, a renter reported sending about eight requests, hearing nothing and losing at least four places.</li>
  <li>${ref('https://www.trustpilot.com/review/housesigma.com?stars=1&stars=2&stars=3','Trustpilot, low stars')}: most of the 17 reviews are about brokerage service, agent replies, or rentals.</li>

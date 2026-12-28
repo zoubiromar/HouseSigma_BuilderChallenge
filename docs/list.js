@@ -7,7 +7,7 @@ const listView=$('#listView'),gridHomes=$('#gridHomes'),gridSort=$('#gridSort');
 const gridActive=()=>browse.open&&!team.open&&!baseline;
 function initBrowse(){
  const params=new URLSearchParams(location.search);
- browse.open=params.get('view')==='list'&&!params.has('demo')&&!location.hash&&!team.open&&s.left!=='trip';
+ browse.open=params.get('view')==='list'&&!params.has('demo')&&!location.hash&&s.left!=='trip';
  if(browse.open)dismissWelcome()
 }
 function browseOrder(rows,order=browse.sort){
@@ -75,19 +75,39 @@ function gridTripAction(h){
   return owned?btn('tripOpen',trip.cancelled?'Cancelled request':'View request','outline'):'<span>'+(trip.cancelled?'Request cancelled':trip.clarifying?'Editing questions only':'Edit request to change homes')+'</span>'
  }
  if(!availableForTrip(h))return '<span>Trip requires an active rental</span>';
- if(owned)return '<div class="gridAdded"><span>'+ic('check',17)+'Added to trip</span>'+
-  btn('tripRemove:'+id,'Remove from trip','gridRemove','Remove from trip · '+h.addr)+'</div>';
+ if(owned)return '<div class="gridAdded"><span>'+ic('check',17)+'Added to viewing trip</span>'+
+  btn('tripRemove:'+id,'Remove','gridRemove','Remove from viewing trip · '+h.addr)+'</div>';
  if(trip.ids.length>=4)return btn('tripAdd:'+id,'Trip full · Remove a home first','gridFull','Trip full. Remove a home before adding '+h.addr,'disabled');
- return btn('tripAdd:'+id,ic('plus',18)+'Add to trip','primary','Add to trip · '+h.addr)
+ return btn('tripAdd:'+id,ic('plus',18)+'Add to viewing trip','primary','Add to viewing trip · '+h.addr)
+}
+// An example is a shortcut into the ordinary shortlist. Never replace a
+// selection, an unfinished edit, or a split request, even on a stale click.
+function gridExampleHomes(){
+ if(trip.ids.length||trip.sent||trip.revising||trip.partner||trip.split||trip.cancelled||trip.step!=='shortlist'||
+    trip.note||trip.whenDraft||trip.windowId||trip.window||s.mode!=='lease'||s.status!==0)return [];
+ const ids=tripHomes.seed.slice().reverse();
+ return ids.every(id=>availableForTrip(homes[id])&&filtered.includes(homes[id]))?ids:[]
+}
+function gridGuidance(title,copy,action,links){
+ const route='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="5" cy="6" r="2.8"/><circle cx="19" cy="18" r="2.8"/><path d="M8 6h9a3 3 0 0 1 0 6H7a3 3 0 0 0 0 6h9"/></svg>';
+ return '<div class="guideMain">'+route+'<div><strong>'+title+'</strong><span>'+copy+'</span></div></div>'+links+action
 }
 function browseHint(){
  const n=trip.ids.length;
- if(trip.cancelled)return 'This mock request was cancelled.';
- if(trip.sent&&!trip.revising||trip.clarifying)return 'Review your simulated request in Viewing trip. Nothing was sent.';
- if(s.mode!=='lease'||s.status!==0)return 'Viewing trips are for active rentals only. '+btn('gridRentals','Show active rentals','link');
- if(n===4)return 'Trip full. Remove a home to add another. '+btn('tripOpen','Manage trip','link');
- if(n)return n+(n===1?' home':' homes')+' selected. '+btn('tripOpen','Continue to trip '+ic('arrow',14),'link');
- return 'Choose 1–4 active rentals for one viewing trip.'
+ const links=typeof savedMenu==='function'?savedMenu():'';
+ const next=(action,label)=>btn(action,label+ic('arrow',15),'guideNext');
+ if(trip.clarifying)return gridGuidance('Editing your note','Review your changes before applying them.',next('tripOpen','Return to draft'),links);
+ if(trip.sent&&!trip.revising)return gridGuidance(trip.cancelled?'Mock request cancelled':'Your simulated request',
+  trip.cancelled?'The history is saved in this browser.':'See your reply and visit status. Nothing was sent.',
+  next('tripOpen',trip.cancelled?'View history':'View request'),links);
+ if(s.mode!=='lease'||s.status!==0)return gridGuidance('Viewing trips are for active rentals only',
+  n?'Your selection stays in your viewing trip.':'Switch to rentals to plan a visit.',next('gridRentals','Show active rentals'),links);
+ if(n===4)return gridGuidance('Trip full · 4 homes selected','Review your plan or remove a home to choose another.',next('tripOpen','Manage trip'),links);
+ if(n)return gridGuidance(n+(n===1?' home':' homes')+' selected',trip.revising?'Your changes are still a draft.':
+  'Add more homes or review your timing.',next('tripOpen','Continue to trip'),links);
+ if(trip.revising)return gridGuidance('Choose a replacement rental','Your original request stays unchanged until you apply your edits.',next('tripOpen','Return to draft'),links);
+ return gridGuidance('Plan a viewing trip','Choose 1–4 active rentals, check visit times and try one simulated request.',
+  gridExampleHomes().length?next('gridExample','Try 3 example homes'):'',links)
 }
 function gridCompare(){
  const count=picks.length;
@@ -144,6 +164,9 @@ function syncBrowse(){
  $('#viewSwitch [data-act=viewList]').setAttribute('aria-pressed',open);
  $('#viewSwitch [data-act=viewMap]').setAttribute('aria-pressed',!open);
  if(open===listView.hidden){
+  // The agent workspace is a temporary role change. Keep the renter's
+  // list location even in browsers that reset scrollTop on display:none.
+  if(team.open&&browse.open)browse.teamTop=listView.scrollTop;
   main.classList.toggle('gridOpen',open);
   listView.hidden=!open;
   for(const el of main.children)if(el!==listView&&el.id!=='teamScreen')el.inert=open
@@ -155,12 +178,13 @@ function syncBrowse(){
  const hint=browseHint(),compare=gridCompare();
  if(hint!==browse.hint){$('#gridGuide').innerHTML=hint;browse.hint=hint}
  if(compare!==browse.compare){$('#gridCompare').innerHTML=compare;browse.compare=compare}
- paintCards()
+ paintCards();
+ if(browse.teamTop!=null){listView.scrollTop=browse.teamTop;delete browse.teamTop}
 }
 function setBrowse(open){
  if(open===browse.open)return;
  if(!open){
-  browse.top=listView.scrollTop;
+  browse.top=browse.teamTop??listView.scrollTop;delete browse.teamTop;
   // Changes in a hidden sheet must not turn a view switch into “fit trip”.
   if(s.left==='trip')trip.framed=true
  }
@@ -213,7 +237,7 @@ function findGridHome(id){
 }
 function browseAction(a,b,el){
  if(a==='reset'){
-  browse.sort=gridSort.value='newest';browse.selected=null;browse.top=0;browse.fromList=false;listView.scrollTop=0;
+  browse.sort=gridSort.value='newest';browse.selected=null;browse.top=0;browse.fromList=false;delete browse.teamTop;listView.scrollTop=0;
   if(new URLSearchParams(location.search).has('demo'))setBrowse(false);
   return false
  }
@@ -234,6 +258,16 @@ function browseAction(a,b,el){
   (control||listView).focus({preventScroll:true});return true
  }
  if(!gridActive())return false;
+ if(a==='gridExample'){
+  const ids=gridExampleHomes();
+  if(!ids.length){toast('Your selection or filters changed. Choose homes from the list.');return true}
+  trip.ids=ids;trip.planning=true;
+  browse.fromList=true;setBrowse(false);openPlanner();
+  if(ids.some(id=>!visible.includes(homes[id])))frameTrip(ids);
+  $('#left .tripPanel h2')?.focus({preventScroll:true});
+  announce('Three example homes added. Edit the homes or choose when to visit. Nothing was sent.');
+  return true
+ }
  if(a==='gridDetail'||a==='gridMap'){openGridHome(+b,el.dataset.act);return true}
  if(a==='find'){findGridHome(+b);return true}
  if(['clear','centre','go','erase','setMode'].includes(a))browse.selected=null;
@@ -244,7 +278,7 @@ function browseAction(a,b,el){
   const origin=trigger?.region===listView&&trigger.el?.dataset.act;
   rememberGrid(origin||'compare')
  }
- if(['watch','map','layers','editLayers','startLayers','view','fitHomes','team','baseline','dirOpen','chooseHomes','home','switchHome'].includes(a)){
+ if(['watch','map','layers','editLayers','startLayers','view','fitHomes','baseline','dirOpen','chooseHomes','home','switchHome'].includes(a)){
   setBrowse(false);
   if(a==='map'){render();return true}
  }

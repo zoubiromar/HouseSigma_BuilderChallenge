@@ -1,0 +1,131 @@
+/* Same two roles from a renter's search or an agent's request. */
+#roleSwitch{display:flex;align-items:center;gap:1px;background:#064e57;border-radius:8px;padding:3px}
+#nav #roleSwitch button{height:31px;min-height:31px;gap:6px;font-size:14px;padding:4px 13px;font-weight:650;border-radius:6px;box-shadow:none}
+#roleSwitch svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
+#roleSwitch button[aria-pressed=true]{background:#fff!important;color:#075963}
+#roleSwitch button[aria-pressed=true]:focus-visible{outline-color:#145ab0}
+body.teamOn header,body.teamOn footer{background:#174654}
+body.teamOn #roleSwitch{background:#092f38}
+body.teamOn #welcome{display:none}
+#teamScreen{background:#f0f5f6;display:flex;flex-direction:column}
+.teamBar{padding:9px max(16px,calc((100vw - 1340px)/2));flex:none;gap:18px}
+.teamBar h2{line-height:1.24}
+.teamBar .outline{font-size:14px;border-radius:8px}
+.teamLayout{padding:16px;width:min(100%,1372px);gap:18px;margin:0 auto;grid-template-columns:clamp(282px,27vw,340px) minmax(0,1fr)}
+.teamQueue h3{font-size:16px;margin:2px 3px 10px}
+.teamRows{padding:4px;overflow:auto;overscroll-behavior:contain}
+#teamScreen .teamRow{flex:none;border-radius:10px;padding:11px 12px;gap:3px 6px;line-height:1.34}
+#teamScreen .teamRow:hover{background:#eff7f8}
+#teamScreen .teamRow.on{background:#e7f6f5;box-shadow:inset 4px 0 #017581}
+.teamRow b{font-size:15px;letter-spacing:-.1px}
+.teamRow .teamAge{font-size:12px;font-weight:550;color:#365c62}
+.teamRow .teamFirst{font-size:13px;color:#193d43}
+.teamTags{margin-top:3px}
+.teamRow .teamOwner{flex-basis:100%;font-weight:650;font-size:13px;color:#284750}
+.teamDetail{padding:0 20px 22px;scroll-padding-top:83px}
+.teamLead{padding:14px 0 10px;position:sticky;top:0;background:white;z-index:2;border-bottom:1px solid #deebeb}
+.teamLead h3{font-size:22px;line-height:1.23}
+.teamLead .tripMeta{margin:4px 0 0;font-size:14px;color:#365862}
+.teamLead button,.teamApprove button{border-radius:8px;font-size:15px}
+.teamActivity{padding:0;margin:8px 0 0;background:transparent;font-size:13px;font-weight:500;color:#50666c}
+.deskHint{font-size:14px;font-weight:600;margin:5px 0;color:#065d67}
+.teamTiming{font-size:14px;margin:10px 0 8px}
+.deskPlan{border-radius:11px;border:1px solid #d8e5e6;overflow:hidden}
+.deskPlan .savedLayout{grid-template-columns:minmax(0,1fr) minmax(224px,39%)}
+.deskPlan .savedSurface{flex-basis:205px}
+.deskPlan .savedStops{padding:12px 14px;line-height:1.35}
+.deskPlan .savedStops h3{font-size:15px}
+.deskPlan .savedStops ol{margin:10px 0}
+.deskPlan .savedStops li{gap:7px}
+.deskPlan .savedLeg{padding:8px 0}
+.deskPlan .savedLeg:before{left:-21px}
+.deskPlan .savedStops p,.deskPlan .savedStops small{font-size:12px}
+.deskPlan .savedStops .isConfirmed{color:#065649}
+#teamScreen .deskPlan .teamPlan{margin:0;border-width:1px 0 0;border-color:#dae8ea;background:#f6fafa;border-radius:0;font-size:14px}
+#teamScreen .deskPlan .teamPlan:hover{background:#e4f3f1}
+#teamScreen .deskPlan .teamPlan:focus-visible{outline-offset:-4px}
+#teamScreen .tripHistory{margin:4px 0;font-size:14px}
+.teamQuestions{background:#edf7f6;padding:12px 14px;margin:4px 0 15px}
+.teamQuestions b{font-size:15px}
+.teamQuestions li{font-size:15px}
+.teamQuestions li p{color:#456069}
+.deskReview{line-height:1.5}
+.deskReview h4{font-size:19px}
+.deskReview .sigmai{margin:2px 0 10px;font-size:13px}
+.deskReview label{font-size:15px;margin-top:13px}
+.deskReview textarea{font:400 15px/1.48 'Avenir Next','Segoe UI',Arial,sans-serif;border-radius:9px;padding:10px 12px}
+.deskReview textarea:focus{border-color:#076773}
+.teamApprove{margin-top:16px;gap:12px;align-items:center;font-size:13px;color:#415c65}
+.teamApprove>span{margin-right:auto}
+#teamScreen .teamApprove button,#teamScreen .teamLead button{min-height:44px}
+#teamApproved{margin:16px 0 8px}
+.teamDraft p{font-size:15px;line-height:1.5}
+@media(min-width:801px){
+ .teamLayout{min-height:0;flex:1;grid-template-rows:minmax(0,1fr);align-items:stretch}
+ .teamQueue{align-self:start;max-height:100%;display:flex;flex-direction:column}
+ .teamDetail{overflow:auto;overscroll-behavior:contain}
+}
+@media(max-width:970px){
+ .teamLayout{padding:10px;gap:10px}
+ .teamDetail{padding-inline:12px}
+ .deskPlan .savedLayout{grid-template-columns:1fr}
+ .deskPlan .savedSurface{flex-basis:clamp(195px,29dvh,265px)}
+}
+@media(max-width:800px){
+ .teamBar{padding:9px 12px;gap:6px 12px;flex-wrap:wrap}
+ .teamBar .outline{margin-left:auto}
+ .teamLayout{grid-template-columns:minmax(0,1fr)}
+ .teamRows{max-height:none;overflow:visible;overscroll-behavior:auto}
+ #teamScreen .teamRow{padding:8px 11px;gap:2px 5px}
+ .teamRow .teamOwner{flex-basis:auto}
+ .teamLead{padding-top:8px;flex-wrap:nowrap}
+ .teamLead h3{font-size:18px}
+ .teamLead button{font-size:14px;min-width:76px;flex-shrink:0;max-width:43%}
+ .teamLead .tripMeta{font-size:13px}
+ .teamDetail{padding-top:9px}
+ #teamScreen .teamBack{margin:-4px 0 0;font-size:14px}
+ #teamScreen{scroll-padding-top:105px}
+ .deskReview textarea{font-size:16px}
+}
+@media(max-width:760px){
+ #nav #roleSwitch button{font-size:13px;padding:4px 9px;min-height:36px}
+ #roleSwitch svg{display:none}
+ body.teamOn #roleSwitch svg{display:block}
+}
+@media(max-width:600px){
+ body:not(.teamOn) header .brand{display:none}
+ #nav #roleSwitch button{padding-inline:7px}
+ .teamBar .teamClock{order:3;flex-basis:100%;max-width:none;text-align:left}
+ .teamApprove{flex-wrap:wrap;gap:8px}
+ .teamApprove button{width:100%}
+ #teamScreen .teamRow{padding:8px 10px}
+}
+@media(max-width:430px){
+ header{gap:5px;padding:0 7px}
+ #nav #roleSwitch button{padding-inline:6px;font-size:12px}
+ body.teamOn #nav #roleSwitch svg{display:none}
+ #nav #demoMenuBtn{min-width:38px;padding-inline:3px}
+ #nav #watch{min-width:36px}
+ .teamBar small{font-size:12px}
+}
+@media(max-width:360px){
+ #nav #roleSwitch button{padding-inline:4px}
+ #nav #watch,#nav [data-act=share]{padding-inline:3px}
+ #nav [data-act=share]{font-size:11px;min-width:34px}
+ .teamBar .outline{font-size:12px;padding:5px}
+}
+
+.tripPanel .replyProgress{color:#24535b;font-size:14px;margin-top:4px}
+.tripPanel .renterReply summary{cursor:pointer;padding:8px 0 2px;font-weight:650;color:#075965}
+.tripPanel .renterReply[open] summary{padding-bottom:6px}
+#teamScreen .deskReview label{scroll-margin-top:10px}
+#teamScreen .deskReview textarea:focus-visible{outline-offset:0}
+.teamDetail .teamLead button[data-act=deskReply]{min-width:115px}
+@media(max-width:800px){
+ #teamScreen .teamLead button[data-act=deskReply]{min-width:100px}
+}
+
+.deskReview .link{color:#075d68;font-weight:650;font-size:14px}
+@media(max-width:365px){
+ body.teamOn header:has(#demoMenuBtn) .brand{display:flex}
+}

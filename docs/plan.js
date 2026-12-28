@@ -19,7 +19,7 @@ const tripClocks={
  demo:{minutes:14*60+10,label:'Thursday 2:10 pm'},
  late:{minutes:21*60+40,label:'Thursday 9:40 pm'}
 };
-const showOpen=8*60,showClose=20*60,deskOpen=8*60,deskClose=21*60;
+const showOpen=8*60,showClose=20*60;
 function formatMinutes(mins){
  const day=Math.floor(mins/1440);
  const m=((mins%1440)+1440)%1440;
@@ -58,18 +58,6 @@ function readWhen(text){
 function noteForAgent(text){
  const t=String(text||'').trim().toLowerCase();
  return !!t&&/\?|dog|pet|parking|accessib|wheelchair|stair|elevator/.test(t)
-}
-// Derive one absolute deadline from submission, never from a later claim,
-// refresh or clock skip. The 30 minutes run only while the desk is open.
-function replyPromise(sentAt){
- const day=Math.floor(sentAt/1440)*1440;
- const opens=day+deskOpen,closes=day+deskClose;
- const before=sentAt<opens,after=sentAt>=closes;
- const start=before?opens:after?opens+1440:sentAt;
- let deadline=start+30;
- if(!before&&!after&&deadline>closes)deadline+=1440+deskOpen-deskClose;
- const text=deadline>=day+1440?'An agent replies by '+formatMinutes(deadline%1440)+' tomorrow':before?'An agent replies by 8:30 am':'An agent replies within 30 minutes, 8 am to 9 pm';
- return {afterHours:before||after,deadline,text}
 }
 function permutations(list){
  const ids=list.slice();

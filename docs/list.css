@@ -35,8 +35,24 @@ main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-ev
 .gridTools select,.railSort select{background:#fff;border:1px solid #bdd0d3;border-radius:7px;padding:8px 26px 8px 12px;min-height:40px;color:#0c5963;font-weight:600}
 #gridCompare:not(:empty){color:#155561;gap:6px;margin-right:10px}
 #gridCompare button{min-height:40px}
-#gridGuide{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-height:32px;margin:2px 0 14px;color:#2c535d}
-#gridGuide .link{font-weight:650;min-height:32px;padding:2px}
+#gridGuide{
+ display:flex;align-items:center;gap:8px 20px;flex-wrap:wrap;
+ margin:16px 0 18px;padding:11px 16px;
+ border:1px solid #c3e2df;border-radius:12px;background:#e7f5f3;color:#34575c
+}
+.guideMain{display:flex;flex:1 1 360px;min-width:0;align-items:center;gap:13px}
+.guideMain>svg{flex:none;width:40px;height:40px;padding:8px;background:#cfebe6;border-radius:50%;color:#076973}
+.guideMain strong,.guideMain span{display:block;line-height:1.36}
+.guideMain strong{color:#143f46;font-size:17px;letter-spacing:-.25px;margin-bottom:2px}
+#gridGuide .visitLinks{margin:0;gap:6px 16px}
+#gridGuide .link{font-weight:650;min-height:40px;padding:2px}
+#gridGuide .guideNext{
+ min-height:42px;padding:9px 14px;gap:10px;
+ font-size:14px;font-weight:650;border-radius:8px;background:#076973;color:#fff
+}
+#gridGuide .guideNext:hover{background:#04535b}
+#gridGuide .guideNext:focus-visible{outline-offset:3px}
+#gridGuide .guideNext svg{stroke-width:2.5}
 #gridHomes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,306px),1fr));gap:22px 18px}
 .gridCard{
  position:relative;min-width:0;background:#fff;overflow:hidden;
@@ -50,9 +66,15 @@ main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-ev
 .gridCard button{min-height:42px}
 .gridCard .openListing,.gridCard .openListing:hover{
  padding:0;display:block;white-space:normal;text-align:left;width:100%;background:white;color:#162f37;
- border-radius:10px 10px 0 0
+ border-radius:10px 10px 0 0;position:relative
 }
-.gridCard .openListing:focus-visible{outline-offset:2px;box-shadow:inset 0 0 0 3px #155bb2}
+.gridCard .openListing:focus-visible::after{
+ content:"";position:absolute;inset:2px;pointer-events:none;border:3px solid #155bb2;
+ border-radius:9px;box-shadow:inset 0 0 0 2px white
+}
+.gridTrip>.primary:focus-visible,#tripEntry.hasTrip:focus-visible,#viewSwitch [aria-pressed=true]:focus-visible{
+ outline:2px solid white;outline-offset:-4px
+}
 .gridPhoto{display:block;width:100%;aspect-ratio:1.65;overflow:hidden;position:relative;background:#e6efef}
 .gridPhoto img{width:201%;max-width:none;height:auto;display:block;position:absolute;left:0;top:50%;transform:translateY(-25%)}
 .gridPhoto :is(.quadrant1,.quadrant3){left:-101%}
@@ -78,12 +100,14 @@ main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-ev
 .gridCard .specs svg{color:#1b7680;width:19px;height:19px}
 .gridTrip{margin:auto 14px 0;font-size:15px;font-weight:650}
 .gridTrip>button,.gridAdded,.gridTrip>span{min-height:42px;width:100%;border-radius:7px}
-.gridTrip>.primary{background:#0a6d79}
+.gridTrip>.primary{background:#0a6d79;white-space:normal}
 .gridTrip>.primary:hover{background:#04525e}
 .gridTrip>span,.gridTrip button.gridFull:disabled{display:flex;justify-content:center;align-items:center;font-size:14px;color:#50646b;background:#eef2f3;opacity:1;text-align:center}
 .gridAdded{background:#e1f3ee;color:#115e50;gap:2px;font-size:14px;justify-content:space-evenly}
-.gridAdded>span{gap:4px}
-.gridAdded .gridRemove{color:#23535a;font-weight:550;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding-inline:4px}
+.gridAdded>span{gap:4px;line-height:1.25}
+.gridAdded .gridRemove{color:#23535a;font-weight:550;font-size:13px;text-decoration:underline;text-underline-offset:3px;padding-inline:8px}
+.rentalActions>.row{min-width:0;max-width:100%}
+.rentalActions .tripCardAction{white-space:normal;margin-top:0}
 .gridActions{padding:4px 8px 5px;justify-content:space-around}
 .gridActions button{font-size:13px;font-weight:600;color:#0a6470;padding:5px 8px}
 .gridActions .gridPick[aria-pressed=true]{text-decoration:underline;text-underline-offset:3px}
@@ -123,7 +147,10 @@ main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-ev
  #browseBar #filters{grid-column:1/-1;grid-row:2;padding:6px 0;border-top:1px solid var(--edge)}
  .gridWrap{padding:20px 16px}
  .gridHead{gap:12px}
- #gridGuide{margin-bottom:10px}
+ #gridGuide{margin:12px 0;padding:10px 12px;column-gap:12px}
+ .guideMain{flex-basis:280px;gap:10px}
+ .guideMain strong{font-size:16px}
+ #gridGuide button{min-height:44px}
  .gridCard button.gridWatch{min-height:42px}
  .gridTrip>button,.gridAdded,.gridAdded .gridRemove,.gridActions button{min-height:44px}
 }
@@ -139,7 +166,11 @@ main.gridOpen>:not(#listView,#teamScreen){visibility:hidden!important;pointer-ev
  .gridTools:has(#gridCompare:not(:empty)) label{position:absolute;clip-path:inset(50%)}
  #gridCompare:empty{display:none}
  #gridCompare button{padding-inline:6px;font-size:13px}
- #gridGuide{font-size:13px;line-height:1.3;margin-top:6px;margin-bottom:7px}
+ #gridGuide{font-size:13px;line-height:1.35;gap:9px}
+ #gridGuide .guideNext{width:100%;min-height:44px}
+ #gridGuide .visitLinks{width:100%;justify-content:space-between}
+ .guideMain>svg{width:32px;height:32px;padding:6px}
+ .guideMain strong{font-size:15px}
  #gridScope{font-size:13px}
  .gridCard .specs{column-gap:12px}
 }

@@ -2,42 +2,22 @@
 const teamAgents=[
  {id:'maya',name:'Maya Chen',area:'Yonge–Eglinton'},
  {id:'leo',name:'Leo Park',area:'Yonge–Eglinton'},
- {id:'lead',name:'Rae Singh (duty lead)',area:'Yonge–Eglinton'}
+ {id:'lead',name:'Rae Singh',area:'Yonge–Eglinton'}
 ];
-const teamToday={mock:true,median:'18 min',within:'7 of 9',merged:'3 homes, 1 request'};
-const team={open:false,selected:'sam',requests:[],dirty:false,brief:'',reply:'',approved:false,agent:'',prior:[],approvedAt:null,firstReplyAt:null,reviewAt:null,confirmedAtApproval:0};
+const team={open:false,selected:'sam',requests:[],dirty:false,brief:'',reply:'',approved:false,agent:'',prior:[],approvedAt:null,firstReplyAt:null,confirmedAtApproval:0};
 let teamMarkup='',teamWasOpen=false;
-function timeLeft(row,now){return replyPromise(row.reviewAt??row.sentAt).deadline-now}
-function needsReply(row){return !row.cancelled&&!row.approved&&(row.firstReplyAt==null||row.reviewAt!=null)}
-function sortQueue(rows,now){
- return rows.slice().sort((a,b)=>Number(needsReply(b))-Number(needsReply(a))||timeLeft(a,now)-timeLeft(b,now)||String(a.id).localeCompare(String(b.id)))
+// Ages use the original submission and the shared mock clock. A change of
+// appointment, agent or reply status never resets or reassigns a request.
+function requestAge(row,now){
+ if(!Number.isFinite(row.sentAt)||!Number.isFinite(now)||row.sentAt>now)return 'Age unavailable';
+ const elapsed=Math.floor(now-row.sentAt);
+ if(!elapsed)return 'Just now';
+ if(elapsed<60)return elapsed+(elapsed===1?' minute ago':' minutes ago');
+ const days=Math.floor(elapsed/1440),hours=Math.floor(elapsed/60)%24,minutes=elapsed%60;
+ return [days&&days+'d',hours&&hours+'h',minutes&&minutes+'m'].filter(Boolean).join(' ')+' ago'
 }
-// Proposed desk policy. A missed target never restarts the original
-// deadline. One further desk interval brings the duty lead into the case.
-function passRequest(row,now,agents){
- const cover=(agents||teamAgents).filter(a=>a.area===row.area);
- const overdue=needsReply(row)&&timeLeft(row,now)<=0;
- const state={passed:false,log:'',agent:row.agent||'',overdue};
- if(!overdue||cover.length<2)return state;
- const due=replyPromise(row.reviewAt??row.sentAt);
- let next=replyPromise(due.deadline).deadline;
- const lead=cover.find(agent=>agent.id==='lead');
- if(lead&&(now>=next||row.agent===lead.id)){
-  let reminders=0;
-  while(next<=now){next=replyPromise(next).deadline;reminders++}
-  return {...state,passed:true,agent:lead.id,next,
-   log:'Still unanswered. Escalated to '+lead.name+'. Priority check '+Math.max(1,reminders)+' · next check '+deskTime(next,now)+' until a person replies.'}
- }
- if(row.claimed){
-  const backup=cover.find(a=>a.id!==row.agent);
-  return {...state,next,log:'Claimed without a reply. '+backup.name+' alerted. Escalate to the duty lead at '+deskTime(next,now)+'.'}
- }
- const why=due.afterHours?'No claim by the morning deadline.':'No claim in 30 minutes.';
- return {...state,passed:true,agent:cover[1].id,next,
-  log:why+' Passed to '+cover[1].name+', who covers '+row.area+'. Escalate to the duty lead at '+deskTime(next,now)+' without a reply.'}
-}
-function renterPassText(row){
- return row&&row.passed?'No reply yet, so we passed this to another agent.':''
+function sortQueue(rows){
+ return rows.slice().sort((a,b)=>a.sentAt-b.sentAt||String(a.id).localeCompare(String(b.id)))
 }
 function deskTime(at,now){
  const days=Math.floor(at/1440)-Math.floor(now/1440);
@@ -50,52 +30,47 @@ function advanceClock(clock,by){
  const start=days.indexOf(String(clock.label||'').split(' ')[0]);
  const offset=Math.floor(minutes/1440)-Math.floor(clock.minutes/1440);
  const day=start<0?'':days[(start+offset)%7]+' ';
- return {minutes,label:day+deskTime(minutes,minutes)}
+ return {minutes,label:day+deskTime(minutes,minutes),origin:clock.origin??clock.minutes}
 }
 function mockClock(clock){
  return 'Mock clock · '+escapeHTML(clock.label&&clock.label!=='Now'?clock.label:deskTime(clock.minutes,clock.minutes))
 }
-function replyDue(row,now){
- const deadline=replyPromise(row.sentAt).deadline,left=deadline-now,due=deskTime(deadline,now);
- if(row.firstReplyAt!=null){
-  const late=row.firstReplyAt>deadline;
-  const review=row.reviewAt!=null?' · '+replyDue({sentAt:row.reviewAt},now).replace('Reply','Revision'):'';
-  return 'First reply '+deskTime(row.firstReplyAt,now)+(late?' · late':' · on time')+review
- }
- if(left<0)return 'Reply overdue by '+(-left)+' min · due '+due;
- if(!left)return 'Reply due now · '+due;
- return 'Reply due by '+due+(left<=30?' · '+left+' min left':replyPromise(now).afterHours?' · desk opens at 8 am':' · desk hours 8 am–9 pm')
+function requestActivity(row,now){
+ const age=requestAge(row,now);
+ const first=row.firstReplyAt==null?'':' · First reply '+deskTime(row.firstReplyAt,now);
+ return (age==='Age unavailable'?age:'Requested '+age.toLowerCase())+first
 }
-function samClockRow(){
- return {area:'Yonge–Eglinton',sentAt:trip.sentAt,firstReplyAt:team.firstReplyAt,reviewAt:team.reviewAt,
-  cancelled:!!trip.cancelled,approved:team.approved,claimed:!!trip.claimed,agent:team.agent||trip.passedTo||''}
+function samClockRow(record={trip,team}){
+ const {trip,team}=record;
+ return {area:'Yonge–Eglinton',sentAt:trip.sentAt,firstReplyAt:team.firstReplyAt,
+  cancelled:!!trip.cancelled,approved:team.approved,claimed:!!trip.claimed,agent:team.agent||''}
 }
 function replyStatus(){
  syncTeamClock();
  const clock=currentClock(),now=clock.minutes;
  const row=samClockRow(),who=escapeHTML(agentName(row.agent));
- const label='<p class="tripMeta">'+mockClock(clock)+' · Nothing was sent.</p>';
+ const label='<p class="tripMeta">'+requestActivity(row,now)+'</p><p class="tripMeta">'+mockClock(clock)+' · Nothing was sent.</p>';
  if(trip.cancelled)return '<p class="tripWarn">Cancelled in this demo. No follow-up scheduled.</p>'+label;
- if(trip.ownAgent)return '<p class="tripOk"><b>Mock request for your agent</b><br>Your agent would check the '+(trip.ids.length===1?'time':'times')+'. No team reply target applies.</p>'+label;
- const owner=trip.claimed?who+' claimed your trip.':trip.passed?'Passed to '+who+'.':'Waiting for an agent to claim your trip.';
+ if(trip.ownAgent)return '<p class="tripOk"><b>Mock request for your agent</b><br>Your agent would check the '+(trip.ids.length===1?'time':'times')+'.</p>'+label;
+ const owner=trip.claimed?who+' claimed your trip.':'Waiting for an agent to claim your trip.';
  const pending=owner+(team.prior.length?' The revised trip needs a fresh review.':'');
- const status=team.approved?'<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b><p class="mockReply">'+escapeHTML(team.reply)+'</p></div>':
-  '<p class="'+(timeLeft(row,now)<=0?'tripWarn':'tripOk')+'"><b>'+pending+'</b></p>';
- const hours=needsReply(row)?'<br>Proposed target · 30 minutes during desk hours, 8 am–9 pm.':'';
- const escalation=passRequest(row,now).log;
- return status+'<p class="tripMeta">'+replyDue(row,now)+hours+'</p>'+
-  (escalation?'<p class="tripWarn">Mock escalation · '+escapeHTML(escalation)+'</p>':'')+label
+ const total=trip.ids.length,confirmed=trip.confirmed.length;
+ const progress=total?'<div class="replyProgress">'+(confirmed?confirmed+' of '+total+' visits confirmed in the demo':total===1?'Visit still awaiting confirmation':'All '+total+' visits still awaiting confirmation')+'</div>':'';
+ const status=team.approved?'<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b>'+progress+
+  '<details class="renterReply"'+(team.reply.length<140?' open':'')+'><summary>Read reply</summary><p class="mockReply">'+escapeHTML(team.reply)+'</p></details></div>':
+  '<p class="tripOk"><b>'+pending+'</b></p>';
+ return status+label
 }
 function canApprove(state){return !!(state&&state.claimed&&!state.approved&&!state.blocked)}
-function questionPending(){return typeof tripReviewNeeded==='function'&&tripReviewNeeded()}
-function questionContext(){return typeof tripQuestionContext==='function'?tripQuestionContext():''}
-function teamBlocked(){return !trip.sent||trip.ownAgent||trip.cancelled||trip.revising||questionPending()}
+function questionPending(t=trip){return typeof tripReviewNeeded==='function'&&tripReviewNeeded(t)}
+function questionContext(t=trip){return typeof tripQuestionContext==='function'?tripQuestionContext(t):''}
+function teamBlocked(t=trip){return !t.sent||t.ownAgent||t.cancelled||t.revising||questionPending(t)}
 function seedQueue(now,opts={}){
  const rows=[
-  {id:'chris',name:'Chris Adeyemi',area:'Mount Pleasant',kind:'Rent',mode:'driving',homes:4,flags:['Occupied'],sentAt:now-28},
-  {id:'jordan',name:'Jordan Hale',area:'Leaside',kind:'Buy',mode:'walking',homes:2,flags:[],sentAt:now-20},
-  {id:'priya',name:'Priya Shah',area:'Davisville',kind:'Rent',mode:'cycling',homes:1,flags:['Question'],sentAt:now-2},
-  {id:'nina',name:'Nina Brooks',area:'Lawrence Park',kind:'Buy',mode:'walking',homes:2,flags:[],sentAt:now-1}
+  {id:'chris',name:'Chris Adeyemi',area:'Mount Pleasant East',kind:'Rent',mode:'driving',homes:4,flags:['Occupied'],sentAt:now-28},
+  {id:'jordan',name:'Jordan Hale',area:'Leaside',kind:'Rent',mode:'walking',homes:2,flags:[],sentAt:now-20},
+  {id:'priya',name:'Priya Shah',area:'Davisville Village',kind:'Rent',mode:'walking',homes:1,flags:['Question'],sentAt:now-2},
+  {id:'nina',name:'Nina Brooks',area:'Lawrence Park',kind:'Rent',mode:'cycling',homes:3,flags:[],sentAt:now-1}
  ];
  if(opts.samSentAgo!=null)rows.push({id:'sam',name:'Sam',area:'Yonge–Eglinton',kind:'Rent',mode:opts.mode||'walking',homes:opts.homes||3,flags:opts.flags||['Occupied','Question'],sentAt:now-opts.samSentAgo,mock:true});
  return rows
@@ -113,8 +88,8 @@ function questionScopes(note,ids=[],former=[],catalog={}){
   return {text,current,outside,each}
  })
 }
-function samQuestions(){
- return questionScopes(trip.note,trip.ids,trip.former,homes)
+function samQuestions(t=trip){
+ return questionScopes(t.note,t.ids,t.former,homes)
 }
 function questionAction({text,current,outside,each},count){
  if(outside.length){
@@ -140,11 +115,11 @@ function questionAction({text,current,outside,each},count){
  const clarify=bring?'About bringing '+bring[1]+', which homes should I check?':'Which homes do you mean by “'+text+'”';
  return clarify+' I’ll follow up once you let me know.'
 }
-function questionText(note,context,pending,count,questions=questionScopes(note)){
- if(!note)return {brief:'No question from Sam.',reply:''};
+function questionText(note,context,pending,count,questions=questionScopes(note),name='Sam'){
+ if(!note)return {brief:'No question from '+name+'.',reply:''};
  const quote='“'+note+'”';
  const scope=context?(pending?'Review required · ':'Intentionally retained · ')+context:'';
- const brief=[scope,(noteForAgent(note)?'Question for the agent · ':'Sam’s note · ')+note].filter(Boolean).join('\n');
+ const brief=[scope,(noteForAgent(note)?'Question for the agent · ':name+'’s note · ')+note].filter(Boolean).join('\n');
  // If a removed address cannot be safely assigned to one part of the
  // note, leave it for a person instead of promising follow-up for it.
  if(pending||context&&!questions.some(q=>q.outside.length))
@@ -159,12 +134,28 @@ function questionText(note,context,pending,count,questions=questionScopes(note))
  const answers=questions.map((q,i)=>(questions.length>1?(i+1)+'. ':'')+questionAction(q,count));
  return {brief,reply:intro+quote+'\n'+answers.join('\n')}
 }
-function draftBrief({name,when,stops=[],note,mode='walking',timing='',mock=false,context='',pending=false,questions}){
+// The sample schedule is a proposal. Only a renter's explicit choice sets
+// bounds, and the original wording remains independent of either draft.
+function timingBrief(when,timing,firm,needsTime,name='Sam'){
+ const label=firm?'Firm limits (earliest start to latest finish)':needsTime?'Proposed window':'Initial proposal';
+ const quote=timing?' '+name+' wrote “'+timing+'”.':'';
+ const guidance=!needsTime?'':firm?' Keep visits within these limits.':
+  ' Suggest other times within '+name+'’s availability. Clarify earliest start and latest finish if needed.';
+ return label+' · '+when+'.'+quote+guidance
+}
+function timingReply(name,when,timing,firm,needsTime){
+ const quote=timing?'you wrote “'+timing+'”. ':'';
+ const line=firm?'Your time limits are '+when+'.':
+  needsTime?'The suggested window is '+when+'. If you’d like other options, what’s your earliest start and latest finish?':
+  'The original proposal was for '+when+'.';
+ return 'Hi '+name+', '+(quote?quote+line:line[0].toLowerCase()+line.slice(1))
+}
+function draftBrief({name,contextLine,when,stops=[],note,mode='walking',timing='',firm=false,mock=false,context='',pending=false,questions}){
  const single=stops.length===1;
  const transport={
   walking:['Walk between homes.','We’ll walk between homes.'],
-  cycling:['Sam bikes. Allow 2 min to lock up at each home.','We’ll bike between homes, with 2 min to lock up at each stop.'],
-  driving:['Sam drives their own car. Meet at each home and allow 5 min to park.','We’ll each drive our own car and meet at each home, with 5 min to park.']
+  cycling:[name+' bikes. Allow 2 min to lock up at each home.','We’ll bike between homes, with 2 min to lock up at each stop.'],
+  driving:[name+' drives their own car. Meet at each home and allow 5 min to park.','We’ll each drive our own car and meet at each home, with 5 min to park.']
  }[mode];
  // A single visit (including a split-off stop) has no journey to estimate.
  // The start is the planned arrival, after any parking or lock-up allowance.
@@ -177,40 +168,39 @@ function draftBrief({name,when,stops=[],note,mode='walking',timing='',mock=false
  if(confirmed.length)checks.push('Confirmed: '+addresses(confirmed)+'.');
  if(waiting.length)checks.push((single?'Confirm the proposed time for ':'Confirm proposed times only for ')+waiting.map(s=>s.addr+(s.time?' at '+s.time:'')).join(', ')+'.');
  else checks.push((single?'Visit time confirmed':'All stop times confirmed')+' in the simulation. No further time requests.');
- const question=questionText(note,context,pending,stops.length,questions);
+ const question=questionText(note,context,pending,stops.length,questions,name);
  const brief=[
-  name+' is renting and walks to work near Yonge–Eglinton. Moves 1 Feb.',
-  (single?'Requested window: ':'When: ')+when+'.'+(timing?' Sam wrote “'+timing+'”.':''),
+  contextLine||name+' is renting and walks to work near Yonge–Eglinton. Moves 1 Feb.',
+  timingBrief(when,timing,firm===true,waiting.length,name),
   single?tripModes[mode].name+' · '+viewingMinutes+'-minute visit.'+allowance:
    transport[0]+(mock?' Mock travel times.':mode==='driving'?' Estimated travel, no live traffic.':' Estimated travel.'),
   (single?'Home: ':'Homes, in order: ')+lines.join(' '),
   question.brief,
   (single?'Viewing time · ':'Viewing times · ')+checks.join(' ')
  ].join('\n');
- const preference=timing?' I’ve noted your timing request, “'+timing+'”.':'';
+ const intro=timingReply(name,when,timing,firm===true,waiting.length);
  const label='Drafted by SigmaAI · an agent approves';
  if(single){
   const [stop]=stops;
   const visit=viewingMinutes+'-minute visit to '+stop.addr+(stop.time?' at '+stop.time:'');
   const status=stop.confirmed?'In this simulation, the '+visit+' is confirmed.':'I propose a '+visit+'. The proposed time awaits confirmation for this home.';
-  const reply='Hi '+name+', your requested window is '+when+'.'+preference+' '+status+allowance+question.reply;
+  const reply=intro+' '+status+allowance+question.reply;
   return {brief,reply,label}
  }
  const pendingHomes=confirmed.length?addresses(waiting):stops.length===2?'both homes':'all '+waiting.length+' homes';
  const status=(confirmed.length?' Confirmed in this simulation: '+addresses(confirmed)+'.':'')+
   (waiting.length?' Proposed times await confirmation for '+pendingHomes+'.':'');
- const reply='Hi '+name+(confirmed.length?', here’s the latest on your trip for ':', here’s the proposed trip for ')+when+'.'+preference+
-  ' '+transport[1]+' Homes in order: '+addresses(stops)+'.'+status+question.reply;
+ const reply=intro+' '+transport[1]+' Homes in order: '+addresses(stops)+'.'+status+question.reply;
  return {brief,reply,label}
 }
-function samFlags(){
- if(trip.cancelled)return ['Cancelled'];
- return [trip.ids.some(id=>homes[id]?.occupied)?'Occupied':'',questionPending()?'Review question':trip.forAgent&&trip.note?'Question':''].filter(Boolean)
+function samFlags(t=trip){
+ if(t.cancelled)return ['Cancelled'];
+ return [t.ids.some(id=>homes[id]?.occupied)?'Occupied':'',questionPending(t)?'Review question':t.forAgent&&t.note?'Question':''].filter(Boolean)
 }
-function teamEvent(description){
- if(typeof tripRecord!=='function'||!Array.isArray(trip.history))return;
+function teamEvent(description,t=trip){
+ if(typeof tripRecord!=='function'||!Array.isArray(t.history))return;
  const clock=currentClock();
- tripRecord('Mock · '+(clock.label&&clock.label!=='Now'?clock.label:deskTime(clock.minutes,clock.minutes))+' · '+description)
+ tripRecord('Mock · '+(clock.label&&clock.label!=='Now'?clock.label:deskTime(clock.minutes,clock.minutes))+' · '+description,t)
 }
 function syncTeamClock(){
  if(typeof trip==='undefined')return;
@@ -220,31 +210,26 @@ function syncTeamClock(){
  }
  const now=currentClock().minutes;
  if(trip.sentAt==null)trip.sentAt=now;
- const result=passRequest(samClockRow(),now);
- if(result.passed&&trip.passedTo!==result.agent){
-  // Transfers require a fresh human claim. Keep the draft, never approve
-  // it on behalf of either the former or the newly assigned person.
-  trip.claimed=false;team.agent='';
-  trip.passed=true;trip.passLog=result.log;trip.passedTo=result.agent;
-  teamEvent('Transferred to '+agentName(result.agent)+' for review.')
- }
  if(!team.requests.length)return;
  let row=team.requests.find(r=>r.id==='sam');
  if(!row){
   row={id:'sam',name:'Sam',area:'Yonge–Eglinton',kind:'Rent',mock:true};
   team.requests.push(row);team.selected='sam'
  }
- Object.assign(row,samClockRow(),{mode:trip.mode,homes:trip.ids.length,flags:samFlags(),passed:!!trip.passed,log:result.log})
+ Object.assign(row,samClockRow(),{mode:trip.mode,homes:trip.ids.length,flags:samFlags()})
 }
 function ensureQueue(){
  if(!team.requests.length){
-  const now=currentClock().minutes;
-  team.requests=trip.sent&&!trip.ownAgent&&trip.sentAt!=null?seedQueue(now,{samSentAgo:now-trip.sentAt,homes:trip.ids.length,flags:samFlags()}):seedQueue(now)
+  // Seed times are offsets from the start of this demo, never from the
+  // moment Team view is opened or its UI is rebuilt after a reload.
+  const clock=currentClock();
+  team.requests=seedQueue(clock.origin??clock.minutes);
+  if(trip.sent&&!trip.ownAgent)team.requests.push({id:'sam',name:'Sam',area:'Yonge–Eglinton',kind:'Rent',mock:true})
  }
  syncTeamClock()
 }
-function resetTeamDraft(){
- if(team.firstReplyAt!=null&&!trip.cancelled)team.reviewAt??=currentClock().minutes;
+function resetTeamDraft(record={trip,team}){
+ const {trip,team}=record;
  // Never approve a stale draft against a revised itinerary. Keep human
  // wording for reference, separate from the replacement draft.
  const notice=trip.notice||'The itinerary changed.';
@@ -254,70 +239,70 @@ function resetTeamDraft(){
   prior.notice=(prior.initialNotice??=prior.notice)+' '+notice
  }else{
   team.prior.unshift({notice,brief:team.brief,reply:team.reply,approved:team.approved});
-  team.prior.length=Math.min(team.prior.length,2)
  }
  Object.assign(team,{dirty:false,brief:'',reply:'',approved:false,approvedAt:null,confirmedAtApproval:0,selected:'sam'})
 }
 function resetTeam(){
- Object.assign(team,{open:false,selected:'sam',requests:[],dirty:false,brief:'',reply:'',approved:false,agent:'',prior:[],approvedAt:null,firstReplyAt:null,reviewAt:null,confirmedAtApproval:0});
+ Object.assign(team,{open:false,selected:'sam',requests:[],dirty:false,brief:'',reply:'',approved:false,agent:'',prior:[],approvedAt:null,firstReplyAt:null,confirmedAtApproval:0});
+ deskObserver?.disconnect();deskObserver=null;
  teamMarkup='';teamWasOpen=false;
  if(typeof document==='undefined')return;
  document.body.classList.remove('teamOn');
  document.querySelector('#teamScreen')?.remove()
 }
 function agentName(id){return teamAgents.find(a=>a.id===id)?.name||''}
-function confirmationChanged(){
+function confirmationChanged(q=team){
  // An accepted response is a historical record, not an editable template.
  // For outstanding drafts, archive edits before replacing stale tasks.
- if(team.approved||!team.dirty)return;
- team.prior.unshift({notice:'Stop status changed. Review the refreshed tasks.',brief:team.brief,reply:team.reply,approved:false});
- team.prior.length=Math.min(team.prior.length,2);
- Object.assign(team,{dirty:false,brief:'',reply:''})
+ if(q.approved||!q.dirty)return;
+ q.prior.unshift({notice:'Stop status changed. Review the refreshed tasks.',brief:q.brief,reply:q.reply,approved:false});
+ Object.assign(q,{dirty:false,brief:'',reply:''})
 }
 function teamWhen(win){
  return win.label||win.day
 }
-function samDraft(){
- const plan=trip.built;
- if(!plan||!trip.ids.length||trip.cancelled||trip.revising||trip.ownAgent)return null;
+function samDraft(t=trip){
+ const plan=t.built;
+ if(!plan||!t.ids.length||t.cancelled||t.revising||t.ownAgent)return null;
  const when=teamWhen(plan.window);
- const context=questionContext(),pending=questionPending(),questions=samQuestions();
+ const context=questionContext(t),pending=questionPending(t),questions=samQuestions(t);
  if(!plan.sendable){
-  if(!trip.sent)return null;
+  if(!t.sent)return null;
   // A person can acknowledge a problem without approving invalid times.
-  const places=trip.ids.map(id=>homes[id].addr).join(', ');
-  const question=questionText(trip.note,context,pending,trip.ids.length,questions);
-  const single=trip.ids.length===1;
+  const places=t.ids.map(id=>homes[id].addr).join(', ');
+  const question=questionText(t.note,context,pending,t.ids.length,questions);
+  const single=t.ids.length===1;
   const unconfirmed=single?'No visit confirmed.':'No times confirmed.';
   return {manual:true,label:'Agent review needed · Draft reply only',
-   brief:['Sam’s revised '+tripModes[trip.mode].name+' trip needs a new plan. '+unconfirmed,places,
-    'Requested window · '+when+(trip.timeNote?' · Sam wrote “'+trip.timeNote+'”':''),question.brief,'Check other options with Sam before arranging '+(single?'the visit.':'visits.')].join('\n'),
-   reply:'Hi Sam, the changed trip no longer works as planned. '+unconfirmed+' I’ll check other options with you before arranging '+(single?'the visit.':'any visits.')+question.reply}
+   brief:['Sam’s revised '+tripModes[t.mode].name+' trip needs a new plan. '+unconfirmed,places,
+    timingBrief(when,t.timeNote,t.firm===true,true),question.brief].join('\n'),
+   reply:'Hi Sam, the changed trip no longer works as planned. '+unconfirmed+(t.timeNote?' You wrote “'+t.timeNote+'”.':'')+
+    ' I’ll check other options with you'+(t.firm===true?' within your time limits.':'. What’s your earliest start and latest finish?')+question.reply}
  }
  return draftBrief({
-  name:'Sam',when,mode:plan.mode,mock:plan.mock,timing:trip.timeNote,
-  stops:plan.stops.map(stop=>({addr:homes[stop.id].addr,time:formatMinutes(stop.arrive),occupied:!!homes[stop.id].occupied,confirmed:trip.confirmed.includes(stop.id)})),
-  note:trip.note,context,pending,questions
+  name:renterName(t),contextLine:t.profile?.context,when,mode:plan.mode,mock:plan.mock,timing:t.timeNote,firm:t.firm,
+  stops:plan.stops.map(stop=>({addr:homes[stop.id].addr,time:formatMinutes(stop.arrive),occupied:!!homes[stop.id].occupied,confirmed:t.confirmed.includes(stop.id)})),
+  note:t.note,context,pending,questions
  })
 }
-function decorate(row,now){
- if(row.id==='sam')return row;
- const result=passRequest(row,now,teamAgents);
- return {...row,passed:result.passed,log:result.log||''}
+function requestStatus(row){
+ if(row.cancelled)return 'Cancelled';
+ if(row.approved)return 'Reply approved';
+ if(row.firstReplyAt!=null)return 'Review needed';
+ return row.claimed?'Claimed':'Unclaimed'
 }
 function queueRow(row,now){
  const on=team.selected===row.id;
  const mode='<span class="teamMode">'+tripModes[row.mode||'walking'].name+'</span>';
  const flags=(row.flags||[]).map(flag=>'<span class="teamFlag">'+escapeHTML(flag)+'</span>').join('');
- const owner=row.cancelled?'Closed':row.claimed?agentName(row.agent):row.passed?'Passed to '+agentName(row.agent):'Unclaimed';
- const timing=row.cancelled?'Cancelled':row.approved?'Approved':leftLabel(row,now);
- const status=timeLeft(row,now)<=0&&needsReply(row)?' due':'';
- const summary=escapeHTML(row.area)+' · '+escapeHTML(row.kind)+' · '+row.homes+' home'+(row.homes===1?'':'s');
+ const owner=requestStatus(row)+(row.claimed&&!row.cancelled?' · '+agentName(row.agent):'');
+ const summary=(row.id==='sam'?'Current trip · ':'')+escapeHTML(row.area)+' · '+escapeHTML(row.kind)+' · '+row.homes+' home'+(row.homes===1?'':'s');
  return '<button data-act="teamSelect:'+row.id+'" class="teamRow'+(on?' on':'')+'" aria-current="'+on+'"><b>'+escapeHTML(row.name)+'</b>'+
-  '<span class="teamTimer'+status+'">'+timing+'</span><span class="teamArea">'+summary+'</span>'+
+  '<span class="teamAge">'+requestAge(row,now)+'</span><span class="teamArea">'+summary+'</span>'+(row.first?'<span class="teamFirst">'+escapeHTML(row.first)+(row.homes>1?' + '+(row.homes-1):'')+'</span>':'')+
   '<span class="teamTags">'+mode+flags+'<span class="teamOwner">'+escapeHTML(owner)+'</span></span></button>'
 }
-function revisions(){
+function revisions(record={trip,team}){
+ const {trip,team}=record;
  if(!team.prior.length)return '';
  const changes=team.prior.map(p=>escapeHTML(p.notice)).reverse().join(' ');
  const versions=team.prior.filter(p=>p.brief||p.reply).map(p=>
@@ -326,21 +311,22 @@ function revisions(){
  return '<div class="'+(team.approved?'tripOk':'tripWarn')+'">'+changes+
   (team.approved||!trip.built?'':trip.built.sendable?' <b>Review the current request before approving.</b>':' <b>No '+(trip.ids.length===1?'visit':'visits')+' confirmed. Check with Sam.</b>')+versions+'</div>'
 }
-function teamQuestions(){
- if(!trip.note)return '';
- const list=samQuestions().map(({text,current,outside,each})=>{
+function teamQuestions(t=trip){
+ if(!t.note)return '';
+ const list=samQuestions(t).map(({text,current,outside,each})=>{
   const scope=[];
   if(outside.length)scope.push('Outside this trip · '+outside.join(', '));
   if(current.length)scope.push('Named in trip · '+current.join(', '));
-  if(!current.length&&!outside.length&&trip.ids.length===1)scope.push('Trip home · '+homes[trip.ids[0]].addr);
-  else if(!current.length&&!outside.length&&each)scope.push('Trip homes · '+trip.ids.map(id=>homes[id].addr).join(', '));
-  if(!scope.length||outside.length&&current.length||each&&(outside.length||current.length&&trip.ids.length>1))scope.push('Verify which homes apply');
+  if(!current.length&&!outside.length&&t.ids.length===1)scope.push('Trip home · '+homes[t.ids[0]].addr);
+  else if(!current.length&&!outside.length&&each)scope.push('Trip homes · '+t.ids.map(id=>homes[id].addr).join(', '));
+  if(!scope.length||outside.length&&current.length||each&&(outside.length||current.length&&t.ids.length>1))scope.push('Verify which homes apply');
   return '<li>'+escapeHTML(text)+scope.map(label=>'<p>'+escapeHTML(label)+'</p>').join('')+'</li>'
  }).join('');
- const review=typeof tripQuestionReview==='function'?tripQuestionReview('team'):'';
- return '<section class="teamQuestions" aria-labelledby="questionHeading"><b id="questionHeading">Sam’s original wording</b><ol>'+list+'</ol>'+review+'</section>'
+ const review=typeof tripQuestionReview==='function'?tripQuestionReview('team',t):'';
+ return '<section class="teamQuestions" aria-labelledby="questionHeading"><b id="questionHeading">'+escapeHTML(renterName(t))+'’s original wording</b><ol>'+list+'</ol>'+review+'</section>'
 }
-function draftFields(draft){
+function draftFields(draft,record={trip,team}){
+ const {trip,team}=record;
  if(team.approved){
   // A stop can be confirmed after a reply was approved. Keep the original
   // approval intact, separately from the current list of tasks.
@@ -348,67 +334,142 @@ function draftFields(draft){
   const current=updated?'<b>Current brief · simulated update</b><p>'+escapeHTML(draft.brief)+'</p>'+
    '<details class="previousDraft"><summary>Brief at approval · reference only</summary><p>'+escapeHTML(team.brief)+'</p></details>':
    '<b>Brief</b><p>'+escapeHTML(team.brief)+'</p>';
-  return '<div class="teamDraft">'+current+'<b>Reply to Sam at approval</b><p>'+escapeHTML(team.reply)+'</p></div>'+
+  return '<div class="teamDraft">'+current+'<b id="signedReply" tabindex="-1">Reply to '+escapeHTML(renterName(trip))+' at approval</b><p>'+escapeHTML(team.reply)+'</p></div>'+
    '<p class="tripOk" id="teamApproved" tabindex="-1">Approved by '+escapeHTML(agentName(team.agent))+' at '+deskTime(team.approvedAt,currentClock().minutes)+'. Simulated reply only. Nothing was sent.</p>'
  }
- return '<label>Brief<textarea id="teamBrief" required>'+escapeHTML(team.dirty?team.brief:draft.brief)+'</textarea></label>'+
-  '<label>Reply to Sam<textarea id="teamReply" required>'+escapeHTML(team.dirty?team.reply:draft.reply)+'</textarea></label>'
+ const edit=trip.claimed?' required':' readonly';
+ return '<label>Brief<textarea id="teamBrief"'+edit+'>'+escapeHTML(team.dirty?team.brief:draft.brief)+'</textarea></label>'+
+  '<label>Reply to '+escapeHTML(renterName(trip))+'<textarea id="teamReply"'+edit+'>'+escapeHTML(team.dirty?team.reply:draft.reply)+'</textarea></label>'
 }
-function samDetail(now){
- syncTeamClock();
- const row=team.requests.find(r=>r.id==='sam');
- if(!row)return '<p>Sam has no pending request.</p>';
- const heading='<h3 tabindex="-1">Sam’s trip</h3>';
- const history=typeof tripHistory==='function'?tripHistory():'';
- if(trip.cancelled)return heading+'<p class="tripWarn">Cancelled · mock request closed. No further action. Nothing was sent.</p>'+history;
- if(trip.revising)return heading+'<p class="tripWarn">Sam is editing this request. Finish or discard the edit on the map before review. Nothing was sent.</p>'+btn('team','Return to edit','outline');
- const draft=samDraft();
- const who=agentName(team.agent||trip.passedTo);
- const log=row.log?'<p class="tripWarn">Mock escalation · '+escapeHTML(row.log)+'</p>':'';
- const owner=row.claimed?'Claimed by '+who:row.passed?'With '+who:'Unclaimed';
- const travel=trip.ids.length>1&&typeof tripTravelNotice==='function'?tripTravelNotice():'';
- const pending=trip.built||!trip.ids.length?'Request changed. Sam needs to review the trip.':trip.ids.length===1?'Checking visit time…':'Checking travel times…';
- const stops=draft?.manual?'<li>Review with Sam · No itinerary confirmed</li>':draft?trip.built.stops.map(stop=>'<li><b>'+formatMinutes(stop.arrive)+'</b> '+escapeHTML(homes[stop.id].addr)+'<span>'+escapeHTML(stopState(stop.id,trip.confirmed))+'</span></li>').join(''):travel?'':'<li>'+pending+'</li>';
- const claim=trip.claimed||!draft?'':btn('teamClaim','Claim','primary');
- const approve=draft&&canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked()})?btn('teamApprove','Approve','primary'):'';
+function teamTiming(t=trip){
+ const quote=t.timeNote?'<div>'+escapeHTML(renterName(t))+' wrote <b>“'+escapeHTML(t.timeNote)+'”</b></div>':'';
+ const win=t.built?.window;
+ const windowLabel=t.firm===true?'Firm limits · earliest start to latest finish':'Proposed window';
+ const date=win?'<div>'+windowLabel+' · '+escapeHTML(teamWhen(win))+' · Toronto time</div>':'';
+ return quote||date?'<div class="teamTiming">'+quote+date+'</div>':''
+}
+// Keep the example customers outside the renter's editable trip book.
+// Restore only decisions and human edits against the same example itinerary.
+let examples=null,deskObserver=null;
+function renterName(t){return t.profile?.name.split(' ')[0]||'Sam'}
+function deskExamples(){
+ if(!examples&&typeof exampleVisits==='function'){
+  const clock=currentClock();
+  examples=exampleVisits(clock.origin??clock.minutes);
+  for(const record of examples)record.trip.profile=record.profile
+ }
+ return examples||[]
+}
+function exampleChanges(){
+ return (examples||[]).filter(r=>r.changed).map(({trip,team})=>({
+  id:trip.requestId,schedule:trip.schedule,trip:selectFields(trip,['history','confirmed','claimed']),
+  team:selectFields(team,deskFields)
+ }))
+}
+function restoreExamples(rows){
+ examples=null;
+ if(!Array.isArray(rows)||!rows.length)return;
+ for(const record of deskExamples()){
+  const item=rows.find(r=>r?.id===record.profile.id);
+  if(!item?.trip||!item.team||!record.trip.submission||item.schedule!==record.trip.schedule)continue;
+  const t={...record.trip,...selectFields(item.trip,['history','confirmed','claimed'])};
+  const q={...record.team,...selectFields(item.team,deskFields)};
+  if(validVisit({trip:t,team:q},homes)){
+   Object.assign(record,{trip:t,team:q,changed:true})
+  }
+ }
+}
+// The queue reads the specific submitted record, never the live renter draft.
+function deskRecord(id=team.selected){
+ if(id!=='sam'&&!/^r\d+$/.test(id))return deskExamples().find(r=>r.profile.id===id&&r.trip.built);
+ const record=id==='sam'?(typeof activeVisit==='function'?activeVisit():{trip,team}):
+  typeof allVisits==='function'?allVisits().slice(1).find(r=>r.trip.requestId===id):null;
+ return record?.trip.sent&&!record.trip.ownAgent?record:null
+}
+function deskRow(record,id){
+ const t=record.trip;
+ return {...samClockRow(record),id,name:record.profile?.name||(t.requestId?'Sam · #'+t.requestId.slice(1):'Sam'),
+  kind:'Rent',mode:t.mode,homes:t.ids.length,flags:samFlags(t),mock:true,
+  area:record.profile?.area||(t.splitIndex?'Trip '+t.splitIndex+' of 2 · ':'')+(t.window?.date?tripDayLabel(t.window.date):'Toronto'),
+  first:homes[t.submission?.stops[0]?.id??t.ids[0]]?.addr}
+}
+function submittedButton(t){
+ return typeof validPlanSnapshot==='function'&&validPlanSnapshot(t.submission,t)?
+  btn('teamPlan:'+t.requestId,'Enlarge map and stops','outline teamPlan'):
+  '<p class="tripMeta">Plan unavailable · No submitted map for this request.</p>'
+}
+function deskConfirmationButton(){
+ const record=deskRecord(),t=record?.trip;
+ if(!t||record.draft||t.cancelled||!t.built?.sendable||!t.built.stops.some(st=>!t.confirmed.includes(st.id)))return '';
+ return btn(team.selected==='sam'?'tripConfirm':'deskConfirm:'+t.requestId,'Listing agent confirms a stop','option')
+}
+function deskItinerary(t,name,draft,travel){
+ const open=submittedButton(t);
+ if(typeof planMapContent==='function'&&validPlanSnapshot(t.submission,t)){
+  return '<section class="deskPlan" aria-label="Submitted plan for '+escapeHTML(name)+'">'+
+   planMapContent(t.submission,t,name,true)+open+'</section>'
+ }
+ // A missing snapshot must never fall through to the renter's current map.
+ const pending=t.built||!t.ids.length?'Request changed. '+name+' needs to review the trip.':t.ids.length===1?'Checking visit time…':'Checking travel times…';
+ const stops=draft?.manual?'<li>Review with '+name+' · No itinerary confirmed</li>':draft?t.built.stops.map(stop=>'<li><b>'+formatMinutes(stop.arrive)+'</b> '+escapeHTML(homes[stop.id].addr)+'<span>'+escapeHTML(stopState(stop.id,t.confirmed))+'</span></li>').join(''):travel?'':'<li>'+pending+'</li>';
+ return open+'<ol class="teamStops">'+stops+'</ol>'
+}
+function samDetail(now,record=deskRecord('sam'),row){
+ if(!record)return '<p>Sam has no pending request.</p>';
+ const {trip,team}=record;
+ row??=deskRow(record,'sam');
+ const name=renterName(trip);
+ const title=record.profile?.name||'Sam’s trip'+(trip.requestId?' · '+recordTitle(trip):'');
+ const heading='<h3 tabindex="-1">'+escapeHTML(title)+'</h3>';
+ const history=typeof tripHistory==='function'?tripHistory(trip):'';
+ const editing=trip.revising||record.draft;
+ const draft=editing?null:samDraft(trip);
+ const owner=trip.cancelled?'Cancelled':team.approved?'Reply approved':row.claimed?'Claimed by '+agentName(row.agent):'Unclaimed';
+ const travel=row.id==='sam'&&trip.ids.length>1&&typeof tripTravelNotice==='function'?tripTravelNotice():'';
+ const activity='<div class="teamActivity">'+requestActivity(row,now)+'</div>';
+ const action=!draft?'':!trip.claimed?btn('teamClaim','Claim','primary'):
+  team.approved?btn('deskReply','See reply','outline'):btn('deskReply',questionPending(trip)?'Check question':'Go to reply','primary');
+ const lead='<div class="teamLead"><div>'+heading+'<p class="tripMeta">'+owner+' · '+tripModes[row.mode].name+' · '+row.homes+' home'+(row.homes===1?'':'s')+'</p></div>'+action+'</div>';
+ const plan=teamTiming(trip)+travel+deskItinerary(trip,name,draft,travel);
+ if(trip.cancelled)return lead+activity+'<p class="tripWarn">Cancelled · mock request closed. No further action. Nothing was sent.</p>'+history+(trip.submission?plan:'');
+ if(editing)return lead+activity+'<p class="tripWarn">Sam is editing this request. The map shows the submitted plan. Finish or discard the draft before review. Nothing was sent.</p>'+btn(row.id==='sam'?'team':'deskEdit:'+trip.requestId,'Return to edit','outline')+history+plan;
+ const approve=draft&&canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked(trip)})?btn('teamApprove','Approve','primary'):'';
  const label=draft&&!team.approved?'<p class="sigmai">'+escapeHTML(draft.label)+' · Simulated</p>':'';
- const due=needsReply(row)&&timeLeft(row,now)<=0;
- const date=trip.built?'<p class="tripMeta">'+escapeHTML(teamWhen(trip.built.window))+' · Toronto time</p>':'';
- return '<div class="teamLead"><div>'+heading+'<p class="tripMeta">'+owner+' · '+tripModes[row.mode].name+' · '+row.homes+' home'+(row.homes===1?'':'s')+'</p></div>'+claim+'</div>'+
-  '<div class="teamDeadline'+(due?' due':'')+'">'+replyDue(row,now)+(due&&row.claimed?' · Reply needed':'')+'</div>'+log+revisions()+history+
-  date+travel+'<ol class="teamStops">'+stops+'</ol>'+teamQuestions()+label+(draft?draftFields(draft):'')+
-  (approve?'<div class="teamApprove">'+approve+'</div>':'')
-}
-function leftLabel(row,now){
- if(row.approved)return 'Approved';
- const left=timeLeft(row,now);
- if(left<0)return (-left)+' min overdue';
- if(!left)return 'Due now';
- return left<=30?left+' min left':'Due '+deskTime(now+left,now)
+ const next=team.approved?'':trip.claimed?'Review the questions, then edit the draft before approval.':'Claim to review and edit the simulated reply.';
+ const end=approve?'<div class="teamApprove"><span>Simulated reply only. Visits still need separate confirmation.</span>'+approve+'</div>':
+  team.approved?'<div class="teamApprove">'+(row.id==='sam'?btn('deskStatus','View renter status','primary'):btn('teamBack','Back to queue','outline'))+'</div>':'';
+ return lead+activity+(draft&&next?'<p class="deskHint">'+next+'</p>':'')+revisions(record)+plan+history+
+  teamQuestions(trip)+(draft?'<section class="deskReview"><div class="between"><h4>'+(team.approved?'Approved reply':'Agent review')+'</h4>'+btn('deskTop','Back to plan','link')+'</div>'+label+draftFields(draft,record)+end+'</section>':'')
 }
 function otherDetail(row){
- const sam=team.requests.some(item=>item.id==='sam');
- const action=sam?btn('teamSelect:sam','Open Sam’s trip','outline'):btn('team','Back to map','outline');
- const text=sam?'Open Sam’s trip to review the draft.':trip.sent&&trip.ownAgent?'Sam chose their own agent.':'Send a viewing trip from the map to see it here.';
- return '<h3 tabindex="-1">'+escapeHTML(row.name)+'</h3><p>Sample request. '+text+'</p>'+action
+ return '<h3 tabindex="-1">'+escapeHTML(row.name)+'</h3><div class="teamActivity">'+requestActivity(row,currentClock().minutes)+'</div>'+
+  '<p>Sample request · Plan unavailable. The submitted stops could not be verified. Choose another request.</p>'
 }
 function teamHTML(){
  const clock=currentClock(),now=clock.minutes;
  syncTeamClock();
- const rows=sortQueue(team.requests,now).map(row=>decorate(row,now));
- const selected=rows.find(r=>r.id===team.selected)||rows[0];
+ const rows=sortQueue(team.requests.map(r=>{
+  const record=deskRecord(r.id);
+  return record?deskRow(record,r.id):r
+ }).concat(typeof allVisits==='function'?allVisits().slice(1).filter(r=>r.trip.sent&&!r.trip.ownAgent).map(r=>deskRow(r,r.trip.requestId)):[]));
+ const current=rows.findIndex(r=>r.id==='sam');
+ if(current>0)rows.unshift(...rows.splice(current,1));
+ const selected=rows.find(r=>r.id===team.selected)||rows.find(r=>r.id==='sam')||rows.find(r=>!r.claimed&&!r.cancelled)||rows[0];
  if(selected)team.selected=selected.id;
- const partner=trip.partner?.trip.sent&&!trip.partner.trip.ownAgent&&!trip.revising&&typeof tripPartnerLink==='function'?
-  '<div class="teamToday">Queue shows the selected trip only. '+tripPartnerLink()+'</div>':'';
- const detail=selected?.id==='sam'?samDetail(now):selected?otherDetail(selected):'<p>No requests.</p>';
- const bar='<div class="teamBar"><h2>Team view</h2><span class="teamClock">'+mockClock(clock)+'</span>'+btn('team','Back to map','outline')+'</div>';
- const sam=rows.find(r=>r.id==='sam'&&r.homes&&!r.cancelled&&!trip.revising);
- const count=sam?'Sam · '+sam.homes+' home'+(sam.homes===1?'':'s')+', 1 request':'Sample · '+teamToday.merged;
- const today='<div class="teamToday"><b>Today · Mock</b><span><b>'+teamToday.median+'</b> median to first action</span>'+
-  '<span><b>'+teamToday.within+'</b> replies on time</span><span>'+count+'</span><span>Proposed 30 min target · simulated team</span></div>';
- return bar+today+partner+'<div class="teamLayout"><section class="teamQueue"><h3>Request queue <small>Mock · '+rows.length+' requests</small></h3>'+
-  '<div class="teamRows" role="group" aria-label="Requests by reply deadline">'+rows.map(row=>queueRow(row,now)).join('')+'</div></section>'+
-  '<section class="teamDetail" aria-label="Request details">'+btn('teamBack','Back to queue','teamBack link')+detail+'</section></div>'
+ const record=deskRecord();
+ const detail=record?samDetail(now,record,selected):selected?otherDetail(selected):'<p>No requests.</p>';
+ const bar='<div class="teamBar"><div><h2>Agent workspace</h2><small>Simulation · Nothing sent or booked</small></div><span class="teamClock">'+mockClock(clock)+'</span>'+btn('team','‹ Back to renter','outline')+'</div>';
+ return bar+'<div class="teamLayout"><section class="teamQueue"><h3>Viewing requests <small>'+rows.length+' simulated</small></h3>'+
+  '<div class="teamRows" role="group" aria-label="Select a request">'+rows.map(row=>queueRow(row,now)).join('')+'</div></section>'+
+  '<section class="teamDetail" aria-label="Request details">'+btn('teamBack','‹ Back to queue','teamBack link')+detail+'</section></div>'
+}
+function attachDeskMap(screen){
+ deskObserver?.disconnect();deskObserver=null;
+ const surface=screen.querySelector('.deskPlan .savedSurface'),snap=deskRecord()?.trip.submission;
+ if(!surface||!snap)return;
+ const paint=()=>{if(surface.isConnected)drawPlanMap(surface,snap)};
+ deskObserver=new ResizeObserver(paint);deskObserver.observe(surface);
+ paint()
 }
 function fitTeamFields(screen){
  if(!screen)return;
@@ -424,17 +485,23 @@ function focusTeam(selector){
  if(!el)return;
  el.focus({preventScroll:true});
  const jump=selector==='.teamDetail h3'&&typeof window!=='undefined'&&window.innerWidth<=800;
- (jump?el.closest('.teamDetail'):el).scrollIntoView({block:jump?'start':'nearest',inline:'nearest'})
+ if(jump){
+  const screen=document.querySelector('#teamScreen');
+  screen.scrollTop+=el.closest('.teamDetail').getBoundingClientRect().top-screen.getBoundingClientRect().top
+ }else if(el.matches('textarea'))el.closest('label').scrollIntoView({block:'start',inline:'nearest'});
+ else el.scrollIntoView({block:selector==='#signedReply'?'start':'nearest',inline:'nearest'})
 }
 function paintTeam(){
  if(typeof document==='undefined')return;
  document.body.classList.toggle('teamOn',team.open);
  const switchBtn=document.querySelector('#teamSwitch');
  if(switchBtn)switchBtn.setAttribute('aria-pressed',team.open?'true':'false');
+ document.querySelector('#renterSwitch')?.setAttribute('aria-pressed',String(!team.open));
  const opened=team.open&&!teamWasOpen,closed=!team.open&&teamWasOpen;
  teamWasOpen=team.open;
  let screen=document.querySelector('#teamScreen');
  if(!team.open){
+  deskObserver?.disconnect();deskObserver=null;
   screen?.remove();teamMarkup='';
   if(closed)switchBtn?.focus({preventScroll:true});
   return
@@ -443,15 +510,23 @@ function paintTeam(){
  const html=teamHTML();
  if(!screen){
   screen=document.createElement('section');
-  screen.id='teamScreen';screen.setAttribute('aria-label','Team view');
-  document.querySelector('main').append(screen)
+  screen.id='teamScreen';screen.setAttribute('aria-label','Agent workspace');
+  document.querySelector('main').append(screen);
+  screen.addEventListener('focusin',e=>{
+   if(e.target.matches('textarea'))e.target.closest('label').scrollIntoView({block:'start',inline:'nearest'})
+  })
  }
  if(teamMarkup!==html){
   // Background layer updates should not interrupt an agent typing.
   const active=screen.contains(document.activeElement)?document.activeElement:null;
   const selection=active?.tagName==='TEXTAREA'?[active.id,active.selectionStart,active.selectionEnd]:null;
   const action=active?.dataset.act;
+  const previous=screen.querySelector('.teamRow.on')?.dataset.act;
+  const top=screen.querySelector('.teamDetail')?.scrollTop||0,scroll=screen.querySelector('.teamRows')?.scrollTop||0;
   screen.innerHTML=html;teamMarkup=html;
+  attachDeskMap(screen);
+  if(previous==='teamSelect:'+team.selected)screen.querySelector('.teamDetail').scrollTop=top;
+  screen.querySelector('.teamRows').scrollTop=scroll;
   if(selection){
    const input=screen.querySelector('#'+selection[0]);
    input?.focus({preventScroll:true});
@@ -465,41 +540,112 @@ function paintTeam(){
  fitTeamFields(screen);
  if(opened)focusTeam('.teamRow.on')
 }
-function teamAction(a,b){
- if(a==='team'||a==='map'&&team.open){
-  team.open=!team.open;
-  if(team.open)ensureQueue();
-  render();return true
+function teamAction(a,b,c,el){
+ if(a==='deskTop'){
+  document.querySelector('.teamDetail').scrollTop=0;focusTeam('.teamDetail h3');return true
  }
- if(a==='teamBack'){focusTeam('.teamRow.on');return true}
+ if(a==='deskReply'){
+  const record=deskRecord();
+  if(record)focusTeam(record.team.approved?'#signedReply':questionPending(record.trip)?'[data-act="tripRetainTeam"]':'#teamReply');
+  return true
+ }
+ if(a==='deskStatus'&&team.open&&team.selected==='sam'){
+  team.open=false;setBrowse(false);openPlanner();render();
+  document.querySelector('.tripPanel h2')?.focus({preventScroll:true});return true
+ }
+ if(a==='reviewRequest'||a==='team'||a==='renter'||a==='map'&&team.open){
+  const review=a==='reviewRequest';
+  if(review&&(!trip.sent||trip.ownAgent))return true;
+  const opening=review||a==='team'&&(el?.id==='teamSwitch'||!team.open);
+  if(opening===team.open){
+   if(opening){
+    if(window.innerWidth<=800)document.querySelector('#teamScreen').scrollTop=0;
+    focusTeam('.teamRow.on')
+   }
+   return true
+  }
+  team.open=opening;
+  if(team.open){
+   ensureQueue();
+   if(review)team.selected='sam'
+  }
+  render();
+  if(review)focusTeam('.teamDetail h3');
+  return true
+ }
+ if(a==='teamBack'){
+  if(window.innerWidth<=800)document.querySelector('#teamScreen').scrollTop=0;
+  focusTeam('.teamRow.on');return true
+ }
  if(a==='teamSelect'){
-  team.selected=b;render();focusTeam('.teamDetail h3');return true
+  team.selected=b;render();
+  const box=document.querySelector('#teamScreen .teamDetail');
+  if(box)box.scrollTop=0;
+  focusTeam('.teamDetail h3');return true
+ }
+ if(a==='deskEdit'){
+  const record=deskRecord();
+  if(team.open&&record?.draft&&record.trip.requestId===b){team.open=false;setBrowse(false);switchVisit(b)}
+  return true
+ }
+ if(a==='teamPlan'){
+  const t=deskRecord()?.trip;
+  if(team.open&&t?.requestId===b&&t.submission)showPlanMap(t.submission,t,t.profile?.name||'Sam · '+recordTitle(t));
+  return true
+ }
+ if(a==='deskConfirm'){
+  closeDemo();
+  const record=deskRecord(),t=record?.trip;
+  if(!team.open||!t||t.requestId!==b||record.draft||t.cancelled||!t.built?.sendable)return true;
+  const next=confirmStop(t.built.order,t.confirmed);
+  if(next.length===t.confirmed.length)return true;
+  if(record.profile)record.changed=true;
+  t.confirmed=next;
+  const st=t.built.stops.find(st=>st.id===next.at(-1));
+  tripRecord('Mock confirmation · '+tripDayLabel(t.window.date)+' · '+homes[st.id].addr+' · '+formatMinutes(st.arrive),t);
+  confirmationChanged(record.team);render();announce('Mock stop confirmation saved.');return true
+ }
+ if(a==='tripRetainTeam'&&team.selected!=='sam'){
+  const record=deskRecord(),t=record?.trip;
+  if(t&&!record.draft&&!t.cancelled&&questionPending(t)){
+   t.kept=reviewKey(t);tripRecord('Agent kept a question about a removed home: '+t.note,t);
+   resetTeamDraft(record);render()
+  }
+  return true
  }
  if(a==='teamClaim'){
-  if(team.selected!=='sam'||trip.claimed||!trip.sent||trip.ownAgent||!samDraft())return true;
+  const record=deskRecord();
+  if(!record||record.draft)return true;
+  const {trip,team}=record;
+  if(trip.claimed||!samDraft(trip))return true;
   syncTeamClock();
   trip.claimed=true;
-  team.agent=trip.passed?(trip.passedTo||'leo'):'maya';
-  teamEvent(agentName(team.agent)+' claimed the request.');
+  if(record.profile)record.changed=true;
+  team.agent='maya';
+  teamEvent(agentName(team.agent)+' claimed the request.',trip);
   syncTeamClock();render();
-  const pending=questionPending();
+  const pending=questionPending(trip);
   focusTeam(pending?'[data-act="tripRetainTeam"]':'#teamBrief');
   announce('Claimed by '+agentName(team.agent)+(pending?'. Review the question about the removed home.':'. Review the brief and reply.'));return true
  }
  if(a==='teamApprove'){
   syncTeamClock();
-  const draft=samDraft();
-  if(!draft||team.selected!=='sam'||!canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked()}))return true;
+  const record=deskRecord();
+  if(!record||record.draft)return true;
+  const {trip,team}=record;
+  const draft=samDraft(trip);
+  if(!draft||!canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked(trip)}))return true;
   const brief=document.querySelector('#teamBrief')?.value??(team.dirty?team.brief:draft.brief);
   const reply=document.querySelector('#teamReply')?.value??(team.dirty?team.reply:draft.reply);
   if(!brief.trim()||!reply.trim()){
    focusTeam(!brief.trim()?'#teamBrief':'#teamReply');
    toast('Complete both the brief and reply before approving.');return true
   }
+  if(record.profile)record.changed=true;
   team.brief=brief;team.reply=reply;
   team.dirty=true;team.approved=true;team.approvedAt=currentClock().minutes;
-  team.firstReplyAt??=team.approvedAt;team.reviewAt=null;team.confirmedAtApproval=trip.confirmed.length;
-  teamEvent(agentName(team.agent)+' approved a simulated reply. Visit confirmation'+(trip.ids.length===1?'':'s')+' unchanged.');
+  team.firstReplyAt??=team.approvedAt;team.confirmedAtApproval=trip.confirmed.length;
+  teamEvent(agentName(team.agent)+' approved a simulated reply. Visit confirmation'+(trip.ids.length===1?'':'s')+' unchanged.',trip);
   syncTeamClock();render();focusTeam('#teamApproved');
   announce('Approved. Nothing was sent.');return true
  }
@@ -533,7 +679,11 @@ function bootTeam(){
  enhanced.action=(a,b,c,el)=>teamAction(a,b,c,el)||act?.(a,b,c,el);
  document.addEventListener('input',e=>{
   if(e.target?.id!=='teamBrief'&&e.target?.id!=='teamReply')return;
-  if(!team.dirty){const draft=samDraft();team.brief=draft?.brief||'';team.reply=draft?.reply||'';team.dirty=true}
+  const record=deskRecord();
+  if(!record||record.draft||!record.trip.claimed||record.team.approved)return;
+  const {team}=record;
+  if(record.profile)record.changed=true;
+  if(!team.dirty){const draft=samDraft(record.trip);team.brief=draft?.brief||'';team.reply=draft?.reply||'';team.dirty=true}
   if(e.target.id==='teamBrief')team.brief=e.target.value;
   if(e.target.id==='teamReply')team.reply=e.target.value;
   fitTeamFields(e.target.closest('#teamScreen'))

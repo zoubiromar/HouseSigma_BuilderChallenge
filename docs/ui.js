@@ -104,7 +104,6 @@ function dropAction(a,el){
  html='<div class="padded"><b>'+(s.mode==='lease'?'Monthly rent':'Asking price')+'</b><div class="selects">'+select('min','Min')+' to '+select('max','Max')+'</div><small id="err"></small>'+btn('applyBudget','Apply','primary block spaced')+'</div>'}
  if(a==='more')html='<div class="padded">'+['beds','bath'].map((key,i)=>'<b>'+['Bedrooms','Bathrooms'][i]+'</b><div class="selects">'+[0,1,2,3,4].map(n=>btn('moreSet:'+key+':'+n,n?n+'+':'Any',s[key]===n?'on':'')).join('')+'</div>').join('')+btn('moreSet:yard:1',(s.yard?ic('check',15):'')+'Private yard',s.yard?'on':'outline')+btn('done','Done','primary block spaced')+'</div>';
  if(a==='areas')html='<div class="padded"><b>Watched Areas</b><small>Demo areas in Toronto, ON</small></div>'+[1,2,4,5,6,0].map(i=>choice('go',i,ic('pin',16)+areas[i][0])).join('');
- if(a==='tools')html=btn('sources',ic('info')+'Sources & dates','option')+btn('research','Evidence','option')+(typeof shownLayers==='undefined'||shownLayers.includes('school')?btn('baseline',baseline?'Show nearby layers':'View baseline','option'):'')+btn('reset','Reset demo','option');
  if(!html)return false;openDrop(el,a,html);if(!menu.hidden)menu.querySelector('button,select')?.focus({preventScroll:true});return true
 }
 function coreMarkers(){
@@ -135,7 +134,7 @@ function coreMarkers(){
   if(showName)names.push(Object.assign(m,{station,priority,transit:true}));
   return true
  }
-  const price=(h,extra='')=>short[h.kind]+' '+compact(h.price)+extra+(typeof tripPinNote==='function'?tripPinNote(h):'');
+  const price=(h,extra='')=>short[h.kind]+' '+compact(h.price)+extra;
  main.classList.toggle('originalView',baseline);
  if(!baseline)comparedMarkers(put);
  if(keep&&!isCompared(keep)){
@@ -360,6 +359,17 @@ document.addEventListener('click',e=>{
  let el=e.target.closest('button[data-act]');if(!el){if(!e.target.closest('#dropdown,.searchbox'))dismiss();return}
  let [a,b,c]=el.dataset.act.split(':'),i=Number(b);
  if(a==='expandSheet'){dismiss();expandTripSheet(!main.classList.contains('tripExpanded'));return}
+ if(a==='reset'){
+  closeDemo();dismiss();
+  dialog('Reset demo in this browser?', '<p>This clears all saved trips, drafts, replies, confirmations, watches and comparison picks for this site across open tabs. This cannot be undone.</p><div class="row spaced">'+btn('closeDialog','Keep my data','outline')+btn('resetNow','Clear demo data','primary')+'</div>');
+  return
+ }
+ if(a==='resetNow'){
+  modal.close();clearBook();a='reset';
+  if(location.search.includes('demo=')){
+   const next=new URL(location.href);next.searchParams.delete('demo');history.replaceState(null,'',next.pathname+next.search)
+  }
+ }
  if(a==='reset'){setFilterPanel(false);expandTripSheet(false)}
  if(dropAction(a,el))return;
  if(a==='applyBudget'){let min=+$('#min').value,max=+$('#max').value;if(max&&min>max){$('#err').textContent='Maximum must be at least the minimum.';return}rememberRestriction(max&&max!==s.max?'max':min?'min':'max');s.min=min;s.max=max}
@@ -409,7 +419,6 @@ document.addEventListener('click',e=>{
  if(a==='zoom'){zoom(i);return}
  if(a==='toggle'&&(typeof shownLayers==='undefined'||shownLayers.includes(b))){s.layers=active(b)?s.layers.filter(j=>j!==b):[...s.layers,b]}
  if(a==='school'&&(typeof shownLayers==='undefined'||shownLayers.includes('school'))){let p=schools[i];dialog(p.name,'<b>Illustrative school · '+p.grade+'</b><p class="spaced">A nearby school does not establish an attendance boundary or guarantee enrolment. Check the board for the actual address, program and year.</p>')}
- if(a==='metrics'){let p=visible.map(h=>h.price).sort((a,b)=>a-b);dialog('Market Trends','<b>Current map · Fictional sample</b><p class="spaced">'+p.length+' homes · '+(p.length?'Median displayed price '+money(Math.round((p[Math.floor(p.length/2)]+p[Math.floor((p.length-1)/2)])/2)):'No prices available')+'</p><p class="sub">These invented homes cannot establish a market trend.</p>')}
  if(a==='layers'&&(typeof shownLayers==='undefined'||shownLayers.includes('school')))dialog('Map layers',btn('toggle:school','Schools','outline'));
  render(full)
 });

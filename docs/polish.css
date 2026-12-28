@@ -22,11 +22,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #welcome>div{display:flex;justify-content:space-between;align-items:center;margin-top:3px}
 #welcome>div button{padding:5px 4px;min-height:42px;gap:6px;color:#07636b;font-weight:600;font-size:13px}
 #welcome>div svg{width:16px}
-#fnav button[data-act="about"]{display:inline-flex}
+#fnav button:is([data-act="about"],[data-act="research"]){display:inline-flex}
+#fnav [data-act="sources"]{gap:3px}
 footer .independent{font-size:11.5px;font-weight:500;line-height:1.25}
 #modal .independent{margin:14px 0;color:#35545a}
 body.teamOn #map{visibility:hidden}
 #nav .current{cursor:pointer}
+/* At phone widths the List / Map chooser is already visible when browsing.
+   Keep the way back to search visible in Team view, where that chooser hides. */
+body.teamOn #nav .current{display:inline-flex}
+@media(min-width:761px){
+ #nav [data-act=share]{margin-left:8px}
+ #nav [data-act=share]::before{content:"";position:absolute;left:-6px;height:50%;border-left:1px solid #ffffff66}
+}
 #demoMenuBtn{min-width:48px}
 #demoPop{max-height:calc(100dvh - 64px);overflow:auto}
 #demoPop button{min-height:40px}
@@ -43,7 +51,6 @@ body.teamOn #map{visibility:hidden}
  header .searchbox:focus-within{position:absolute;inset-inline:7px;z-index:1;max-width:none}
  footer{font-size:11px;padding:0 6px}
  #fnav button{min-height:40px;padding:3px 6px}
- #fnav button[data-act="research"]{display:none}
  #filters .group{height:40px}
  #filters>button,#filters .group button,#tools button.round,.panelHead button,.listTab,#right .opener,.tripDock button{min-height:40px}
  #tools button.round,.panelHead button,#modal .iconBtn{min-width:40px}
@@ -61,6 +68,7 @@ body.teamOn #map{visibility:hidden}
  #nav button{padding:4px 5px}
  .searchbox{padding:0 5px;gap:3px}
  footer .independent{font-size:10.8px;letter-spacing:-.1px}
+ #fnav [data-act=sources] span{display:none}
 }
 @media(max-width:365px){
  #welcome>div svg,.brand svg{display:none}
