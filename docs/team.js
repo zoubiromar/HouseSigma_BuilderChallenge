@@ -45,6 +45,25 @@ function samClockRow(record={trip,team}){
  return {area:'Yonge–Eglinton',sentAt:trip.sentAt,firstReplyAt:team.firstReplyAt,
   cancelled:!!trip.cancelled,approved:team.approved,claimed:!!trip.claimed,agent:team.agent||''}
 }
+// Approvals freeze the wording, while the stop list can keep changing.
+// confirmStop appends IDs in order. A revised schedule resets the approval.
+function approvalUpdate(t,q){
+ if(!q.approved)return null;
+ const total=t.ids.length,done=t.confirmed.length,atApproval=q.confirmedAtApproval;
+ if(!Number.isInteger(atApproval)||done<=atApproval)return null;
+ const later=t.confirmed.slice(atApproval),pending=total-done;
+ const summary=done+' of '+total+(total===1?' visit':' visits')+' confirmed'+(pending?' · '+pending+' pending':'');
+ const before=atApproval?atApproval+' of '+total+' visits were confirmed':
+  total===1?'the visit was pending':'all '+total+' visits were pending';
+ const when=currentClock().minutes;
+ const first=t.profile?.firstConfirmation;
+ const time=later.length===1&&first?.id===later[0]&&first.at>q.approvedAt&&first.at<=when?
+  'At '+deskTime(first.at,when)+', ':'After that, ';
+ const names=later.map(id=>t.submission?.stops.find(st=>st.id===id)?.addr||homes[id].addr);
+ const change='When the reply was approved at '+deskTime(q.approvedAt,when)+', '+before+'. '+
+  time+(later.length===1?'the listing agent confirmed ':'listing agents confirmed ')+names.join(', ')+'.';
+ return {summary,change}
+}
 function replyStatus(){
  syncTeamClock();
  const clock=currentClock(),now=clock.minutes;
@@ -56,8 +75,11 @@ function replyStatus(){
  const pending=owner+(team.prior.length?' The revised trip needs a fresh review.':'');
  const total=trip.ids.length,confirmed=trip.confirmed.length;
  const progress=total?'<div class="replyProgress">'+(confirmed?confirmed+' of '+total+' visits confirmed in the demo':total===1?'Visit still awaiting confirmation':'All '+total+' visits still awaiting confirmation')+'</div>':'';
+ const update=approvalUpdate(trip,team);
  const status=team.approved?'<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b>'+progress+
-  '<details class="renterReply"'+(team.reply.length<140?' open':'')+'><summary>Read reply</summary><p class="mockReply">'+escapeHTML(team.reply)+'</p></details></div>':
+  '<details class="renterReply"'+(team.reply.length<140?' open':'')+'><summary>'+(update?'Read original reply':'Read reply')+'</summary>'+
+  (update?'<div class="replyContext">Simulated update · '+escapeHTML(update.change)+'</div>':'')+
+  '<p class="mockReply">'+escapeHTML(team.reply)+'</p></details></div>':
   '<p class="tripOk"><b>'+pending+'</b></p>';
  return status+label
 }
@@ -330,11 +352,16 @@ function draftFields(draft,record={trip,team}){
  if(team.approved){
   // A stop can be confirmed after a reply was approved. Keep the original
   // approval intact, separately from the current list of tasks.
-  const updated=trip.confirmed.length>(team.confirmedAtApproval??0);
-  const current=updated?'<b>Current brief · simulated update</b><p>'+escapeHTML(draft.brief)+'</p>'+
+  const update=approvalUpdate(trip,team);
+  const name=escapeHTML(renterName(trip)),original='<p>'+escapeHTML(team.reply)+'</p>';
+  const current=update?'<b>Current brief · simulated update</b><p>'+escapeHTML(draft.brief)+'</p>'+
    '<details class="previousDraft"><summary>Brief at approval · reference only</summary><p>'+escapeHTML(team.brief)+'</p></details>':
    '<b>Brief</b><p>'+escapeHTML(team.brief)+'</p>';
-  return '<div class="teamDraft">'+current+'<b id="signedReply" tabindex="-1">Reply to '+escapeHTML(renterName(trip))+' at approval</b><p>'+escapeHTML(team.reply)+'</p></div>'+
+  const reply=update?'<div id="signedReply" class="replyUpdate" tabindex="-1">'+
+   '<b>Now · '+escapeHTML(update.summary)+'</b><p>Simulated update · '+escapeHTML(update.change)+'</p>'+
+   '<details class="previousDraft originalReply"><summary>Original reply to '+name+' · before this update</summary>'+original+'</details></div>':
+   '<b id="signedReply" tabindex="-1">Reply to '+name+' at approval</b>'+original;
+  return '<div class="teamDraft">'+current+reply+'</div>'+
    '<p class="tripOk" id="teamApproved" tabindex="-1">Approved by '+escapeHTML(agentName(team.agent))+' at '+deskTime(team.approvedAt,currentClock().minutes)+'. Simulated reply only. Nothing was sent.</p>'
  }
  const edit=trip.claimed?' required':' readonly';
@@ -436,7 +463,7 @@ function samDetail(now,record=deskRecord('sam'),row){
  const approve=draft&&canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked(trip)})?btn('teamApprove','Approve','primary'):'';
  const label=draft&&!team.approved?'<p class="sigmai">'+escapeHTML(draft.label)+' · Simulated</p>':'';
  const next=team.approved?'':trip.claimed?'Review the questions, then edit the draft before approval.':'Claim to review and edit the simulated reply.';
- const end=approve?'<div class="teamApprove"><span>Simulated reply only. Visits still need separate confirmation.</span>'+approve+'</div>':
+ const end=approve?'<div class="teamApprove"><span>Simulated reply only. Approval does not change visit status.</span>'+approve+'</div>':
   team.approved?'<div class="teamApprove">'+(row.id==='sam'?btn('deskStatus','View renter status','primary'):btn('teamBack','Back to queue','outline'))+'</div>':'';
  return lead+activity+(draft&&next?'<p class="deskHint">'+next+'</p>':'')+revisions(record)+plan+history+
   teamQuestions(trip)+(draft?'<section class="deskReview"><div class="between"><h4>'+(team.approved?'Approved reply':'Agent review')+'</h4>'+btn('deskTop','Back to plan','link')+'</div>'+label+draftFields(draft,record)+end+'</section>':'')
@@ -546,6 +573,8 @@ function teamAction(a,b,c,el){
  }
  if(a==='deskReply'){
   const record=deskRecord();
+  const original=document.querySelector('#teamScreen .originalReply');
+  if(original)original.open=true;
   if(record)focusTeam(record.team.approved?'#signedReply':questionPending(record.trip)?'[data-act="tripRetainTeam"]':'#teamReply');
   return true
  }

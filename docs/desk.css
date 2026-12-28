@@ -129,3 +129,10 @@ body.teamOn #welcome{display:none}
 @media(max-width:365px){
  body.teamOn header:has(#demoMenuBtn) .brand{display:flex}
 }
+
+/* Keep the change in status visible beside the immutable approval. */
+.teamDraft .replyUpdate{margin-top:10px;padding:12px 14px 4px;border-left:4px solid #087681;border-radius:8px;background:#eef8f7;color:#183e43}
+.teamDraft .replyUpdate>b{margin:0;color:#075b61;font-size:16px}
+.teamDraft .originalReply{border-top:1px solid #c5e1de;margin-top:10px}
+.teamDraft .originalReply p,.renterReply .replyContext{padding:9px 11px;background:white;border-radius:6px;color:#324f54;margin:0 0 8px}
+.teamDraft .originalReply summary{padding-block:7px}

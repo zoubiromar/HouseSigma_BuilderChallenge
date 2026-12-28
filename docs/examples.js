@@ -70,6 +70,8 @@ function exampleVisits(origin=tripClocks.demo.minutes){
   }
   if(confirmedAt!=null){
    const first=trip.submission.stops[0];
+   // This is when the mock decision arrived, distinct from the visit time.
+   record.profile.firstConfirmation={id:first.id,at:confirmedAt};
    event(confirmedAt,'Mock confirmation · '+tripDayLabel(date)+' · '+first.addr+' · '+formatMinutes(first.arrive))
   }
   return record
