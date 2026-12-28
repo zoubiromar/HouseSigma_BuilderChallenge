@@ -46,7 +46,7 @@ function entry(h){
  const work=typeof directionsOn==='function'&&directionsOn()&&workRoute(h)?commuteText(h):'';
  const note=[rentalLeased(h)?'Leased':h.occupied?'Occupied':'',work].filter(Boolean).join(' · ');
  const description=photo(h)+'</div><div class="fill"><b>'+money(h.price)+(h.mode==='lease'?' /mo':'')+'</b><div class="addr">'+h.addr+'</div><small>'+types[h.kind]+'</small>'+listingSpecs(h)+missLabel(h)+tripFilterHint(h)+(note?'<small class="rentalNote">'+escapeHTML(note)+'</small>':'')+'</div>';
- const actions=baseline?'':'<div class="listCompare">'+plan+pickButton(h,true)+'</div>';
+ const actions=baseline||!plan?'':'<div class="listCompare">'+plan+'</div>';
  return '<div class="home" data-ref="'+h.id+'">'+btn('home:'+h.id,description,'entry')+actions+heart(h)+'</div>'
 }
 const queryInput=$('#q');
@@ -250,7 +250,7 @@ function left(){
  else {
   const needsRentals=typeof trip!=='undefined'&&trip.planning&&(!trip.sent||trip.revising)&&trip.ids.length<4&&(s.left==='watch'||s.mode!=='lease'||s.status!==0)&&!group.some(h=>typeof availableForTrip==='function'&&availableForTrip(h));
   const rentalLink=needsRentals?'<div class="rentalPrompt">Choose 1–4 active rentals for this trip. '+btn('tripResults','Show rentals','link')+'</div>':'';
-  a.innerHTML=`<section class="panel side">${backLink()}${pairSwitches()}${head(s.left==='misses'?'Map results':title+' ('+group.length+')','hide')}${sorted?railSort():''}${typeof tripReturn==='function'?tripReturn():''}${tripListNotice()}${rentalLink}${listComparison()}${listTabs()}${s.left==='watch'&&env.watch?env.watch():''}<div class="scroll">${group.map(entry).join('')||(s.left==='watch'?'<div class="padded">Choose a home and tap Watch to save it here.</div>':emptyMatches(true))}</div></section>`;a.querySelector('.scroll').scrollTop=prev}
+  a.innerHTML=`<section class="panel side">${backLink()}${pairSwitches()}${head(s.left==='misses'?'Map results':title+' ('+group.length+')','hide')}${sorted?railSort():''}${typeof tripReturn==='function'?tripReturn():''}${tripListNotice()}${rentalLink}${listTabs()}${s.left==='watch'&&env.watch?env.watch():''}<div class="scroll">${group.map(entry).join('')||(s.left==='watch'?'<div class="padded">Choose a home and tap Watch to save it here.</div>':emptyMatches(true))}</div></section>`;a.querySelector('.scroll').scrollTop=prev}
 }
 function tools(){
  const show=t=>typeof shownLayers==='undefined'||shownLayers.includes(t);
@@ -361,7 +361,7 @@ document.addEventListener('click',e=>{
  if(a==='expandSheet'){dismiss();expandTripSheet(!main.classList.contains('tripExpanded'));return}
  if(a==='reset'){
   closeDemo();dismiss();
-  dialog('Reset demo in this browser?', '<p>This clears all saved trips, drafts, replies, confirmations, watches and comparison picks for this site across open tabs. This cannot be undone.</p><div class="row spaced">'+btn('closeDialog','Keep my data','outline')+btn('resetNow','Clear demo data','primary')+'</div>');
+  dialog('Reset demo in this browser?', '<p>This clears all saved trips, drafts, replies, confirmations and watches for this site across open tabs. This cannot be undone.</p><div class="row spaced">'+btn('closeDialog','Keep my data','outline')+btn('resetNow','Clear demo data','primary')+'</div>');
   return
  }
  if(a==='resetNow'){

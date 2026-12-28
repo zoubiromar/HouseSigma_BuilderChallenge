@@ -74,14 +74,14 @@ function linkText(consent){
 function shareView(){
  modal.className='';modal.dataset.view='share';
  const custom=prefs.dests.some(d=>d.custom);
- dialog('Share map view',`<p>Anyone with the link can see your filters, Nearby places and ${picks.length} comparison picks. Your viewing trip, notes, Directions pins, Watched list and search text stay private.</p>
- ${custom?'<label class="filterLine"><input id="pinConsent" type="checkbox"> Include precise custom destinations</label><p class="warning" id="consentText">Travel settings, pins and map centre are omitted. Comparison homes can still suggest a neighbourhood.</p>':'<p>The link includes the map centre.</p>'}
+ dialog('Share map view',`<p>Anyone with the link can see your filters and Nearby places. Your viewing trip, notes, Directions pins, Watched list and search text stay private.</p>
+ ${custom?'<label class="filterLine"><input id="pinConsent" type="checkbox"> Include precise custom destinations</label><p class="warning" id="consentText">Travel settings, pins and map centre are omitted.</p>':'<p>The link includes the map centre.</p>'}
  <p>Results may change when the map opens again.</p>
  <label>Map link<input readonly id="shareLink" value="${escapeHTML(linkText(false))}"></label><div class="between spaced"><small id="copyStatus" role="status">Nothing is sent automatically.</small>${btn('copyLink','Copy link','primary')}</div>`);
  const consent=$('#pinConsent');
  if(consent)consent.onchange=()=>{
   $('#shareLink').value=linkText(consent.checked);
-  $('#consentText').textContent=consent.checked?'Precise coordinates, centre and travel schedule are in the link. They can be saved in history, forwarded and read by others.':'Travel settings, pins and centre omitted. Comparison homes can still suggest a neighbourhood.';
+  $('#consentText').textContent=consent.checked?'Precise coordinates, centre and travel schedule are in the link. They can be saved in history, forwarded and read by others.':'Travel settings, pins and centre omitted.';
   $('#copyStatus').textContent=consent.checked?'Includes private pins.':'Pins excluded.'
  }
 }
@@ -114,7 +114,6 @@ function readView(){
  if(['layers','transit','compare','overlap','family'].includes(demo)||location.hash==='#family'||location.hash.startsWith('#view=')){
   resetNavigation();clearSelectionReview()
  }
- openComparisonDemo=demo==='compare';
  if(demo==='layers'||demo==='transit'){
   // Public Eglinton station area, no search terms or shared destinations.
   // On phones, leave room to the right of the train for its name and map controls.
@@ -123,17 +122,17 @@ function readView(){
   prefs=newPrefs();s={...start(),watch:s.watch,...view};picks=[];sharedDates={};clearText();history.replaceState(null,'',location.pathname);return
  }
  const overlap=demo==='overlap';
- if(openComparisonDemo||overlap||location.hash==='#family'||demo==='family'){
+ if(overlap||location.hash==='#family'||demo==='family'){
   prefs=newPrefs();if(overlap)prefs.dests.push({...presets[1],mode:'walking',minutes:20});prefs.limit=true;
   s={...start(),watch:s.watch,x:1510,y:35,z:0,layers:[]};
-  picks=[0,4];if(openComparisonDemo)prefs.limit=false;sharedDates={};clearText();history.replaceState(null,'',location.pathname);return;
+  picks=[];sharedDates={};clearText();history.replaceState(null,'',location.pathname);return;
  }
  if(!location.hash.startsWith('#view='))return;
  try{
   if(location.hash.length>6400)throw Error();
   const d=JSON.parse(decodeURIComponent(location.hash.slice(6)));
-  const {fresh,next,chosen,dates}=unpackView(d);
-  s=fresh;prefs=next;picks=chosen;sharedDates=dates;clearText();
+  const {fresh,next,dates}=unpackView(d);
+  s=fresh;prefs=next;picks=[];sharedDates=dates;clearText();
   toast(d.omitted?'Travel pins and centre were withheld.':next.engine==='live'?'Shared filters restored. Rerun live travel to apply it.':'Shared view restored. Data may change.')
  }catch{toast('This link could not be restored.')}
  history.replaceState(null,'',location.pathname)

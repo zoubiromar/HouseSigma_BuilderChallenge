@@ -133,10 +133,10 @@ function mapMemory(){
 function restoreMap(m){
  if(!m||typeof unpackView!=='function')return;
  try{
-  const {fresh,next,chosen}=unpackView(m.view);
+  const {fresh,next}=unpackView(m.view);
   if(!Array.isArray(m.watch)||!m.watch.every(id=>Number.isInteger(id)&&homes[id]))return;
   fresh.watch=m.watch.slice();
-  s=fresh;prefs=next;picks=chosen;
+  s=fresh;prefs=next;picks=[];
   if(Number.isInteger(m.focus)&&homes[m.focus])s.focus=m.focus;
   if(Number.isInteger(m.selected)&&homes[m.selected])browse.selected=m.selected;
   if(['newest','asc','desc'].includes(m.sort))browse.sort=gridSort.value=m.sort

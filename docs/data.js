@@ -217,9 +217,6 @@ async function copyText(){
   $('#copyresult').textContent='Text selected. Press ⌘C or Ctrl+C to copy.'
  }
 }
-function listed(){
- let good=picks.filter(i=>s.watch.includes(i));return s.watch.length>1?'<div class="padded line">'+btn('compareWatched','Compare last two watched','outline block')+'</div>':''
-}
 let oldLayers=[];
 function doAction(a,b,c,button){
  let i=Number(b);
@@ -297,39 +294,8 @@ function doAction(a,b,c,button){
   if($('.detail'))$('.detail').scrollTop=top;
   if(a==='toggle'&&button?.getAttribute('role')==='switch')document.querySelector('[role=switch][data-act="toggle:'+b+'"]')?.focus({preventScroll:true});return true
  }
- if(a==='example'){let shortlist=visible.slice(0,2);if(shortlist.length===2){picks=shortlist.map(h=>h.id);s.radii=pickedRadii(s.radii,picks);s.layerPanel=false;render();compare()}return true}
- if(a==='pick'){
-  const inList=!gridActive()&&!reading()&&!!s.left;
-  const selected=picks.includes(i);
-  if(selected){picks=picks.filter(id=>id!==i);s.radii=pickedRadii(s.radii,picks)}
-  else if(paired()){requestReplacement(i);return true}
-  else picks.push(i);
-  s.layerPanel=false;backToCompare=false;
-  if(paired()&&inList){s.left='detail';s.focus=i}
-  s.savedView=reading();
-  render();
-  if(paired()){
-   if(!gridActive())$('#left .quick [data-act="compare"]')?.focus({preventScroll:true});
-   compare();
-  }else {
-   if(!selected)animateBasket();
-   if(inList)$('#left '+actSelector('pick:'+i))?.focus({preventScroll:true});
-   announce(homes[i].addr+(selected?' removed. ':' added. ')+picks.length+' of 2 homes selected.')
-  }
-  return true
- }
- if(a==='empty'){
-  picks=[];s.radii={};backToCompare=false;render();
-  announce('Comparison cleared.');return true
- }
- if(a==='compareWatched'){picks=s.watch.slice(-2);s.radii=pickedRadii(s.radii,picks);s.layerPanel=false;deselect();render();compare();return true}
- if(a==='compare'){
-  if(!gridActive()&&!modal.open&&priorView()?.kind==='comparison'){returnToMap();return true}
-  backToCompare=false;compare();return true
- }
- if(a==='view'){rememberView('comparison','compare');modal.close();s.layerPanel=false;selectHome(i,true);return true}
  if((a==='facts2'||a==='facts')&&(typeof showExtras==='undefined'||showExtras)){summary(a==='facts2'?picks.map(i=>homes[i]):[home()]);return true}
  if(a==='copy'){copyText();return true}
  return false
 }
-Object.assign(enhanced,{action:doAction,watch:listed});env=enhanced;
+Object.assign(enhanced,{action:doAction});env=enhanced;

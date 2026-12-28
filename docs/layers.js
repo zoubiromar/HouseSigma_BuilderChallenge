@@ -219,12 +219,8 @@ function nearPanel(h){
  const actions=btn('layers',ic('layers',16)+(enabled?'Edit':'Show places'),'link','Choose what to show nearby');
  const notes=(active('school')?'<small>'+(schoolFilterName()?schoolFilterName()+' · ':'')+'Assignment and enrolment unconfirmed.</small>':'')+
   (active('flood')?'<div class="warning">River mapping only. No safety conclusion. '+ref(floodLink,'TRCA map')+'</div>':'');
- const add=picks.length===1&&picks[0]===h.id;
- const copyFacts=kind=>showExtras?btn('facts','View &amp; copy nearby summary',kind):'';
- const next=paired()?btn('compare','View comparison (2)','outline fill'):add?btn('chooseHomes','Choose second home','outline fill'):copyFacts('outline fill');
- const progress=!picks.length?'':'<div class="cardCompareProgress">'+'Compare homes '+comparingLabel()+(picks.length===1?'<span>'+escapeHTML(homes[picks[0]].addr)+'</span>':'')+'</div>';
  return '<div class="line near"><div class="between"><h3>'+heading+'</h3>'+actions+'</div>'+lockSection(h)+guide+list.map(t=>near(h,t)).join('')+notes+
-  (add||paired()?copyFacts('link'):'')+'</div><div class="line quick">'+progress+'<div class="compareBtns">'+(picks.includes(h.id)?'<div class="addedActions">'+pickButton(h)+'</div>':pickButton(h))+next+'</div></div>'
+  '</div>'+(showExtras?btn('facts','View &amp; copy nearby summary','outline fill'):'')
 }
 // Keep the same button grid when opening the editor. Only move it sideways
 // if it would intersect the panel. Changing the inset never changes its height.
@@ -309,7 +305,7 @@ function poi(put,putTransit){
  transit('bus')
 }
 function checkState(){
- try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&(a.epoch||'0')===visitEpoch&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park'&&t!=='reach'&&shownLayers.includes(t));if(!showExtras&&s.left==='misses')s.left='list';picks=a.picks;s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);if(!showExtras)prefs.closest=false;sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');if(showExtras)queueSelections(a.selections)}}catch{}
+ try{let a=JSON.parse(sessionStorage.getItem('hs-nearby-2'));if(a&&(a.epoch||'0')===visitEpoch&&a.s&&a.s.layers.every(t=>keys.includes(t))&&a.s.watch.every(i=>homes[i])&&Array.isArray(a.picks)&&a.picks.every(i=>homes[i])){s=a.s;s.layers=s.layers.filter(t=>t!=='park'&&t!=='reach'&&shownLayers.includes(t));if(!showExtras&&s.left==='misses')s.left='list';picks=[];s.radii=pickedRadii(s.radii,ownsRadius(s.focus)?[...picks,s.focus]:picks);restorePrefs(a.prefs);if(!showExtras)prefs.closest=false;sharedDates=validDates(a.sharedDates);commitQuery(areas.some(([name])=>name===a.q)||homes.some(h=>h.addr===a.q)?a.q:'');if(showExtras)queueSelections(a.selections)}}catch{}
 }
 function persist(){
  // Rehearsal links seed a fictional watch list. Never save that seed over

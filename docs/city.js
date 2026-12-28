@@ -160,7 +160,7 @@ function pointTrip(t,p,h){
   if(chosen)html+='<p>Chosen for this home.</p>'+btn('clearStop','Clear stop for this home','outline');
   else if(d<=radiusFor(h))html+=btn('useStop',chosenStops.has(h.id)?'Replace stop for this home':'Use this stop for this home','primary');
   else html+='<small>Choose a stop closer to this home.</small>';
-  html+='<p><small>Only chosen stops appear in comparisons. This tab rechecks choices on reload. Turning TTC stops off clears them. Shared links omit them.</small></p>'
+  html+='<p><small>Turning TTC stops off clears them. Shared links omit them.</small></p>'
  }
  return html+'</section>'
 }
