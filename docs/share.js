@@ -105,7 +105,7 @@ function unpackView(d){
  if(!d.prefs?.dests?.length)fresh.layers=fresh.layers.filter(t=>t!=='reach');
  return {fresh,next,chosen:[...new Set(d.picks)],dates:validDates(d.dates)}
 }
-let openComparisonDemo=false;
+// Legacy shared views may carry comparison picks. Restore the map without those picks.
 function readView(){
  const demo=new URLSearchParams(location.search).get('demo');
  if(demo&&(demo.startsWith('trip')||demo.startsWith('ops'))&&typeof lastRaw!=='undefined'&&lastRaw)return;
