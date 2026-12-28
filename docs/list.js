@@ -31,7 +31,7 @@ document.addEventListener('change',event=>{
  if(rail&&s.left==='list')rail.scrollTop=0;
  render();
  if(el!==gridSort)$('#railSort')?.focus({preventScroll:true});
- announce('Sorted by '+gridSort.selectedOptions[0].text+'. '+visible.length+' homes in the map area.')
+ announce('Sorted by '+gridSort.selectedOptions[0].text+'. '+visible.length+(visible.length===1?' home':' homes')+' in the map area.')
 });
 
 function gridPhoto(h){
@@ -86,9 +86,8 @@ function browseHint(){
  if(trip.sent&&!trip.revising||trip.clarifying)return 'Review your simulated request in Viewing trip. Nothing was sent.';
  if(s.mode!=='lease'||s.status!==0)return 'Viewing trips are for active rentals only. '+btn('gridRentals','Show active rentals','link');
  if(n===4)return 'Trip full. Remove a home to add another. '+btn('tripOpen','Manage trip','link');
- if(n===1)return 'Add one more rental to plan your trip.';
- if(n>1)return n+' homes selected. '+btn('tripOpen','Continue to trip '+ic('arrow',14),'link');
- return 'Choose 2–4 rentals for one viewing trip.'
+ if(n)return n+(n===1?' home':' homes')+' selected. '+btn('tripOpen','Continue to trip '+ic('arrow',14),'link');
+ return 'Choose 1–4 active rentals for one viewing trip.'
 }
 function gridCompare(){
  const count=picks.length;
@@ -197,7 +196,7 @@ function restoreGrid(item){
  listView.scrollTop=browse.top=item.gridTop;
  const target=listView.querySelector(actSelector(item.action));
  if(target)target.focus({preventScroll:true});else gridSort.focus();
- announce('Back to list. '+visible.length+' homes in this map area.')
+ announce('Back to list. '+visible.length+(visible.length===1?' home':' homes')+' in this map area.')
 }
 function findGridHome(id){
  const h=homes[id];if(!filtered.includes(h))return;

@@ -29,7 +29,7 @@ function tripSelection(){
 }
 function timedStep(){return !trip.cancelled&&(trip.step==='trip'||trip.step==='sent')}
 function requestTripRoutes(){
- if(!timedStep())return;
+ if(!timedStep()||tripSelection().length<2)return;
  // Share the local Directions worker and its cache. Each direction has
  // its own key, even when the two routes happen to take the same time.
  const list=tripSelection().map(id=>homes[id]);
@@ -80,6 +80,7 @@ function tripQuestionReview(view='plan'){
   (pending?'Review the original question before any follow-up.':'Question kept after review. No visit added.')+'</p>'+actions+'</div>'
 }
 function noticeForTravel(){
+ if(tripSelection().length<2)return '';
  return typeof tripTravelNotice==='function'?tripTravelNotice():trip.built?'':'<p role="status">Checking travel times…</p>'
 }
 function filterHint(h){return typeof tripFilterHint==='function'?tripFilterHint(h):''}
@@ -89,8 +90,10 @@ function legMinutes(a,b){return tripLeg(a,b)?.minutes??Infinity}
 function assemble(){
  const ids=tripSelection();
  const win=tripWindow();
- if(!win||!ids.length)return null;
- for(const id of ids){
+ if(!win||!validTripSelection(ids))return null;
+ // The work estimate breaks ties between orders. One stop has no
+ // alternative order or travel legs and never depends on the worker.
+ if(ids.length>1)for(const id of ids){
   if(!stored(homes[id],endWork(),trip.mode))return null;
   if(ids.some(other=>other!==id&&!tripLeg(id,other)))return null
  }
@@ -110,7 +113,7 @@ function assemble(){
   result.mock||=route.label==='Mock'
  }
  for(const issue of issues)issue.mock=ids.some(other=>other!==issue.id&&legMinutes(issue.id,other)===issue.minutes&&tripLeg(issue.id,other).label==='Mock');
- result.source=result.mock?'Mock walking estimate':tripModes[trip.mode].label;
+ result.source=ids.length===1?'Single visit':result.mock?'Mock walking estimate':tripModes[trip.mode].label;
  result.overlap=!!(trip.partner?.trip.sent&&!trip.partner.trip.cancelled&&conflictingWindows(win,trip.partner.trip.window));
  result.sendable=!!plan&&!result.conflict&&!result.over&&!issues.length&&!result.overlap;
  return result
@@ -167,6 +170,9 @@ function currentClock(){return trip.clock||{minutes:new Date().getHours()*60+new
 function availableForTrip(h){
  return !!h&&h.mode==='lease'&&!h.status&&!(trip.leased&&h.id===tripHomes.leased)
 }
+function validTripSelection(ids=tripSelection()){
+ return ids.length>=1&&ids.length<=4&&new Set(ids).size===ids.length&&ids.every(id=>availableForTrip(homes[id]))
+}
 function openPlanner(){
  if(!trip.planning&&!trip.ids.length&&!trip.sent){
   // Watched rentals remain suggestions until the renter explicitly adds them.
@@ -180,7 +186,7 @@ function openPlanner(){
  if(trip.step==='shortlist'&&typeof visible!=='undefined'&&trip.ids.some(id=>!visible.includes(homes[id])))trip.framed=true;
  render();
  if(typeof document!=='undefined'&&document.activeElement?.id==='tripEntry')$('#left .tripPanel h2')?.focus({preventScroll:true});
- announce('Viewing trip. '+trip.ids.length+' homes.')
+ announce('Viewing trip. '+trip.ids.length+(trip.ids.length===1?' home.':' homes.'))
 }
 function tripBar(){
  const label=trip.sent&&!trip.revising?'View request':trip.planning?'Back to trip':'Plan a viewing trip';
@@ -258,7 +264,7 @@ function stopRow(stop,index,plan,receipt=false){
 function offerBlock(){
  if(trip.partner?.trip.ids.includes(trip.offer)||trip.offer==null||!homes[trip.offer]||trip.ids.includes(trip.offer))return '';
  const h=homes[trip.offer],bit=typeof workBit==='function'?workBit(h.id):'';
- return '<div class="tripOk"><b>Suggested replacement</b><div>'+escapeHTML(h.addr)+' · '+money(h.price)+' /mo'+bit+'</div>'+(trip.sent?'<p>Adding it changes your request and reopens all times for review.</p>':'')+btn('tripTakeOffer','Add this home',trip.sent?'primary':'outline')+'</div>'
+ return '<div class="tripOk"><b>Suggested replacement</b><div>'+escapeHTML(h.addr)+' · '+money(h.price)+' /mo'+bit+'</div>'+(trip.sent?'<p>Adding it changes your request and requires fresh confirmation.</p>':'')+btn('tripTakeOffer','Add this home',trip.sent?'primary':'outline')+'</div>'
 }
 function noticeBlock(){return trip.notice?'<p class="tripWarn">'+escapeHTML(trip.notice)+'</p>':''}
 function shortlistBody(){
@@ -269,10 +275,13 @@ function shortlistBody(){
   const open=btn('home:'+id,escapeHTML(h.addr),'shortlistHome','View '+h.addr+' on map');
   return '<div class="tripHomeRow"><span class="tripNum">'+(i+1)+'</span><div>'+open+hint+'<div class="tripMeta">'+money(h.price)+' /mo'+bit+(h.occupied?' · Occupied':'')+'</div></div>'+btn('tripRemove:'+id,'Remove','link','Remove '+h.addr)+'</div>'
  }).join('');
- const heading='<h3>'+count+' of 4 homes</h3><p class="tripMeta">'+(count<2?(trip.revising||trip.partner?'Keep at least one active rental.':count===1?'Add one more active rental to plan a trip.':'Choose 2 to 4 active rentals for one viewing request.'):count===3?'Choose when or add a fourth rental.':'Choose when to see these homes in one trip.')+'</p>';
+ const hint=count===0?'Choose 1–4 active rentals for one viewing request.':
+  count===1?'Choose when to visit this home, or add up to three more rentals.':
+  count===3?'Choose when or add a fourth rental.':'Choose when to see these homes in one trip.';
+ const heading='<h3>'+count+' of 4 homes</h3><p class="tripMeta">'+hint+'</p>';
  const watched=s.watch?.some(id=>availableForTrip(homes[id])&&!trip.ids.includes(id));
- const add=count<4?'<div class="row">'+btn('tripResults',count?'Add homes':'Choose homes',count<2?'primary':'outline')+(watched?btn('tripWatched','Watched','outline'):'')+'</div>':'';
- const next=count>=(trip.revising||trip.partner?1:2)?btn('tripWhen','Choose when','primary block spaced'):'';
+ const add=count<4?'<div class="row">'+btn('tripResults',count?'Add homes':'Choose homes',count?'outline':'primary')+(watched?btn('tripWatched','Watched','outline'):'')+'</div>':'';
+ const next=validTripSelection()?btn('tripWhen','Choose when','primary block spaced'):'';
  return heading+noticeBlock()+rows+offerBlock()+add+next+(trip.note?noteBlock():'')+'<p class="tripProfile">Sam · renting · walks to Yonge–Eglinton · moves 1 Feb</p>'
 }
 function tripModeChoices(question=false){
@@ -280,7 +289,9 @@ function tripModeChoices(question=false){
   const on=trip.mode===id;
   return btn('tripMode:'+id,tripIcon(id)+spec.name,'chip'+(on?' on':''),'','aria-pressed="'+on+'"')
  }).join('');
- const hint=tripModes[trip.mode].hint;
+ const hint=tripSelection().length===1?
+  {walking:'',cycling:'Allow 2 minutes before the visit to lock up.',driving:'Allow 5 minutes before the visit to park.'}[trip.mode]:
+  tripModes[trip.mode].hint;
  return (question?'<h3>How are you getting there?</h3>':'')+'<div class="tripModes" role="group" aria-label="Trip mode">'+chips+'</div>'+
   (hint?'<p class="tripMeta">'+hint+'</p>':'')
 }
@@ -305,6 +316,7 @@ function whenBody(){
   '<div id="tripNext">'+timeNext()+'</div>'+btn('tripShort','Back to homes','link')
 }
 function timeNext(){
+ if(!validTripSelection())return '<p class="tripMeta">Choose 1–4 active rentals to continue.</p>';
  if(!validTripWindow(trip.window))return '<p class="tripMeta">Choose a day and at least 20 minutes on the same day, or read your time above.</p>';
  if(trip.ownAgent===null)return '<p class="tripMeta">Say if you have an agent.</p>';
  if(trip.split&&conflictingWindows(trip.window,trip.splitWindow))return '<p class="tripWarn" role="status">Trips overlap. Choose another window.</p>';
@@ -335,6 +347,7 @@ function problemBlock(plan){
  if(plan.overlap)return '<p class="tripWarn">This conflicts with the other request. Change time to continue.</p>';
  if(plan.conflict)return '<p class="tripWarn">The occupied home needs a visit between 8 am and 8 pm. Choose another time.</p>';
  if(plan.over<=0)return '';
+ if(plan.stops.length===1)return '<p class="tripWarn">'+overText(plan.over)+'. Allow '+plan.total+' minutes for this visit including '+(plan.mode==='driving'?'parking':'locking up')+', or change the travel mode.</p>';
  const split=trip.partner||trip.revising||trip.split?null:splitOrder(plan.order);
  const buttons=(trip.split?'':btn('tripDrop','Drop the farthest home','outline'))+(split?btn('tripSplit','Split into two trips','outline'):'');
  return '<div class="tripWarn">'+overText(plan.over)+'.</div><div class="row">'+buttons+'</div>'
@@ -351,16 +364,21 @@ function noteFields(){
  return '<label for="tripNote">Note for your agent (optional)</label><div class="tripInput"><input id="tripNote" value="'+escapeHTML(trip.note)+'" placeholder="Can I bring my dog?">'+btn('tripSaveNote','Add note','outline')+'</div><p class="sigmai">SigmaAI flags questions for your agent · simulated</p>'
 }
 function sendBlock(){
- if((!trip.clarifying&&!trip.built?.sendable)||trip.cancelled)return '';
+ if((!trip.clarifying&&(!trip.built?.sendable||!validTripSelection()))||trip.cancelled)return '';
  if(tripReviewNeeded())return btn('tripReviewNote','Review question first','outline block');
  if(trip.revising)return '<small class="tripRecipient">Mock edit · review before applying</small>'+btn('tripApply','Apply changes','primary block');
  const who=trip.ownAgent?'Your agent':'Local team';
  return '<small class="tripRecipient">'+who+' · Simulated request</small>'+btn('tripSend',trip.ownAgent?'Send to your agent':'Send one request','primary block')
 }
 function tripSummary(plan){
+ const single=plan.stops.length===1,extra=tripModes[plan.mode].stop;
+ const duration=single?viewingMinutes+' min visit'+(extra?' + '+extra+' min to '+(plan.mode==='driving'?'park':'lock up'):''):
+  plan.source+' · '+viewingMinutes+' min at each home';
+ const state=trip.confirmed.length&&trip.sent&&!trip.revising?
+  (single?'Mock confirmation below':'Mock confirmations below'):(single?'Proposed time · awaiting confirmation':'Proposed times · awaiting confirmation');
  return '<div class="tripSummary"><b>'+escapeHTML(plan.window.day)+' · '+formatMinutes(plan.start)+' – '+formatMinutes(plan.end)+'</b><strong>'+plan.total+' min</strong></div>'+
-  '<p class="tripMeta">'+plan.source+' · 20 min at each home</p>'+
-  '<p class="tripMeta">'+(trip.confirmed.length&&trip.sent&&!trip.revising?'Mock confirmations below':'Proposed times · awaiting confirmation')+' · Toronto</p>'+
+  '<p class="tripMeta">'+duration+'</p>'+
+  '<p class="tripMeta">'+state+' · Toronto</p>'+
   (trip.timeNote?'<p class="tripMeta">Time request · '+escapeHTML(trip.timeNote)+'</p>':'')
 }
 function tripBody(withSend=true){
@@ -376,7 +394,7 @@ function tripBody(withSend=true){
 function timeline(plan){
  const assigned=trip.ownAgent?'Your agent':trip.claimed?'Done':trip.passed?'Passed on':'Waiting';
  const confirmed=plan.stops.filter(stop=>trip.confirmed.includes(stop.id)).length;
- const rows=[['Mock request','Done'],['Agent assigned',assigned],['Listing agent confirmations',confirmed?confirmed+' of '+plan.stops.length+' confirmed':'Waiting']];
+ const rows=[['Mock request','Done'],['Agent assigned',assigned],[plan.stops.length===1?'Listing agent confirmation':'Listing agent confirmations',confirmed?confirmed+' of '+plan.stops.length+' confirmed':'Waiting']];
  return '<ol class="timeline">'+rows.map(([label,state])=>'<li class="'+(state==='Done'?'done':'')+'"><b>'+escapeHTML(label)+'</b> · '+escapeHTML(state)+'</li>').join('')+'</ol>'+
   plan.stops.map((stop,i)=>stopRow(stop,i,plan,true)).join('')+'<p class="tripMeta">Trip day · '+plan.window.day+'</p>'
 }
@@ -399,10 +417,10 @@ function remainingHomes(){
  if(!trip.notSent)return '';
  return '<div class="tripReview"><b>'+trip.notSent+' other home'+(trip.notSent===1?' was':'s were')+' not requested.</b> '+
   trip.excluded.map(id=>escapeHTML(homes[id].addr)).join(', ')+
-  '<p>Choose a separate window for these homes. This request stays available.</p>'+btn('tripRemaining','Plan remaining homes','outline')+'</div>'
+  '<p>Choose a separate window for '+(trip.notSent===1?'this home':'these homes')+'. This request stays available.</p>'+btn('tripRemaining',trip.notSent===1?'Plan remaining home':'Plan remaining homes','outline')+'</div>'
 }
 function customerTools(){
- if(trip.cancelPending)return '<div class="tripWarn" role="alert">Close this mock request and release its times? Your history stays here. Nothing will be sent.'+
+ if(trip.cancelPending)return '<div class="tripWarn" role="alert">Close this mock request? Your history stays here. Nothing will be sent.'+
   '<div class="tripActions">'+btn('tripKeep','Keep request','outline')+btn('tripCancelNow','Confirm cancellation','outline')+'</div></div>';
  return '<div class="tripActions">'+btn('tripClarify','Clarify or reply','outline')+btn('tripRevise','Edit trip','outline')+
   btn('tripCancel','Cancel request','link')+'</div>'
@@ -418,12 +436,13 @@ function sentBody(){
  if(!trip.ids.length)return noticeBlock()+'<p>There are no homes left on this request.</p>'+status+actions+offerBlock()+tail;
  if(!plan)return noticeBlock()+status+actions+tail;
  if(!plan.sendable){
-  const reason=plan.overlap?'Windows overlap. Change the date or hours.':plan.unavailable?'No route is available for these stops.':plan.issues.length?
+  const single=trip.ids.length===1;
+  const reason=plan.overlap?'Windows overlap. Change the date or hours.':single?'This visit no longer fits the allowed viewing window.':plan.unavailable?'No route is available for these stops.':plan.issues.length?
    'The remaining homes are more than 20 minutes apart.':'These stops no longer fit the allowed viewing times.';
   const modes=Object.keys(tripModes).filter(m=>m!==trip.mode).map(m=>btn('tripReplan:'+m,'Try '+tripModes[m].name,'outline')).join('');
-  return noticeBlock()+'<p class="tripWarn">'+reason+' Your agent needs to review the stops. No times are confirmed.</p>'+
+  return noticeBlock()+'<p class="tripWarn">'+reason+(single?' Your agent needs to review the visit. No time is confirmed.':' Your agent needs to review the stops. No times are confirmed.')+'</p>'+
    '<p>'+trip.ids.map(id=>escapeHTML(homes[id].addr)).join(' · ')+'</p>'+status+actions+
-   '<h3>Update this request</h3><p class="tripMeta">Changing travel mode keeps the same request and reopens the times for review.</p>'+
+   '<h3>Update this request</h3><p class="tripMeta">Changing travel mode keeps the same request and requires a new review.</p>'+
    '<div class="row">'+modes+'</div>'+offerBlock()+tail
  }
  return noticeBlock()+status+actions+offerBlock()+tripSummary(plan)+timeline(plan)+tail
@@ -477,7 +496,7 @@ function beginRevision(clarify){
 function finishRevision(apply){
  const saved=beforeRevision;
  if(!saved||!trip.revising)return;
- if(apply&&(tripReviewNeeded()||(!trip.clarifying&&!trip.built?.sendable)))return;
+ if(apply&&(tripReviewNeeded()||(!trip.clarifying&&(!trip.built?.sendable||!validTripSelection()))))return;
  beforeRevision=null;
  if(!apply){
   const {description,...original}=saved;
@@ -491,7 +510,8 @@ function finishRevision(apply){
   if(changed&&trip.built?.sendable)trip.ids=trip.built.order.slice();
   if(changed||edited){
    tripRecord('Previous request · '+saved.description);
-   trip.notice=changed?'Itinerary changed. All times reopened for confirmation.':'Note updated. Visit times unchanged. Review the new wording.';
+   trip.notice=changed?(trip.ids.length===1?'Itinerary changed. Visit time reopened for confirmation.':'Itinerary changed. All times reopened for confirmation.'):
+    'Note updated. '+(trip.ids.length===1?'Visit time unchanged.':'Visit times unchanged.')+' Review the new wording.';
    reviseRequest(changed);trip.schedule=trip.built?planSignature(trip.built):saved.schedule
   }else trip.notice='No changes to your request.'
  }
@@ -527,7 +547,7 @@ function tripPanel(){
  const body=trip.clarifying?'<h3>Clarify your request</h3><p class="tripMeta">Update the note for your agent. Your earlier wording stays in history.</p>'+noteBlock()+tripHistory():trip.step==='when'?whenBody():trip.step==='trip'?tripBody(false):trip.step==='sent'?sentBody():shortlistBody();
  const send=(trip.step==='trip'||trip.clarifying)?sendBlock():'';
  const mode=timedStep()?'<span class="tripModeTag">'+tripIcon(trip.mode)+tripModes[trip.mode].name+'</span>':'';
- const edit=trip.revising?'<div class="tripReview"><b>Editing · nothing sent</b><p>'+(trip.clarifying?'This changes your note only.':'Changing the itinerary reopens all visit times. Editing only your note keeps them.')+'</p>'+btn('tripDiscard','Discard changes','link')+'</div>':'';
+ const edit=trip.revising?'<div class="tripReview"><b>Editing · nothing sent</b><p>'+(trip.clarifying?'This changes your note only.':'Changing the itinerary requires fresh confirmation. Editing only the note keeps the schedule.')+'</p>'+btn('tripDiscard','Discard changes','link')+'</div>':'';
  const session='<p class="tripMeta">Demo only · Reload can restore this tab for 2 hours. Unapplied edits are discarded. Reset clears requests.</p>';
  const page=(trip.clarifying?'clarify':trip.step)+'-'+trip.mode+'-'+tripSelection().join('-');
  return '<section class="panel side tripPanel" aria-label="Viewing trip" data-page="'+page+'">'+head('Viewing trip'+mode,'tripClose')+
@@ -652,7 +672,7 @@ function tripAction(a,b){
   tripRecord('Removed '+homes[+b].addr+(trip.note?' · Original note: '+trip.note:''));
   recordDeparture(+b);
   trip.planning=true;trip.ids=trip.ids.filter(id=>id!==+b);trip.split=null;trip.built=null;trip.framed=false;
-  if(trip.ids.length<2)trip.step='shortlist';
+  if(!trip.ids.length)trip.step='shortlist';
   toast(homes[+b].addr+' removed from the trip. '+trip.ids.length+' of 4.');
   requestTripRoutes();render();return true
  }
@@ -680,12 +700,12 @@ function tripAction(a,b){
  if(a==='tripReplan'){
   if(!trip.sent||!trip.built||trip.built.sendable||!Object.hasOwn(tripModes,b)||trip.mode===b)return true;
   trip.mode=b;
-  trip.notice='Travel changed to '+tripModes[b].name+'. Confirm the new times.';
+  trip.notice='Travel changed to '+tripModes[b].name+'. Check the revised schedule.';
   reviseRequest();
   requestTripRoutes();refreshTrip(true);render(true);
   announce(trip.notice);return true
  }
- if(a==='tripWhen'){if(trip.sent&&!trip.revising||trip.ids.length<(trip.partner||trip.revising?1:2))return true;trip.step='when';s.left='trip';render();return true}
+ if(a==='tripWhen'){if(trip.sent&&!trip.revising||!validTripSelection())return true;trip.step='when';s.left='trip';render();return true}
  if(a==='tripChip'){
   if(!Object.hasOwn(tripWindows,b))return true;
   // A chip may be clicked directly after typing, without pressing Read.
@@ -703,7 +723,7 @@ function tripAction(a,b){
  }
  if(a==='tripAgent'){if(trip.revising)return true;trip.ownAgent=b==='yes';render();return true}
  if(a==='tripShow'){
-  if(tripWindow()&&trip.ownAgent!==null){
+  if(validTripSelection()&&tripWindow()&&trip.ownAgent!==null){
    if(trip.split&&conflictingWindows(trip.window,trip.splitWindow)){
     trip.read={ok:false,line:'Trips overlap. Choose another date or window.'};render();return true
    }
@@ -724,7 +744,7 @@ function tripAction(a,b){
   if(trip.sent&&!trip.revising){beginRevision(true);return true}
   if(trip.note)tripRecord('Original note · '+trip.note);trip.noteSaved=false;render();$('#tripNote')?.focus();return true}
  if(a==='tripDrop'){
-  if(!trip.built)return true;
+  if(!trip.built||trip.built.order.length<2||trip.sent&&!trip.revising)return true;
   const id=farthestId(trip.built.order,home=>workMinutes(home)||0);
   tripRecord('Dropped '+homes[id].addr+(trip.note?' · Original note: '+trip.note:''));
   recordDeparture(id);
@@ -737,7 +757,7 @@ function tripAction(a,b){
  }
  if(a==='tripHalf'){switchHalf(+b);return true}
  if(a==='tripSend'){
-  if(!trip.built?.sendable||trip.sent)return true;
+  if(!trip.built?.sendable||trip.sent||!validTripSelection())return true;
   trip.note=($('#tripNote')?.value??trip.note).trim();
   trip.forAgent=noteForAgent(trip.note);
   if(tripReviewNeeded()||!tripWindow())return true;
@@ -758,13 +778,13 @@ function tripAction(a,b){
   closeDemo();if(trip.revising)return true;
   if(!trip.ids.includes(tripHomes.leased))return true;
   trip.planning=true;leaseHome();s.left='trip';
-  if(!trip.windowId||!trip.sent&&trip.ids.length<2)trip.step='shortlist';
+  if(!trip.windowId||!trip.sent&&!trip.ids.length)trip.step='shortlist';
   refreshTrip(true);render(true);return true
  }
  if(a==='tripTakeOffer'){
-  if(trip.partner?.trip.ids.includes(trip.offer)||trip.offer==null||trip.ids.includes(trip.offer)||trip.ids.length>=4)return true;
+  if(trip.partner?.trip.ids.includes(trip.offer)||trip.offer==null||!availableForTrip(homes[trip.offer])||trip.ids.includes(trip.offer)||trip.ids.length>=4)return true;
   trip.ids.push(trip.offer);trip.offer=null;trip.split=null;trip.framed=false;
-  if(trip.sent&&!trip.revising){trip.notice=homes[trip.ids.at(-1)].addr+' was added. Confirm the new times.';reviseRequest()}
+  if(trip.sent&&!trip.revising){trip.notice=homes[trip.ids.at(-1)].addr+' was added. Check the revised schedule.';reviseRequest()}
   requestTripRoutes();refreshTrip(true);render(true);return true
  }
  if(a==='tripSkip'){
@@ -901,7 +921,7 @@ function tripLabels(paths,stops,box){
 function paintTripRoute(){
  if(typeof linksMap==='undefined')return;
  linksMap.querySelector('#tripRoute')?.remove();
- if(!trip.built||!timedStep()||tripDirectionsActive()||trip.built.unavailable)return;
+ if(!trip.built||!timedStep()||tripDirectionsActive()||trip.built.unavailable||tripSelection().length===1)return;
  const ns='http://www.w3.org/2000/svg';
  const g=document.createElementNS(ns,'g');
  g.id='tripRoute';g.setAttribute('aria-hidden','true');

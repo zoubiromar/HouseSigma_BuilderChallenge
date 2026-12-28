@@ -151,6 +151,7 @@ function travelRequests(scope){
  if(scope==='trip'){
   if(typeof trip==='undefined'||trip.cancelled||!['trip','sent'].includes(trip.step)||!trip.ids.length)return rows;
   const list=(typeof tripSelection==='function'?tripSelection():trip.ids).map(id=>homes[id]).filter(Boolean);
+  if(list.length<2)return rows;
   for(const h of list){
    add(h,endWork(),trip.mode);
    for(const other of list)if(h!==other)add(h,other,trip.mode)

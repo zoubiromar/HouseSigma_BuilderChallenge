@@ -76,7 +76,7 @@ function replyStatus(){
  const row=samClockRow(),who=escapeHTML(agentName(row.agent));
  const label='<p class="tripMeta">'+mockClock(clock)+' · Nothing was sent.</p>';
  if(trip.cancelled)return '<p class="tripWarn">Cancelled in this demo. No follow-up scheduled.</p>'+label;
- if(trip.ownAgent)return '<p class="tripOk"><b>Mock request for your agent</b><br>Your agent would check the times. No team reply target applies.</p>'+label;
+ if(trip.ownAgent)return '<p class="tripOk"><b>Mock request for your agent</b><br>Your agent would check the '+(trip.ids.length===1?'time':'times')+'. No team reply target applies.</p>'+label;
  const owner=trip.claimed?who+' claimed your trip.':trip.passed?'Passed to '+who+'.':'Waiting for an agent to claim your trip.';
  const pending=owner+(team.prior.length?' The revised trip needs a fresh review.':'');
  const status=team.approved?'<div class="tripOk"><b>Simulated reply · approved by '+who+' at '+deskTime(team.approvedAt,now)+'</b><p class="mockReply">'+escapeHTML(team.reply)+'</p></div>':
@@ -122,6 +122,12 @@ function questionAction({text,current,outside,each},count){
   return kept+(current.length||each?' Which homes should I ask about?':' I’ve kept this question separate.')
  }
  if(!noteForAgent(text))return 'I’ve noted this for your trip.';
+ if(count===1){
+  const bring=text.match(/^Can I bring (.+?)\?$/i);
+  const included=text.match(/^(?:is|are) (.+?) included(?: (?:at|in|for) (?:each|every|this) home)?\?$/i);
+  const subject=bring?'whether you can bring '+bring[1]:included?'whether this home includes '+included[1]:'about this';
+  return 'I’ll ask the listing agent '+subject+' and get back to you.'
+ }
  if(current.length&&each)return 'Should I ask about the named homes or every home on this trip? I’ll follow up once you clarify.';
  if(current.length)return 'I’ll ask the listing agent'+(current.length>1?'s':'')+' for '+current.join(', ')+' and get back to you.';
  if(each){
@@ -154,39 +160,48 @@ function questionText(note,context,pending,count,questions=questionScopes(note))
  return {brief,reply:intro+quote+'\n'+answers.join('\n')}
 }
 function draftBrief({name,when,stops=[],note,mode='walking',timing='',mock=false,context='',pending=false,questions}){
+ const single=stops.length===1;
  const transport={
   walking:['Walk between homes.','We’ll walk between homes.'],
   cycling:['Sam bikes. Allow 2 min to lock up at each home.','We’ll bike between homes, with 2 min to lock up at each stop.'],
   driving:['Sam drives their own car. Meet at each home and allow 5 min to park.','We’ll each drive our own car and meet at each home, with 5 min to park.']
  }[mode];
- if(stops.length===1){
-  if(mode==='walking')transport[0]='One home · walking.';
-  transport[1]=mode==='driving'?'Allow 5 minutes to park.':mode==='cycling'?'Allow 2 minutes to lock up.':''
- }
- const lines=stops.map((s,i)=>(i+1)+'. '+s.addr+(s.time?' at '+s.time:'')+(s.occupied?' (occupied)':'')+(s.confirmed?' · confirmed':' · proposed'));
+ // A single visit (including a split-off stop) has no journey to estimate.
+ // The start is the planned arrival, after any parking or lock-up allowance.
+ const allowance=single&&tripModes[mode].stop?' Allow '+tripModes[mode].stop+' minutes to '+(mode==='driving'?'park.':'lock up.'):'';
+ const lines=stops.map((s,i)=>(single?'':(i+1)+'. ')+s.addr+(s.time?' at '+s.time:'')+(s.occupied?' (occupied)':'')+(s.confirmed?' · confirmed':' · proposed'));
  const waiting=stops.filter(s=>!s.confirmed),confirmed=stops.filter(s=>s.confirmed);
  const addresses=items=>items.map(s=>s.addr).join(', ');
  const checks=[];
  if(waiting.some(s=>s.occupied))checks.push('The listing agent confirms the occupied home with the tenant.');
  if(confirmed.length)checks.push('Confirmed: '+addresses(confirmed)+'.');
- if(waiting.length)checks.push('Confirm proposed times only for '+waiting.map(s=>s.addr+(s.time?' at '+s.time:'')).join(', ')+'.');
- else checks.push('All stop times confirmed in the simulation. No further time requests.');
+ if(waiting.length)checks.push((single?'Confirm the proposed time for ':'Confirm proposed times only for ')+waiting.map(s=>s.addr+(s.time?' at '+s.time:'')).join(', ')+'.');
+ else checks.push((single?'Visit time confirmed':'All stop times confirmed')+' in the simulation. No further time requests.');
  const question=questionText(note,context,pending,stops.length,questions);
  const brief=[
   name+' is renting and walks to work near Yonge–Eglinton. Moves 1 Feb.',
-  'When: '+when+'.'+(timing?' Sam wrote “'+timing+'”.':''),
-  transport[0]+(mock?' Mock travel times.':mode==='driving'?' Estimated travel, no live traffic.':' Estimated travel.'),
-  'Homes, in order: '+lines.join(' '),
+  (single?'Requested window: ':'When: ')+when+'.'+(timing?' Sam wrote “'+timing+'”.':''),
+  single?tripModes[mode].name+' · '+viewingMinutes+'-minute visit.'+allowance:
+   transport[0]+(mock?' Mock travel times.':mode==='driving'?' Estimated travel, no live traffic.':' Estimated travel.'),
+  (single?'Home: ':'Homes, in order: ')+lines.join(' '),
   question.brief,
-  'Viewing times · '+checks.join(' ')
+  (single?'Viewing time · ':'Viewing times · ')+checks.join(' ')
  ].join('\n');
  const preference=timing?' I’ve noted your timing request, “'+timing+'”.':'';
- const pendingHomes=confirmed.length?addresses(waiting):stops.length===1?'this home':stops.length===2?'both homes':'all '+waiting.length+' homes';
+ const label='Drafted by SigmaAI · an agent approves';
+ if(single){
+  const [stop]=stops;
+  const visit=viewingMinutes+'-minute visit to '+stop.addr+(stop.time?' at '+stop.time:'');
+  const status=stop.confirmed?'In this simulation, the '+visit+' is confirmed.':'I propose a '+visit+'. The proposed time awaits confirmation for this home.';
+  const reply='Hi '+name+', your requested window is '+when+'.'+preference+' '+status+allowance+question.reply;
+  return {brief,reply,label}
+ }
+ const pendingHomes=confirmed.length?addresses(waiting):stops.length===2?'both homes':'all '+waiting.length+' homes';
  const status=(confirmed.length?' Confirmed in this simulation: '+addresses(confirmed)+'.':'')+
   (waiting.length?' Proposed times await confirmation for '+pendingHomes+'.':'');
  const reply='Hi '+name+(confirmed.length?', here’s the latest on your trip for ':', here’s the proposed trip for ')+when+'.'+preference+
-  (transport[1]?' '+transport[1]:'')+(stops.length===1?' Home: ':' Homes in order: ')+addresses(stops)+'.'+status+question.reply;
- return {brief,reply,label:'Drafted by SigmaAI · an agent approves'}
+  ' '+transport[1]+' Homes in order: '+addresses(stops)+'.'+status+question.reply;
+ return {brief,reply,label}
 }
 function samFlags(){
  if(trip.cancelled)return ['Cancelled'];
@@ -272,10 +287,12 @@ function samDraft(){
   // A person can acknowledge a problem without approving invalid times.
   const places=trip.ids.map(id=>homes[id].addr).join(', ');
   const question=questionText(trip.note,context,pending,trip.ids.length,questions);
+  const single=trip.ids.length===1;
+  const unconfirmed=single?'No visit confirmed.':'No times confirmed.';
   return {manual:true,label:'Agent review needed · Draft reply only',
-   brief:['Sam’s revised '+tripModes[trip.mode].name+' trip needs a new plan. No times confirmed.',places,
-    'Requested window · '+when+(trip.timeNote?' · Sam wrote “'+trip.timeNote+'”':''),question.brief,'Check other options with Sam before arranging visits.'].join('\n'),
-   reply:'Hi Sam, the changed trip no longer works as planned. No times confirmed. I’ll check other options with you before arranging any visits.'+question.reply}
+   brief:['Sam’s revised '+tripModes[trip.mode].name+' trip needs a new plan. '+unconfirmed,places,
+    'Requested window · '+when+(trip.timeNote?' · Sam wrote “'+trip.timeNote+'”':''),question.brief,'Check other options with Sam before arranging '+(single?'the visit.':'visits.')].join('\n'),
+   reply:'Hi Sam, the changed trip no longer works as planned. '+unconfirmed+' I’ll check other options with you before arranging '+(single?'the visit.':'any visits.')+question.reply}
  }
  return draftBrief({
   name:'Sam',when,mode:plan.mode,mock:plan.mock,timing:trip.timeNote,
@@ -307,7 +324,7 @@ function revisions(){
   '<details class="previousDraft"><summary>Previous '+(p.approved?'approved reply':'draft')+' · reference only</summary>'+
   '<b>Brief</b><p>'+escapeHTML(p.brief)+'</p><b>Reply</b><p>'+escapeHTML(p.reply)+'</p></details>').join('');
  return '<div class="'+(team.approved?'tripOk':'tripWarn')+'">'+changes+
-  (team.approved||!trip.built?'':trip.built.sendable?' <b>Review the current request before approving.</b>':' <b>No visits confirmed. Check with Sam.</b>')+versions+'</div>'
+  (team.approved||!trip.built?'':trip.built.sendable?' <b>Review the current request before approving.</b>':' <b>No '+(trip.ids.length===1?'visit':'visits')+' confirmed. Check with Sam.</b>')+versions+'</div>'
 }
 function teamQuestions(){
  if(!trip.note)return '';
@@ -315,8 +332,9 @@ function teamQuestions(){
   const scope=[];
   if(outside.length)scope.push('Outside this trip · '+outside.join(', '));
   if(current.length)scope.push('Named in trip · '+current.join(', '));
-  if(!current.length&&!outside.length&&each)scope.push('Trip homes · '+trip.ids.map(id=>homes[id].addr).join(', '));
-  if(!scope.length||outside.length&&current.length||each&&(outside.length||current.length))scope.push('Verify which homes apply');
+  if(!current.length&&!outside.length&&trip.ids.length===1)scope.push('Trip home · '+homes[trip.ids[0]].addr);
+  else if(!current.length&&!outside.length&&each)scope.push('Trip homes · '+trip.ids.map(id=>homes[id].addr).join(', '));
+  if(!scope.length||outside.length&&current.length||each&&(outside.length||current.length&&trip.ids.length>1))scope.push('Verify which homes apply');
   return '<li>'+escapeHTML(text)+scope.map(label=>'<p>'+escapeHTML(label)+'</p>').join('')+'</li>'
  }).join('');
  const review=typeof tripQuestionReview==='function'?tripQuestionReview('team'):'';
@@ -348,8 +366,8 @@ function samDetail(now){
  const who=agentName(team.agent||trip.passedTo);
  const log=row.log?'<p class="tripWarn">Mock escalation · '+escapeHTML(row.log)+'</p>':'';
  const owner=row.claimed?'Claimed by '+who:row.passed?'With '+who:'Unclaimed';
- const travel=typeof tripTravelNotice==='function'?tripTravelNotice():'';
- const pending=trip.built||!trip.ids.length?'Request changed. Sam needs to review the trip.':'Checking travel times…';
+ const travel=trip.ids.length>1&&typeof tripTravelNotice==='function'?tripTravelNotice():'';
+ const pending=trip.built||!trip.ids.length?'Request changed. Sam needs to review the trip.':trip.ids.length===1?'Checking visit time…':'Checking travel times…';
  const stops=draft?.manual?'<li>Review with Sam · No itinerary confirmed</li>':draft?trip.built.stops.map(stop=>'<li><b>'+formatMinutes(stop.arrive)+'</b> '+escapeHTML(homes[stop.id].addr)+'<span>'+escapeHTML(stopState(stop.id,trip.confirmed))+'</span></li>').join(''):travel?'':'<li>'+pending+'</li>';
  const claim=trip.claimed||!draft?'':btn('teamClaim','Claim','primary');
  const approve=draft&&canApprove({claimed:trip.claimed,approved:team.approved,blocked:teamBlocked()})?btn('teamApprove','Approve','primary'):'';
@@ -384,8 +402,10 @@ function teamHTML(){
   '<div class="teamToday">Queue shows the selected trip only. '+tripPartnerLink()+'</div>':'';
  const detail=selected?.id==='sam'?samDetail(now):selected?otherDetail(selected):'<p>No requests.</p>';
  const bar='<div class="teamBar"><h2>Team view</h2><span class="teamClock">'+mockClock(clock)+'</span>'+btn('team','Back to map','outline')+'</div>';
+ const sam=rows.find(r=>r.id==='sam'&&r.homes&&!r.cancelled&&!trip.revising);
+ const count=sam?'Sam · '+sam.homes+' home'+(sam.homes===1?'':'s')+', 1 request':'Sample · '+teamToday.merged;
  const today='<div class="teamToday"><b>Today · Mock</b><span><b>'+teamToday.median+'</b> median to first action</span>'+
-  '<span><b>'+teamToday.within+'</b> replies on time</span><span>'+teamToday.merged+'</span><span>Proposed 30 min target · simulated team</span></div>';
+  '<span><b>'+teamToday.within+'</b> replies on time</span><span>'+count+'</span><span>Proposed 30 min target · simulated team</span></div>';
  return bar+today+partner+'<div class="teamLayout"><section class="teamQueue"><h3>Request queue <small>Mock · '+rows.length+' requests</small></h3>'+
   '<div class="teamRows" role="group" aria-label="Requests by reply deadline">'+rows.map(row=>queueRow(row,now)).join('')+'</div></section>'+
   '<section class="teamDetail" aria-label="Request details">'+btn('teamBack','Back to queue','teamBack link')+detail+'</section></div>'
@@ -479,7 +499,7 @@ function teamAction(a,b){
   team.brief=brief;team.reply=reply;
   team.dirty=true;team.approved=true;team.approvedAt=currentClock().minutes;
   team.firstReplyAt??=team.approvedAt;team.reviewAt=null;team.confirmedAtApproval=trip.confirmed.length;
-  teamEvent(agentName(team.agent)+' approved a simulated reply. Visit confirmations unchanged.');
+  teamEvent(agentName(team.agent)+' approved a simulated reply. Visit confirmation'+(trip.ids.length===1?'':'s')+' unchanged.');
   syncTeamClock();render();focusTeam('#teamApproved');
   announce('Approved. Nothing was sent.');return true
  }

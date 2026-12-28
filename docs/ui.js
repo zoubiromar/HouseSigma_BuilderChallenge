@@ -250,7 +250,7 @@ function left(){
  }
  else {
   const needsRentals=typeof trip!=='undefined'&&trip.planning&&(!trip.sent||trip.revising)&&trip.ids.length<4&&(s.left==='watch'||s.mode!=='lease'||s.status!==0)&&!group.some(h=>typeof availableForTrip==='function'&&availableForTrip(h));
-  const rentalLink=needsRentals?'<div class="rentalPrompt">Choose active rentals for this trip. '+btn('tripResults','Show rentals','link')+'</div>':'';
+  const rentalLink=needsRentals?'<div class="rentalPrompt">Choose 1–4 active rentals for this trip. '+btn('tripResults','Show rentals','link')+'</div>':'';
   a.innerHTML=`<section class="panel side">${backLink()}${pairSwitches()}${head(s.left==='misses'?'Map results':title+' ('+group.length+')','hide')}${sorted?railSort():''}${typeof tripReturn==='function'?tripReturn():''}${tripListNotice()}${rentalLink}${listComparison()}${listTabs()}${s.left==='watch'&&env.watch?env.watch():''}<div class="scroll">${group.map(entry).join('')||(s.left==='watch'?'<div class="padded">Choose a home and tap Watch to save it here.</div>':emptyMatches(true))}</div></section>`;a.querySelector('.scroll').scrollTop=prev}
 }
 function tools(){

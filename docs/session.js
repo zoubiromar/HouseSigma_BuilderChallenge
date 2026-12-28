@@ -17,6 +17,10 @@ function validVisit(v,rentals,nested=false){
  const time=n=>n===null||Number.isInteger(n)&&n>=0&&n<1440*7;
  const string=value=>typeof value==='string'&&value.length<10000;
  if(!t||!q||!ids(t.ids)||!ids(t.confirmed)||!t.confirmed.every(id=>t.ids.includes(id)))return false;
+ // A submitted request can lose its final stop in the lease simulation.
+ // Preserve that receipt for review, but never restore an empty itinerary.
+ if(!t.ids.length&&t.step!=='shortlist'&&!(t.step==='sent'&&t.leased))return false;
+ if(t.ids.some(id=>rentals[id].status||t.leased&&id===tripHomes.leased))return false;
  if(!['shortlist','when','trip','sent'].includes(t.step)||!['walking','cycling','driving'].includes(t.mode))return false;
  if(![null,'sat','sun','eve','manual'].includes(t.windowId)||![null,true,false].includes(t.ownAgent))return false;
  if(t.sent!==(t.step==='sent')||t.sent&&(!t.clock||!Number.isInteger(t.sentAt)))return false;
